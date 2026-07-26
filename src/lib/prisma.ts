@@ -15,9 +15,9 @@ const prismaClientSingleton = () => {
   const pool = new pg.Pool({
     connectionString,
     ssl: isLocal ? false : { rejectUnauthorized: false },
-    max: process.env.NODE_ENV === "production" ? 5 : 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
+    max: isLocal ? 10 : 2,
+    idleTimeoutMillis: 15000,
+    connectionTimeoutMillis: 5000,
   });
 
   // Handle pool errors gracefully to prevent process crash
@@ -35,8 +35,6 @@ declare global {
 
 const prisma = globalThis.prismaGlobal ?? prismaClientSingleton();
 
-if (process.env.NODE_ENV !== "production") {
-  globalThis.prismaGlobal = prisma;
-}
+globalThis.prismaGlobal = prisma;
 
 export default prisma;
