@@ -18,6 +18,8 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get("host") || "";
   const userAgent = (request.headers.get("user-agent") || "").toLowerCase();
+  const origin = (request.headers.get("origin") || "").toLowerCase();
+  const referer = (request.headers.get("referer") || "").toLowerCase();
 
   // 1. Always allow localhost and development environments
   if (
@@ -35,31 +37,55 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Extract country from edge headers (Cloudflare, Vercel, or custom CDN proxy)
-  const country =
+  // 3. Allow requests originating from the frontend website or Vercel backend itself
+  const isFrontendOrigin =
+    origin.includes("fastsarkarialert.com") ||
+    referer.includes("fastsarkarialert.com") ||
+    origin.includes("sarkari-dashboard.vercel.app") ||
+    referer.includes("sarkari-dashboard.vercel.app");
+
+  // Always allow /api/public/ and /api/auth/ endpoints when called by the frontend website
+  if (url.pathname.startsWith("/api/public") || url.pathname.startsWith("/api/auth")) {
+    if (isFrontendOrigin || !request.headers.get("sec-fetch-mode")) {
+      return NextResponse.next();
+    }
+  }
+
+  // 4. Extract country from edge headers (Cloudflare, Vercel, or custom CDN proxy)
+  const country = (
     request.headers.get("cf-ipcountry") ||
     request.headers.get("x-vercel-ip-country") ||
     request.headers.get("x-country-code") ||
     request.headers.get("x-geo-country") ||
-    "";
+    ""
+  ).toUpperCase();
 
-  // If country header is present and is NOT India, block request
-  if (country && country.toUpperCase() !== ALLOWED_COUNTRY) {
-    // For API requests, return a JSON 403 Forbidden
-    if (url.pathname.startsWith("/api")) {
-      return NextResponse.json(
-        {
-          error: "Access Forbidden",
-          message: "Access to this service is restricted to visitors from India only.",
-          country: country.toUpperCase(),
-        },
-        { status: 403 }
-      );
-    }
+  // 5. Geo-restriction logic:
+  // If request originates from inside India ("IN") or has no country header -> ALLOW
+  if (!country || country === ALLOWED_COUNTRY) {
+    return NextResponse.next();
+  }
 
-    // For web page requests, return a custom HTML 403 response
-    return new NextResponse(
-      `<!DOCTYPE html>
+  // If request comes from an authorized frontend domain -> ALLOW
+  if (isFrontendOrigin) {
+    return NextResponse.next();
+  }
+
+  // If request originates from another country (NOT India), BLOCK with 403
+  if (url.pathname.startsWith("/api")) {
+    return NextResponse.json(
+      {
+        error: "Access Forbidden",
+        message: "Access to this service is restricted to visitors from India only.",
+        country: country,
+      },
+      { status: 403 }
+    );
+  }
+
+  // For web page requests from other countries, return a custom HTML 403 response
+  return new NextResponse(
+    `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -118,20 +144,20 @@ export function proxy(request: NextRequest) {
   <div class="card">
     <div class="flag">🇮🇳</div>
     <h1>Access Restricted to India</h1>
-    <p>This website and service are available exclusively to users located in India. Access from your current region (${country.toUpperCase()}) is restricted.</p>
+    <p>This website and service are available exclusively to users located in India. Access from your current region (${country}) is restricted.</p>
     <div class="badge">HTTP 403 Forbidden — Geo Restricted</div>
   </div>
 </body>
 </html>`,
-      {
-        status: 403,
-        headers: { "Content-Type": "text/html" },
-      }
-    );
-  }
-
-  return NextResponse.next();
+    {
+      status: 403,
+      headers: { "Content-Type": "text/html" },
+    }
+  );
 }
+
+export default proxy;
+export const middleware = proxy;
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
