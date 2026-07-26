@@ -70,7 +70,7 @@ const Admissions = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const itemsPerPage = 8;
 
   useEffect(() => {
     const fetchAdmissionsAndLookups = async () => {

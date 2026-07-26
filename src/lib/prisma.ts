@@ -7,32 +7,43 @@ const isLocal =
   rawConnectionString.includes("localhost") ||
   rawConnectionString.includes("127.0.0.1");
 
-let connectionString = rawConnectionString;
+declare global {
+  var pgPoolGlobal: pg.Pool | undefined;
+  var prismaGlobal: PrismaClient | undefined;
+}
 
-const prismaClientSingleton = () => {
-  const pool = new pg.Pool({
-    connectionString,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
-    max: isLocal ? 10 : 10,
-    idleTimeoutMillis: 15000,
-    connectionTimeoutMillis: 10000,
-  });
+const getPgPool = (): pg.Pool => {
+  if (!globalThis.pgPoolGlobal) {
+    const pool = new pg.Pool({
+      connectionString: rawConnectionString,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+      max: process.env.NODE_ENV === "production" ? 5 : 3,
+      idleTimeoutMillis: 2000,
+      connectionTimeoutMillis: 10000,
+    });
 
-  // Handle pool errors gracefully to prevent process crash
-  pool.on("error", (err) => {
-    console.error("[Prisma pg.Pool] Handled idle DB client error:", err?.message || err);
-  });
+    pool.on("error", (err) => {
+      console.error("[Prisma pg.Pool] Handled idle DB client error:", err?.message || err);
+    });
 
+    if (process.env.NODE_ENV !== "production") {
+      globalThis.pgPoolGlobal = pool;
+    }
+    return pool;
+  }
+  return globalThis.pgPoolGlobal;
+};
+
+const createPrismaClient = (): PrismaClient => {
+  const pool = getPgPool();
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
 };
 
-declare global {
-  var prismaGlobal: undefined | ReturnType<typeof prismaClientSingleton>;
+const prisma = globalThis.prismaGlobal ?? createPrismaClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalThis.prismaGlobal = prisma;
 }
-
-const prisma = globalThis.prismaGlobal ?? prismaClientSingleton();
-
-globalThis.prismaGlobal = prisma;
 
 export default prisma;

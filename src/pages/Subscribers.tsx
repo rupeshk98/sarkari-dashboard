@@ -70,7 +70,7 @@ const Subscribers = () => {
   const [sortField, setSortField] = useState<keyof Subscriber>('subscribedAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const itemsPerPage = 6;
 
   if (sessionLoading || loading || (!currentUser || (currentUser as any).role !== "admin")) {
     return (

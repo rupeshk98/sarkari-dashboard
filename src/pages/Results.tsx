@@ -114,7 +114,7 @@ const Results = () => {
     router.push(`/results/${item.slug}/edit`);
   };
 
-  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const itemsPerPage = 6;
 
   const counts = getPublishStateCounts(items);
 

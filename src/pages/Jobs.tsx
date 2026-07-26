@@ -79,7 +79,7 @@ const Jobs = () => {
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
 
-  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const itemsPerPage = 5;
 
   useEffect(() => {
     const fetchJobsAndLookups = async () => {
@@ -389,34 +389,11 @@ const Jobs = () => {
 
           {/* Pagination */}
           {filteredJobs.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground">
-                  Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
-                  {Math.min(currentPage * itemsPerPage, filteredJobs.length)} of {filteredJobs.length} entries
-                </span>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span>Per page:</span>
-                  <Select
-                    value={String(itemsPerPage)}
-                    onValueChange={(val) => {
-                      setItemsPerPage(Number(val));
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="h-7 w-[65px] text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="15">15</SelectItem>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                      <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+            <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+              <span className="text-xs text-muted-foreground">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
+                {Math.min(currentPage * itemsPerPage, filteredJobs.length)} of {filteredJobs.length} entries
+              </span>
               <div className="flex items-center gap-1">
                 <Button
                   variant="outline"
