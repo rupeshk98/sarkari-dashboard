@@ -21,10 +21,7 @@ export async function GET() {
     const currentDate = new Date(Date.now() + 10 * 60 * 1000); // 10 min clock skew buffer
     const publicWhere: any = {
       isDraft: false,
-      OR: [
-        { publishedAt: null },
-        { publishedAt: { lte: currentDate } },
-      ],
+      publishedAt: { lte: currentDate },
     };
 
     const runHomepageQueries = (whereFilter: any) => Promise.all([

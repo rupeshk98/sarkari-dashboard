@@ -11,10 +11,7 @@ export async function GET(req: Request) {
 
     const publicWhere: any = {
       isDraft: false,
-      OR: [
-        { publishedAt: null },
-        { publishedAt: { lte: currentDate } },
-      ],
+      publishedAt: { lte: currentDate },
     };
 
     if (slug) {

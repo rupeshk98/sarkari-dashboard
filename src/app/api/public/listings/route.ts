@@ -130,12 +130,7 @@ export async function GET(req: Request) {
       const currentDate = new Date(Date.now() + 10 * 60 * 1000); // 10 minute buffer for clock skew
       const andConditions: any[] = [
         { isDraft: false },
-        {
-          OR: [
-            { publishedAt: null },
-            { publishedAt: { lte: currentDate } },
-          ],
-        },
+        { publishedAt: { lte: currentDate } },
       ];
 
       if (state) {
@@ -322,12 +317,7 @@ export async function GET(req: Request) {
     const currentDate = new Date(Date.now() + 10 * 60 * 1000);
     const andConditions: any[] = [
       { isDraft: false },
-      {
-        OR: [
-          { publishedAt: null },
-          { publishedAt: { lte: currentDate } },
-        ],
-      },
+      { publishedAt: { lte: currentDate } },
     ];
 
     if (category) {

@@ -10,14 +10,12 @@ const isLocal =
 let connectionString = rawConnectionString;
 
 const prismaClientSingleton = () => {
-
-
   const pool = new pg.Pool({
     connectionString,
     ssl: isLocal ? false : { rejectUnauthorized: false },
-    max: isLocal ? 10 : 2,
+    max: isLocal ? 10 : 10,
     idleTimeoutMillis: 15000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10000,
   });
 
   // Handle pool errors gracefully to prevent process crash
