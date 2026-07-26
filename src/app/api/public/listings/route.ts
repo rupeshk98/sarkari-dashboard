@@ -78,7 +78,7 @@ function getEducationConditions(educationStr: string) {
 }
 
 const listingsCache = new Map<string, { data: any; timestamp: number }>();
-const LISTINGS_CACHE_TTL = 5000; // 5 seconds
+const LISTINGS_CACHE_TTL = 5000; // 5 seconds in-memory cache
 
 /**
  * Public GET /api/public/listings
@@ -127,25 +127,35 @@ export async function GET(req: Request) {
     ].includes(modelCategory);
 
     if (isSeparateModel) {
-      let total = 0;
-      let rawJobs: any[] = [];
-      const currentDate = new Date();
-      const where: Record<string, any> = {
-        isDraft: false,
-        OR: [
-          { publishedAt: null },
-          { publishedAt: { lte: currentDate } },
-        ],
-      };
+      const currentDate = new Date(Date.now() + 10 * 60 * 1000); // 10 minute buffer for clock skew
+      const andConditions: any[] = [
+        { isDraft: false },
+        {
+          OR: [
+            { publishedAt: null },
+            { publishedAt: { lte: currentDate } },
+          ],
+        },
+      ];
+
       if (state) {
         const stateSearch = state.replace(/-/g, " ");
-        where.OR = [
-          { state: { equals: state, mode: "insensitive" } },
-          { state: { equals: stateSearch, mode: "insensitive" } },
-          { state: { contains: stateSearch, mode: "insensitive" } },
-        ];
+        andConditions.push({
+          OR: [
+            { state: { equals: state, mode: "insensitive" } },
+            { state: { equals: stateSearch, mode: "insensitive" } },
+            { state: { contains: stateSearch, mode: "insensitive" } },
+          ],
+        });
       }
-      if (search) where.title = { contains: search, mode: "insensitive" };
+
+      if (search) {
+        andConditions.push({
+          title: { contains: search, mode: "insensitive" },
+        });
+      }
+
+      const where = { AND: andConditions };
 
       const runQuery = async (whereFilter: any): Promise<[number, any[]]> => {
         if (modelCategory === "admit-card" || modelCategory === "admit-cards") {
@@ -154,8 +164,6 @@ export async function GET(req: Request) {
             prisma.admitCard.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
@@ -165,8 +173,6 @@ export async function GET(req: Request) {
             prisma.result.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, resultDate: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
@@ -176,8 +182,6 @@ export async function GET(req: Request) {
             prisma.syllabus.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, examType: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
@@ -187,8 +191,6 @@ export async function GET(req: Request) {
             prisma.answerKey.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
@@ -198,8 +200,6 @@ export async function GET(req: Request) {
             prisma.admission.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, lastDate: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
@@ -209,8 +209,6 @@ export async function GET(req: Request) {
             prisma.universityUpdate.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, university: true },
             })
           ]);
@@ -220,8 +218,6 @@ export async function GET(req: Request) {
             prisma.scholarship.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, lastDate: true, status: true, createdAt: true, state: true, tags: true, provider: true },
             })
           ]);
@@ -231,8 +227,6 @@ export async function GET(req: Request) {
             prisma.sarkariYojana.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
-              skip: (page - 1) * limit,
-              take: limit,
               select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, authority: true },
             })
           ]);
@@ -240,28 +234,73 @@ export async function GET(req: Request) {
         return [0, []];
       };
 
+      let combined: any[] = [];
+
       try {
-        [total, rawJobs] = await runQuery(where);
-      } catch (err: any) {
-        try {
-          [total, rawJobs] = await runQuery({ isDraft: false, OR: [{ publishedAt: null }, { publishedAt: { lte: currentDate } }] });
-        } catch (innerErr) {
-          total = 0;
-          rawJobs = [];
+        const [, sepJobs] = await runQuery(where);
+        combined.push(...sepJobs);
+      } catch (err) {
+        console.error("Error querying separate model:", err);
+      }
+
+      // Fallback/Supplement: also query JobPost table matching category keyword
+      try {
+        const catSearch = modelCategory.split("-")[0];
+        const jobWhere: any = {
+          AND: [
+            ...andConditions,
+            { category: { contains: catSearch, mode: "insensitive" } },
+          ],
+        };
+        const jobPostsMatching = await prisma.jobPost.findMany({
+          where: jobWhere,
+          orderBy: { createdAt: "desc" },
+          take: limit * 2,
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            category: true,
+            education: true,
+            state: true,
+            status: true,
+            lastDate: true,
+            createdAt: true,
+            tags: true,
+          },
+        });
+        combined.push(...jobPostsMatching);
+      } catch (jobErr) {
+        console.error("Error querying jobPost fallback:", jobErr);
+      }
+
+      // Deduplicate by slug
+      const seenSlugs = new Set<string>();
+      const uniqueJobs: any[] = [];
+      for (const item of combined) {
+        if (item && item.slug && !seenSlugs.has(item.slug)) {
+          seenSlugs.add(item.slug);
+          uniqueJobs.push(item);
         }
       }
+
+      // Sort by createdAt desc
+      uniqueJobs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      const total = uniqueJobs.length;
+      const rawJobs = uniqueJobs.slice((page - 1) * limit, page * limit);
 
       const jobs = rawJobs.map((item) => ({
         id: item.id,
         title: item.title,
         slug: item.slug,
         category: category,
-        education: "",
+        education: item.education || "",
         state: item.state || "all-india",
         status: item.status || "NEW",
         lastDate: item.lastDate || item.examDate || item.resultDate || item.examType || item.university || item.provider || item.authority || "",
-        totalPosts: 0,
-        featured: false,
+        totalPosts: item.totalPosts || 0,
+        featured: item.featured || false,
         tags: item.tags || "",
         createdAt: item.createdAt,
       }));
@@ -280,7 +319,7 @@ export async function GET(req: Request) {
       );
     }
 
-    const currentDate = new Date();
+    const currentDate = new Date(Date.now() + 10 * 60 * 1000);
     const andConditions: any[] = [
       { isDraft: false },
       {

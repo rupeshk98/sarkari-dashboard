@@ -77,7 +77,7 @@ export async function GET(
     // Security check: restrict explicitly marked drafts, private items, and future scheduled posts unless preview mode or admin
     const isDraft = post.isDraft === true;
     const isPrivate = post.visibility === "private";
-    const isScheduledFuture = post.publishedAt && new Date(post.publishedAt).getTime() > Date.now();
+    const isScheduledFuture = post.publishedAt && new Date(post.publishedAt).getTime() > (Date.now() + 10 * 60 * 1000);
 
     if (!isAdmin && !isPreviewParam && (isDraft || isPrivate || isScheduledFuture)) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });

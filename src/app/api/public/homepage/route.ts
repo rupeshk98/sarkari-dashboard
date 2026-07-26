@@ -18,7 +18,7 @@ export async function GET() {
   }
 
   try {
-    const currentDate = new Date();
+    const currentDate = new Date(Date.now() + 10 * 60 * 1000); // 10 min clock skew buffer
     const publicWhere: any = {
       isDraft: false,
       OR: [
@@ -169,6 +169,7 @@ export async function GET() {
       prisma.blogPost.findMany({
         where: whereFilter,
         orderBy: { createdAt: "desc" },
+        take: 10,
         select: {
           id: true,
           title: true,
@@ -187,6 +188,51 @@ export async function GET() {
       console.warn("Primary homepage query failed, falling back to empty filter:", err?.message);
       [jobs, admitCards, results, answerKeys, syllabus, admissions, universityUpdates, scholarships, yojanas, blogs] = await runHomepageQueries({});
     }
+
+    // Helper to supplement separate model list with JobPosts matching category if separate model list is empty/incomplete
+    const supplementFromJobPosts = async (existingItems: any[], catKeyword: string, takeCount: number) => {
+      const existingSlugs = new Set((existingItems || []).map(i => i.slug));
+      try {
+        const matchingJobPosts = await prisma.jobPost.findMany({
+          where: {
+            ...publicWhere,
+            category: { contains: catKeyword, mode: "insensitive" },
+          },
+          orderBy: { createdAt: "desc" },
+          take: takeCount,
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            createdAt: true,
+            state: true,
+            tags: true,
+            lastDate: true,
+            examDate: true,
+            resultDate: true,
+          },
+        });
+        for (const jp of matchingJobPosts) {
+          if (!existingSlugs.has(jp.slug)) {
+            existingItems.push(jp);
+            existingSlugs.add(jp.slug);
+          }
+        }
+      } catch (err) {
+        // ignore fallback errors
+      }
+      return existingItems.slice(0, takeCount);
+    };
+
+    admitCards = await supplementFromJobPosts(admitCards, "admit", 11);
+    results = await supplementFromJobPosts(results, "result", 10);
+    answerKeys = await supplementFromJobPosts(answerKeys, "answer", 10);
+    syllabus = await supplementFromJobPosts(syllabus, "syllabus", 10);
+    admissions = await supplementFromJobPosts(admissions, "admission", 10);
+    universityUpdates = await supplementFromJobPosts(universityUpdates, "university", 10);
+    scholarships = await supplementFromJobPosts(scholarships, "scholarship", 10);
+    yojanas = await supplementFromJobPosts(yojanas, "yojana", 10);
 
     const mapItems = (raw: any[], category: string) => raw.map(item => ({
       id: item.id,
