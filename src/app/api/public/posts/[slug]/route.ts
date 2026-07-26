@@ -4,11 +4,6 @@ import { getSessionCached } from "@/lib/auth-cache";
 
 export const dynamic = "force-dynamic";
 
-const postCache = new Map<string, { data: any; timestamp: number }>();
-const notFoundCache = new Map<string, number>();
-const CACHE_TTL = 5000; // 5 seconds
-const NOT_FOUND_TTL = 3000; // 3 seconds negative cache
-
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ slug: string }> }
@@ -23,30 +18,20 @@ export async function GET(
     const urlObj = new URL(_req.url);
     const isPreviewParam = urlObj.searchParams.get("preview") === "true";
 
-    const now = Date.now();
-    if (!isPreviewParam && notFoundCache.has(slug)) {
-      if (now - notFoundCache.get(slug)! < NOT_FOUND_TTL) {
-        return NextResponse.json({ error: "Post not found" }, { status: 404 });
-      }
+    // Only check admin session if request contains an auth cookie
+    const cookieHeader = _req.headers.get("cookie") || "";
+    const hasAuthCookie =
+      cookieHeader.includes("better-auth.session_token") ||
+      cookieHeader.includes("session_token") ||
+      cookieHeader.includes("auth");
+    
+    let isAdmin = false;
+    if (hasAuthCookie) {
+      const session = await getSessionCached().catch(() => null);
+      isAdmin = !!session;
     }
 
-    if (!isPreviewParam && postCache.has(slug)) {
-      const cached = postCache.get(slug)!;
-      if (now - cached.timestamp < CACHE_TTL) {
-        return NextResponse.json(cached.data, {
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
-          },
-        });
-      }
-    }
-
-    // Check for active admin session to allow preview of draft/private entries
-    const session = await getSessionCached();
-    const isAdmin = !!session;
-
-    // Run all 10 entity queries in parallel for ultra-fast lookup
+    // Run entity queries in parallel for ultra-fast lookup
     const [
       jobPost,
       admitCard,
@@ -86,7 +71,6 @@ export async function GET(
     else if (blogPost) { post = blogPost; type = "blog"; }
 
     if (!post) {
-      notFoundCache.set(slug, now);
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
@@ -96,7 +80,6 @@ export async function GET(
     const isScheduledFuture = post.publishedAt && new Date(post.publishedAt).getTime() > Date.now();
 
     if (!isAdmin && !isPreviewParam && (isDraft || isPrivate || isScheduledFuture)) {
-      notFoundCache.set(slug, now);
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
@@ -146,8 +129,6 @@ export async function GET(
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
     };
-
-    postCache.set(slug, { data: normalized, timestamp: now });
 
     return NextResponse.json(normalized, {
       headers: {
