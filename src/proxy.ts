@@ -18,8 +18,6 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get("host") || "";
   const userAgent = (request.headers.get("user-agent") || "").toLowerCase();
-  const origin = (request.headers.get("origin") || "").toLowerCase();
-  const referer = (request.headers.get("referer") || "").toLowerCase();
 
   // 1. Always allow localhost and development environments
   if (
@@ -31,24 +29,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Allow search engine crawlers so Google India can index pages
-  const isSearchBot = BOT_USER_AGENTS.some((bot) => userAgent.includes(bot));
-  if (isSearchBot) {
+  // 2. Always allow public API endpoints (/api/public/*) and auth endpoints (/api/auth/*)
+  // Public endpoints serve data to the frontend website (https://www.fastsarkarialert.com)
+  if (
+    url.pathname.startsWith("/api/public") ||
+    url.pathname.startsWith("/api/auth") ||
+    url.pathname.startsWith("/_next")
+  ) {
     return NextResponse.next();
   }
 
-  // 3. Allow requests originating from the frontend website or Vercel backend itself
-  const isFrontendOrigin =
-    origin.includes("fastsarkarialert.com") ||
-    referer.includes("fastsarkarialert.com") ||
-    origin.includes("sarkari-dashboard.vercel.app") ||
-    referer.includes("sarkari-dashboard.vercel.app");
-
-  // Always allow /api/public/ and /api/auth/ endpoints when called by the frontend website
-  if (url.pathname.startsWith("/api/public") || url.pathname.startsWith("/api/auth")) {
-    if (isFrontendOrigin || !request.headers.get("sec-fetch-mode")) {
-      return NextResponse.next();
-    }
+  // 3. Allow search engine crawlers so Google India can index pages
+  const isSearchBot = BOT_USER_AGENTS.some((bot) => userAgent.includes(bot));
+  if (isSearchBot) {
+    return NextResponse.next();
   }
 
   // 4. Extract country from edge headers (Cloudflare, Vercel, or custom CDN proxy)
@@ -63,11 +57,6 @@ export function proxy(request: NextRequest) {
   // 5. Geo-restriction logic:
   // If request originates from inside India ("IN") or has no country header -> ALLOW
   if (!country || country === ALLOWED_COUNTRY) {
-    return NextResponse.next();
-  }
-
-  // If request comes from an authorized frontend domain -> ALLOW
-  if (isFrontendOrigin) {
     return NextResponse.next();
   }
 
@@ -157,7 +146,6 @@ export function proxy(request: NextRequest) {
 }
 
 export default proxy;
-export const middleware = proxy;
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
