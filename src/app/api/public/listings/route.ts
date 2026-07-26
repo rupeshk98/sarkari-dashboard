@@ -85,6 +85,7 @@ const LISTINGS_CACHE_TTL = 5000; // 5 seconds in-memory cache
  * No auth required – used by the frontend to fetch job listings.
  */
 export async function GET(req: Request) {
+  const startTime = Date.now();
   try {
     const cacheKey = req.url;
     const now = Date.now();
@@ -92,6 +93,7 @@ export async function GET(req: Request) {
     if (listingsCache.has(cacheKey)) {
       const cached = listingsCache.get(cacheKey)!;
       if (now - cached.timestamp < LISTINGS_CACHE_TTL) {
+        console.log(`[API /api/public/listings] CACHE HIT for ${req.url} (${Date.now() - startTime}ms)`);
         return NextResponse.json(cached.data, {
           headers: {
             "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
@@ -101,6 +103,7 @@ export async function GET(req: Request) {
       }
     }
 
+    console.log(`[API /api/public/listings] CACHE MISS for ${req.url}`);
     const { searchParams } = new URL(req.url);
 
     const category = searchParams.get("category") ?? undefined;
@@ -125,6 +128,8 @@ export async function GET(req: Request) {
       "scholarship", "scholarships",
       "yojana", "yojanas"
     ].includes(modelCategory);
+
+    const dbStartTime = Date.now();
 
     if (isSeparateModel) {
       const currentDate = new Date(Date.now() + 10 * 60 * 1000); // 10 minute buffer for clock skew
@@ -229,25 +234,18 @@ export async function GET(req: Request) {
         return [0, []];
       };
 
-      let combined: any[] = [];
+      const catSearch = modelCategory.split("-")[0];
+      const jobWhere: any = {
+        AND: [
+          ...andConditions,
+          { category: { contains: catSearch, mode: "insensitive" } },
+        ],
+      };
 
-      try {
-        const [, sepJobs] = await runQuery(where);
-        combined.push(...sepJobs);
-      } catch (err) {
-        console.error("Error querying separate model:", err);
-      }
-
-      // Fallback/Supplement: also query JobPost table matching category keyword
-      try {
-        const catSearch = modelCategory.split("-")[0];
-        const jobWhere: any = {
-          AND: [
-            ...andConditions,
-            { category: { contains: catSearch, mode: "insensitive" } },
-          ],
-        };
-        const jobPostsMatching = await prisma.jobPost.findMany({
+      // Run separate model query and jobPost fallback query IN PARALLEL for maximum performance
+      const [sepResult, jobPostsMatching] = await Promise.all([
+        runQuery(where).catch(() => [0, []] as [number, any[]]),
+        prisma.jobPost.findMany({
           where: jobWhere,
           orderBy: { createdAt: "desc" },
           take: limit * 2,
@@ -263,11 +261,11 @@ export async function GET(req: Request) {
             createdAt: true,
             tags: true,
           },
-        });
-        combined.push(...jobPostsMatching);
-      } catch (jobErr) {
-        console.error("Error querying jobPost fallback:", jobErr);
-      }
+        }).catch(() => []),
+      ]);
+
+      const [, sepJobs] = sepResult;
+      const combined = [...sepJobs, ...jobPostsMatching];
 
       // Deduplicate by slug
       const seenSlugs = new Set<string>();
@@ -300,8 +298,18 @@ export async function GET(req: Request) {
         createdAt: item.createdAt,
       }));
 
+      const dbDuration = Date.now() - dbStartTime;
+      if (dbDuration > 500) {
+        console.warn(`[API /api/public/listings] SLOW QUERY WARNING: Separate model query took ${dbDuration}ms`);
+      } else {
+        console.log(`[API /api/public/listings] Separate model DB query completed in ${dbDuration}ms`);
+      }
+
       const responsePayload = { jobs, total, page, limit };
       listingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
+
+      const totalDuration = Date.now() - startTime;
+      console.log(`[API /api/public/listings] Total execution time: ${totalDuration}ms`);
 
       return NextResponse.json(
         responsePayload,
@@ -435,8 +443,18 @@ export async function GET(req: Request) {
       }
     }
 
+    const dbDuration = Date.now() - dbStartTime;
+    if (dbDuration > 500) {
+      console.warn(`[API /api/public/listings] SLOW QUERY WARNING: JobPost query took ${dbDuration}ms`);
+    } else {
+      console.log(`[API /api/public/listings] JobPost DB query completed in ${dbDuration}ms`);
+    }
+
     const responsePayload = { jobs, total, page, limit };
     listingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
+
+    const totalDuration = Date.now() - startTime;
+    console.log(`[API /api/public/listings] Total execution time: ${totalDuration}ms`);
 
     return NextResponse.json(
       responsePayload,
