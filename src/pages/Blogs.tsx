@@ -103,7 +103,7 @@ const Blogs = () => {
     router.push(`/blogs/${item.slug}/edit`);
   };
 
-  const itemsPerPage = 8;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   const counts = getPublishStateCounts(items);
 

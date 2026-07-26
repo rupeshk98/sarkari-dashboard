@@ -71,7 +71,7 @@ const Yojanas = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const itemsPerPage = 8;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   useEffect(() => {
     const fetchYojanasAndLookups = async () => {

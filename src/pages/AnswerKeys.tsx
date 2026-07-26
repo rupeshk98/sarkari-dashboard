@@ -115,7 +115,7 @@ const AnswerKeys = () => {
     router.push(`/answer-keys/${item.slug}/edit`);
   };
 
-  const itemsPerPage = 6;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   const counts = getPublishStateCounts(items);
 

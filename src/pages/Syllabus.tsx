@@ -117,7 +117,7 @@ const Syllabus = () => {
     router.push(`/syllabus/${item.slug}/edit`);
   };
 
-  const itemsPerPage = 6;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   const counts = getPublishStateCounts(items);
 
