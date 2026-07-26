@@ -132,7 +132,10 @@ export async function GET(req: Request) {
       const currentDate = new Date();
       const where: Record<string, any> = {
         isDraft: false,
-        publishedAt: { lte: currentDate },
+        OR: [
+          { publishedAt: null },
+          { publishedAt: { lte: currentDate } },
+        ],
       };
       if (state) {
         const stateSearch = state.replace(/-/g, " ");
@@ -241,7 +244,7 @@ export async function GET(req: Request) {
         [total, rawJobs] = await runQuery(where);
       } catch (err: any) {
         try {
-          [total, rawJobs] = await runQuery({ isDraft: false, publishedAt: { lte: currentDate } });
+          [total, rawJobs] = await runQuery({ isDraft: false, OR: [{ publishedAt: null }, { publishedAt: { lte: currentDate } }] });
         } catch (innerErr) {
           total = 0;
           rawJobs = [];
@@ -280,7 +283,12 @@ export async function GET(req: Request) {
     const currentDate = new Date();
     const andConditions: any[] = [
       { isDraft: false },
-      { publishedAt: { lte: currentDate } },
+      {
+        OR: [
+          { publishedAt: null },
+          { publishedAt: { lte: currentDate } },
+        ],
+      },
     ];
 
     if (category) {

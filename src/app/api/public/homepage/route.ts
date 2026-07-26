@@ -18,8 +18,13 @@ export async function GET() {
   }
 
   try {
+    const currentDate = new Date();
     const publicWhere: any = {
       isDraft: false,
+      OR: [
+        { publishedAt: null },
+        { publishedAt: { lte: currentDate } },
+      ],
     };
 
     const runHomepageQueries = (whereFilter: any) => Promise.all([
