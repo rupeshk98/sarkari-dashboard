@@ -37,13 +37,22 @@ const loadEnv = () => {
 
 loadEnv();
 
-const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
+const rawConnectionString = process.env.DATABASE_URL || process.env.DIRECT_URL || "";
+let connectionString = rawConnectionString;
+if (connectionString.includes(".pooler.supabase.com:5432")) {
+  connectionString = connectionString.replace(".pooler.supabase.com:5432", ".pooler.supabase.com:6543");
+  if (!connectionString.includes("pgbouncer=true")) {
+    connectionString += connectionString.includes("?") ? "&pgbouncer=true" : "?pgbouncer=true";
+  }
+}
 console.log("Using connection URL:", connectionString ? connectionString.substring(0, 30) + "..." : "undefined");
 
 const isLocal = connectionString?.includes("localhost") || connectionString?.includes("127.0.0.1");
 const pool = new pg.Pool({
   connectionString,
-  ssl: isLocal ? false : { rejectUnauthorized: false }
+  ssl: isLocal ? false : { rejectUnauthorized: false },
+  max: 2,
+  idleTimeoutMillis: 1000,
 });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
