@@ -153,7 +153,7 @@ export async function GET(req: Request) {
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
-              select: { id: true, title: true, slug: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
+              select: { id: true, title: true, slug: true, releaseDate: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
             })
           ]);
         } else if (modelCategory === "result" || modelCategory === "results") {
@@ -256,7 +256,7 @@ export async function GET(req: Request) {
         education: "",
         state: item.state || "all-india",
         status: item.status || "NEW",
-        lastDate: item.lastDate || item.examDate || item.resultDate || item.examType || item.university || item.provider || item.authority || "",
+        lastDate: item.releaseDate || item.lastDate || item.examDate || item.resultDate || item.examType || item.university || item.provider || item.authority || "",
         totalPosts: 0,
         featured: false,
         tags: item.tags || "",

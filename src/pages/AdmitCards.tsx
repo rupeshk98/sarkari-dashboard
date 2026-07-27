@@ -298,6 +298,7 @@ const AdmitCards = () => {
                   <th className="text-left font-semibold text-foreground py-3 px-2">Publish State</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">Category</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">State</th>
+                  <th className="text-left font-semibold text-foreground py-3 px-2">Release Date</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('examDate')}>
                     <div className="flex items-center gap-1">Exam Date <ArrowUpDown className="h-3 w-3" /></div>
                   </th>
@@ -309,7 +310,7 @@ const AdmitCards = () => {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-muted-foreground">
+                    <td colSpan={8} className="py-12 text-center text-muted-foreground">
                       <div className="flex items-center justify-center gap-2">
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                         Loading admit cards...
@@ -333,8 +334,11 @@ const AdmitCards = () => {
                       <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
                         {item.state === 'all-india' ? 'All India' : (statesList.find(s => s.slug === item.state)?.name || item.state || '—')}
                       </td>
+                      <td className="py-3 px-2 text-muted-foreground text-xs font-medium" onClick={() => handleOpenEdit(item)}>
+                        {item.releaseDate || item.examDate || "N/A"}
+                      </td>
                       <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
-                        {item.examDate && !isNaN(Date.parse(item.examDate)) ? new Date(item.examDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : "N/A"}
+                        {item.examDate && !isNaN(Date.parse(item.examDate)) ? new Date(item.examDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : (item.examDate || "N/A")}
                       </td>
                       <td className="py-3 px-2" onClick={() => handleOpenEdit(item)}>
                         <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-current/10 shadow-sm', statusColors[item.status?.toUpperCase() || 'NEW'])}>

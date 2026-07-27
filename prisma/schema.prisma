@@ -65,6 +65,7 @@ model AdmitCard {
   id                  String   @id @default(uuid())
   title               String
   slug                String   @unique
+  releaseDate         String?
   examDate            String
   status              String
   downloadLink        String

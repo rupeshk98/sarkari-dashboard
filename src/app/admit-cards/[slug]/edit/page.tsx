@@ -126,6 +126,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const [tags, setTags] = useState("");
   const [schema, setSchema] = useState("");
   const [description, setDescription] = useState("");
+  const [releaseDate, setReleaseDate] = useState("");
 
   const addCustomLink = () => {
     setCustomLinks([...customLinks, { label: "", url: "" }]);
@@ -189,6 +190,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
         setTags(data.tags || "");
         setSchema(data.schema || "");
         setDescription(data.description || "");
+        setReleaseDate(data.releaseDate || "");
 
         let parsedLinks: any = [];
         try {
@@ -292,6 +294,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
           category,
           state,
           status,
+          releaseDate,
           applyLink,
           applicantLogin,
           notificationLink,
@@ -471,6 +474,18 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="releaseDate">Release Date</Label>
+                        <Input
+                          id="releaseDate"
+                          value={releaseDate}
+                          onChange={(e) => setReleaseDate(e.target.value)}
+                          placeholder="e.g. 15 Aug 2026"
+                        />
                       </div>
                     </div>
                   </CardContent>

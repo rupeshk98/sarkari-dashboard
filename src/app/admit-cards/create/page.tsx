@@ -55,6 +55,7 @@ const CreateAdmitCardPage = () => {
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
   const [status, setStatus] = useState("NEW");
+  const [releaseDate, setReleaseDate] = useState("");
 
   // Inline quick-add states
   const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
@@ -187,6 +188,7 @@ const CreateAdmitCardPage = () => {
           category,
           state,
           status,
+          releaseDate,
           applyLink,
           applicantLogin,
           notificationLink,
@@ -336,6 +338,18 @@ const CreateAdmitCardPage = () => {
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="releaseDate">Release Date</Label>
+                        <Input
+                          id="releaseDate"
+                          value={releaseDate}
+                          onChange={(e) => setReleaseDate(e.target.value)}
+                          placeholder="e.g. 15 Aug 2026"
+                        />
                       </div>
                     </div>
                   </CardContent>
