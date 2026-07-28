@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
 
 export const Header = ({ toggleMobile }: { toggleMobile?: () => void }) => {
   const { theme, setTheme } = useTheme();
@@ -163,7 +164,13 @@ export const Header = ({ toggleMobile }: { toggleMobile?: () => void }) => {
               title="User Profile"
             >
               {user?.image ? (
-                <img src={user.image} alt={user.name || "User"} className="h-full w-full object-cover rounded-full" />
+                <Image src={user.image}
+                  alt={user.name || "User"}
+                  className="h-full w-full object-cover rounded-full"
+                  width={180}
+                  height={50}
+                  priority
+                />
               ) : user?.name ? (
                 <span>{user.name.slice(0, 2).toUpperCase()}</span>
               ) : (
@@ -184,7 +191,10 @@ export const Header = ({ toggleMobile }: { toggleMobile?: () => void }) => {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 border border-primary/20">
                   {user?.image ? (
-                    <img src={user.image} alt={user.name || "User"} className="h-full w-full rounded-full object-cover" />
+                    <Image src={user.image}
+                      alt={user.name || "User"}
+                      className="h-full w-full rounded-full object-cover"
+                    />
                   ) : (
                     <span>{user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}</span>
                   )}

@@ -32,9 +32,9 @@ const getPgPool = (): pg.Pool => {
     const pool = new pg.Pool({
       connectionString,
       ssl: isLocal ? false : { rejectUnauthorized: false },
-      max: isProduction ? 1 : 2,
-      idleTimeoutMillis: 1000,
-      connectionTimeoutMillis: 10000,
+      max: process.env.NODE_ENV === "production" ? 15 : 20,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 15000,
       allowExitOnIdle: true,
     });
 
@@ -42,10 +42,7 @@ const getPgPool = (): pg.Pool => {
       console.error("[Prisma pg.Pool] Handled idle DB client error:", err?.message || err);
     });
 
-    if (!isProduction) {
-      globalThis.pgPoolGlobal = pool;
-    }
-    return pool;
+    globalThis.pgPoolGlobal = pool;
   }
   return globalThis.pgPoolGlobal;
 };
@@ -58,8 +55,7 @@ const createPrismaClient = (): PrismaClient => {
 
 const prisma = globalThis.prismaGlobal ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
-  globalThis.prismaGlobal = prisma;
-}
+globalThis.prismaGlobal = prisma;
 
 export default prisma;
+

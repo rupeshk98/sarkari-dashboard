@@ -46,8 +46,10 @@ export const GET = async (req: Request) => {
       if (!blog) {
         return NextResponse.json({ error: "Blog post not found" }, { status: 404 });
       }
-      const authCheck = await authorizeResourceAccess(blog);
-      if (authCheck !== true) return authCheck;
+      if (blog.isDraft || blog.visibility === "private") {
+        const authCheck = await authorizeResourceAccess(blog);
+        if (authCheck !== true) return authCheck;
+      }
       return NextResponse.json(blog);
     }
 

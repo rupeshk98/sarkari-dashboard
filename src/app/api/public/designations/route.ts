@@ -5,11 +5,36 @@ export const dynamic = "force-dynamic";
 
 let cachedData: any = null;
 let cacheTime = 0;
-const CACHE_TTL = 30000; // 30 seconds
+// 3 second
+const CACHE_TTL = 3 * 1000;
 
 export const GET = async (_req: Request) => {
   try {
     const now = Date.now();
+    const fetchFreshData = async () => {
+      try {
+        const designations = await prisma.designation.findMany({
+          where: { isActive: true },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            jobCount: true,
+          },
+        });
+        cachedData = designations.map((desg: any) => ({
+          id: desg.id,
+          name: desg.name,
+          slug: desg.slug,
+          jobCount: desg.jobCount || 0,
+        }));
+        cacheTime = Date.now();
+      } catch {
+        if (!cachedData) cachedData = [];
+      }
+    };
+
     if (cachedData && now - cacheTime < CACHE_TTL) {
       return NextResponse.json(cachedData, {
         headers: {
@@ -19,63 +44,16 @@ export const GET = async (_req: Request) => {
       });
     }
 
-    let designations: any[] = [];
-    try {
-      designations = await prisma.designation.findMany({
-        where: { isActive: true },
-        orderBy: { name: "asc" },
-      });
-    } catch (e) {
-      try {
-        designations = await prisma.designation.findMany({
-          orderBy: { name: "asc" },
-        });
-      } catch (e2) {
-        designations = [];
-      }
+    if (!cachedData) {
+      await Promise.race([
+        fetchFreshData(),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    } else {
+      fetchFreshData(); // Refresh in background
     }
 
-    let jobCounts: any[] = [];
-    try {
-      jobCounts = await (prisma.jobPost as any).groupBy({
-        by: ["designation"],
-        _count: {
-          id: true,
-        },
-      });
-    } catch (e) {
-      jobCounts = [];
-    }
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item: any) => {
-      if (item.designation) {
-        const desgs = item.designation.split(",").map((d: string) => d.trim().toLowerCase());
-        desgs.forEach((desg: string) => {
-          if (desg) {
-            countsMap.set(desg, (countsMap.get(desg) || 0) + item._count.id);
-          }
-        });
-      }
-    });
-
-    const designationsWithCounts = designations.map((desg: any) => {
-      const count =
-        countsMap.get(desg.name.toLowerCase()) ||
-        countsMap.get(desg.slug.toLowerCase()) ||
-        0;
-      return {
-        id: desg.id,
-        name: desg.name,
-        slug: desg.slug,
-        jobCount: count,
-      };
-    });
-
-    cachedData = designationsWithCounts;
-    cacheTime = now;
-
-    return NextResponse.json(designationsWithCounts, {
+    return NextResponse.json(cachedData || [], {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",

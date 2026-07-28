@@ -42,8 +42,8 @@ export async function GET(
       }
     }
 
-    // Check for active admin session to allow preview of draft/private entries
-    const session = await getSessionCached();
+    // Only check for active admin session if preview param is present
+    const session = isPreviewParam ? await getSessionCached() : null;
     const isAdmin = !!session;
 
     // Run all 10 entity queries in parallel for ultra-fast lookup

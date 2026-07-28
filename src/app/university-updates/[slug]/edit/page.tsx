@@ -327,7 +327,7 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          
+
           isDraft: targetDraft,
           visibility,
           publishedAt: publishedAt.toISOString(),
@@ -436,7 +436,7 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
           <Button type="button" variant="outline" onClick={() => router.push("/university-updates")} className="flex-1 sm:flex-initial">
             Cancel
           </Button>
-          
+
         </div>
       </div>
 
@@ -495,12 +495,12 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="updateType">Update Type *</Label>
+                        <Label htmlFor="updateType">Update Type  </Label>
                         <Input
                           id="updateType"
                           value={status}
                           onChange={(e) => setStatus(e.target.value)}
-                          required
+
                         />
                       </div>
                       <div className="space-y-2">
@@ -910,7 +910,7 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
           ]}
         />
       </form>
-    
+
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>

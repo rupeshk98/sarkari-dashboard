@@ -5,74 +5,59 @@ export const dynamic = "force-dynamic";
 
 let cachedData: any = null;
 let cacheTime = 0;
-const CACHE_TTL = 30000; // 30 seconds
+const CACHE_TTL = 300000; // 5 minutes
 
 export const GET = async (_req: Request) => {
   try {
     const now = Date.now();
+    const fetchFreshData = async () => {
+      try {
+        const states = await prisma.state.findMany({
+          where: { isActive: true },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            code: true,
+            jobCount: true,
+          },
+        });
+        cachedData = states.map((st: any) => ({
+          id: st.id,
+          name: st.name,
+          slug: st.slug,
+          code: st.code,
+          jobCount: st.jobCount || 0,
+        }));
+        cacheTime = Date.now();
+      } catch {
+        if (!cachedData) cachedData = [];
+      }
+    };
+
     if (cachedData && now - cacheTime < CACHE_TTL) {
       return NextResponse.json(cachedData, {
         headers: {
           "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
         },
       });
     }
 
-    let states: any[] = [];
-    try {
-      states = await prisma.state.findMany({
-        where: { isActive: true },
-        orderBy: { name: "asc" },
-      });
-    } catch (e) {
-      try {
-        states = await prisma.state.findMany({
-          orderBy: { name: "asc" },
-        });
-      } catch (e2) {
-        states = [];
-      }
+    if (!cachedData) {
+      await Promise.race([
+        fetchFreshData(),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    } else {
+      fetchFreshData(); // Refresh in background
     }
 
-    let jobCounts: any[] = [];
-    try {
-      jobCounts = await (prisma.jobPost as any).groupBy({
-        by: ["state"],
-        _count: { id: true },
-      });
-    } catch (e) {
-      jobCounts = [];
-    }
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item) => {
-      if (item.state) {
-        countsMap.set(item.state.toLowerCase(), item._count.id);
-      }
-    });
-
-    const result = states.map((st) => {
-      const count =
-        countsMap.get(st.name.toLowerCase()) ||
-        countsMap.get(st.slug.toLowerCase()) ||
-        0;
-      return {
-        id: st.id,
-        name: st.name,
-        slug: st.slug,
-        code: st.code,
-        jobCount: count,
-      };
-    });
-
-    cachedData = result;
-    cacheTime = now;
-
-    return NextResponse.json(result, {
+    return NextResponse.json(cachedData || [], {
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
       },
     });
   } catch (error: any) {

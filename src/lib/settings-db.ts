@@ -47,7 +47,16 @@ export const defaultSettings = {
   pageSeo: {},
 };
 
+let settingsInMemoryCache: any = null;
+let settingsInMemoryCacheTime = 0;
+const SETTINGS_CACHE_TTL = 300000; // 5 minutes
+
 export async function getSettings(): Promise<typeof defaultSettings> {
+  const now = Date.now();
+  if (settingsInMemoryCache && now - settingsInMemoryCacheTime < SETTINGS_CACHE_TTL) {
+    return settingsInMemoryCache;
+  }
+
   // 1. Try reading from PostgreSQL database
   try {
     const record = await prisma.setting.findUnique({
@@ -55,7 +64,10 @@ export async function getSettings(): Promise<typeof defaultSettings> {
     });
     if (record && record.data) {
       const parsed = JSON.parse(record.data);
-      return { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+      const res = { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+      settingsInMemoryCache = res;
+      settingsInMemoryCacheTime = now;
+      return res;
     }
   } catch (err) {
     console.warn("Prisma setting read error, checking file fallback:", err);
@@ -75,6 +87,8 @@ export async function getSettings(): Promise<typeof defaultSettings> {
 
 export async function saveSettings(settingsToSave: any): Promise<typeof defaultSettings> {
   const merged = { ...defaultSettings, ...settingsToSave };
+  settingsInMemoryCache = merged;
+  settingsInMemoryCacheTime = Date.now();
   const jsonString = JSON.stringify(merged);
 
   // 1. Save to PostgreSQL Database

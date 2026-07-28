@@ -78,7 +78,7 @@ function getEducationConditions(educationStr: string) {
 }
 
 const listingsCache = new Map<string, { data: any; timestamp: number }>();
-const LISTINGS_CACHE_TTL = 5000; // 5 seconds
+const LISTINGS_CACHE_TTL = 300000; // 5 minutes
 
 /**
  * Public GET /api/public/listings
@@ -110,7 +110,7 @@ export async function GET(req: Request) {
     const search = searchParams.get("search") ?? undefined;
     const featured = searchParams.get("featured") === "true" ? true : undefined;
     const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10);
-    const limit = Math.min(isNaN(limitRaw) ? 50 : limitRaw, 200);
+    const limit = Math.min(isNaN(limitRaw) ? 50 : limitRaw, 20);
     const pageRaw = parseInt(searchParams.get("page") ?? "1", 10);
     const page = isNaN(pageRaw) || pageRaw < 1 ? 1 : pageRaw;
 
@@ -132,121 +132,98 @@ export async function GET(req: Request) {
       const currentDate = new Date();
       const where: Record<string, any> = {
         isDraft: false,
+        visibility: "public",
         publishedAt: { lte: currentDate },
       };
       if (state) {
         const stateSearch = state.replace(/-/g, " ");
+        const stateHyphen = state.replace(/\s+/g, "-");
         where.OR = [
           { state: { equals: state, mode: "insensitive" } },
           { state: { equals: stateSearch, mode: "insensitive" } },
-          { state: { contains: stateSearch, mode: "insensitive" } },
+          { state: { equals: stateHyphen, mode: "insensitive" } },
         ];
       }
-      if (search) where.title = { contains: search, mode: "insensitive" };
-
-      const runQuery = async (whereFilter: any): Promise<[number, any[]]> => {
-        if (modelCategory === "admit-card" || modelCategory === "admit-cards") {
-          return Promise.all([
-            prisma.admitCard.count({ where: whereFilter }),
-            prisma.admitCard.findMany({
+      if (search) where.title = { contains: search, mode: "insensitive" };      const runQuery = async (whereFilter: any): Promise<[number, any[]]> => {
+        let items: any[] = [];
+        try {
+          if (modelCategory === "admit-card" || modelCategory === "admit-cards") {
+            items = await prisma.admitCard.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, releaseDate: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
-            })
-          ]);
-        } else if (modelCategory === "result" || modelCategory === "results") {
-          return Promise.all([
-            prisma.result.count({ where: whereFilter }),
-            prisma.result.findMany({
+            });
+          } else if (modelCategory === "result" || modelCategory === "results") {
+            items = await prisma.result.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, resultDate: true, status: true, createdAt: true, state: true, tags: true },
-            })
-          ]);
-        } else if (modelCategory === "syllabus") {
-          return Promise.all([
-            prisma.syllabus.count({ where: whereFilter }),
-            prisma.syllabus.findMany({
+            });
+          } else if (modelCategory === "syllabus") {
+            items = await prisma.syllabus.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, examType: true, status: true, createdAt: true, state: true, tags: true },
-            })
-          ]);
-        } else if (modelCategory === "answer-key" || modelCategory === "answer-keys") {
-          return Promise.all([
-            prisma.answerKey.count({ where: whereFilter }),
-            prisma.answerKey.findMany({
+            });
+          } else if (modelCategory === "answer-key" || modelCategory === "answer-keys") {
+            items = await prisma.answerKey.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, examDate: true, status: true, createdAt: true, state: true, tags: true },
-            })
-          ]);
-        } else if (modelCategory === "admission" || modelCategory === "admissions") {
-          return Promise.all([
-            prisma.admission.count({ where: whereFilter }),
-            prisma.admission.findMany({
+            });
+          } else if (modelCategory === "admission" || modelCategory === "admissions") {
+            items = await prisma.admission.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, lastDate: true, status: true, createdAt: true, state: true, tags: true },
-            })
-          ]);
-        } else if (modelCategory === "university-update" || modelCategory === "university-updates") {
-          return Promise.all([
-            prisma.universityUpdate.count({ where: whereFilter }),
-            prisma.universityUpdate.findMany({
+            });
+          } else if (modelCategory === "university-update" || modelCategory === "university-updates") {
+            items = await prisma.universityUpdate.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, university: true },
-            })
-          ]);
-        } else if (modelCategory === "scholarship" || modelCategory === "scholarships") {
-          return Promise.all([
-            prisma.scholarship.count({ where: whereFilter }),
-            prisma.scholarship.findMany({
+            });
+          } else if (modelCategory === "scholarship" || modelCategory === "scholarships") {
+            items = await prisma.scholarship.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
-              select: { id: true, title: true, slug: true, lastDate: true, status: true, createdAt: true, state: true, tags: true, provider: true },
-            })
-          ]);
-        } else if (modelCategory === "yojana" || modelCategory === "yojanas") {
-          return Promise.all([
-            prisma.sarkariYojana.count({ where: whereFilter }),
-            prisma.sarkariYojana.findMany({
+              select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, provider: true },
+            });
+          } else if (modelCategory === "yojana" || modelCategory === "yojanas") {
+            items = await prisma.sarkariYojana.findMany({
               where: whereFilter,
               orderBy: { createdAt: "desc" },
               skip: (page - 1) * limit,
               take: limit,
               select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, authority: true },
-            })
-          ]);
+            });
+          }
+        } catch {
+          items = [];
         }
-        return [0, []];
+        return [items.length, items];
       };
 
       try {
         [total, rawJobs] = await runQuery(where);
-      } catch (err: any) {
-        try {
-          [total, rawJobs] = await runQuery({ isDraft: false, publishedAt: { lte: currentDate } });
-        } catch (innerErr) {
-          total = 0;
-          rawJobs = [];
-        }
-      }
+      } catch {
+        total = 0;
+        rawJobs = [];
+      } 
 
       const jobs = rawJobs.map((item) => ({
         id: item.id,
@@ -280,6 +257,7 @@ export async function GET(req: Request) {
     const currentDate = new Date();
     const andConditions: any[] = [
       { isDraft: false },
+      { visibility: "public" },
       { publishedAt: { lte: currentDate } },
     ];
 
@@ -301,11 +279,12 @@ export async function GET(req: Request) {
 
     if (state) {
       const stateSearch = state.replace(/-/g, " ");
+      const stateHyphen = state.replace(/\s+/g, "-");
       andConditions.push({
         OR: [
           { state: { equals: state, mode: "insensitive" } },
           { state: { equals: stateSearch, mode: "insensitive" } },
-          { state: { contains: stateSearch, mode: "insensitive" } },
+          { state: { equals: stateHyphen, mode: "insensitive" } },
         ],
       });
     }
@@ -343,59 +322,31 @@ export async function GET(req: Request) {
     let jobs: any[] = [];
 
     try {
-      [total, jobs] = await Promise.all([
-        prisma.jobPost.count({ where }),
-        prisma.jobPost.findMany({
-          where,
-          orderBy: { createdAt: "desc" },
-          skip: (page - 1) * limit,
-          take: limit,
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            category: true,
-            education: true,
-            state: true,
-            designation: true,
-            status: true,
-            lastDate: true,
-            totalPosts: true,
-            featured: true,
-            tags: true,
-            createdAt: true,
-          },
-        }),
-      ]);
-    } catch (dbErr: any) {
-      try {
-        [total, jobs] = await Promise.all([
-          prisma.jobPost.count({}),
-          prisma.jobPost.findMany({
-            orderBy: { createdAt: "desc" },
-            skip: (page - 1) * limit,
-            take: limit,
-            select: {
-              id: true,
-              title: true,
-              slug: true,
-              category: true,
-              education: true,
-              state: true,
-              designation: true,
-              status: true,
-              lastDate: true,
-              totalPosts: true,
-              featured: true,
-              tags: true,
-              createdAt: true,
-            },
-          }),
-        ]);
-      } catch (fallbackErr) {
-        total = 0;
-        jobs = [];
-      }
+      jobs = await prisma.jobPost.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          category: true,
+          education: true,
+          state: true,
+          designation: true,
+          status: true,
+          lastDate: true,
+          totalPosts: true,
+          featured: true,
+          tags: true,
+          createdAt: true,
+        },
+      });
+      total = jobs.length;
+    } catch {
+      jobs = [];
+      total = 0;
     }
 
     const responsePayload = { jobs, total, page, limit };

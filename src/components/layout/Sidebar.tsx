@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -31,7 +33,7 @@ const menuItems = [
   { icon: GraduationCap, label: "Educations", path: "/educations" },
   { icon: Tag, label: "Designations", path: "/designations" },
   { icon: FileText, label: "Blogs", path: "/blogs" },
-  { icon: Image, label: "Media Library", path: "/media" },
+  { icon: ImageIcon, label: "Media Library", path: "/media" },
   { icon: Users, label: "Subscribers", path: "/subscribers" },
 ];
 
@@ -74,9 +76,12 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
           className="flex items-center gap-3 overflow-hidden group/logo cursor-pointer"
         >
           <div className="h-11 w-11 shrink-0 items-center justify-center transition-transform duration-300 group-hover/logo:scale-105 flex">
-            <img
+            <NextImage
               src="https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817"
               alt="Logo"
+              width={44}
+              height={44}
+              priority
               className="w-full h-full object-contain"
             />
           </div>
@@ -205,7 +210,10 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="h-8 w-8 rounded-full logo-gradient flex items-center justify-center font-bold text-xs shrink-0 text-white shadow-sm">
                     {user?.image ? (
-                      <img src={user.image} alt={user.name || "User"} className="h-full w-full rounded-full object-cover" />
+                      <Image src={user.image}
+                        alt={user.name || "User"}
+                        className="h-full w-full rounded-full object-cover"
+                      />
                     ) : (
                       <span>{user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}</span>
                     )}
