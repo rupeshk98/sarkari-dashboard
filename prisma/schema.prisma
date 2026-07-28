@@ -291,13 +291,14 @@ model User {
 }
 
 model TwoFactor {
-  id                      String  @id @default(uuid())
+  id                      String    @id @default(uuid())
   secret                  String
   backupCodes             String
   userId                  String
-  verified                Boolean @default(false)
-  failedVerificationCount Int     @default(0)
-  user                    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(false)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("twoFactor")
 }
