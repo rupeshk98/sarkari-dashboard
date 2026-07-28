@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSessionCached } from "@/lib/auth-cache";
+import prisma from "@/lib/prisma";
+import fs from "fs";
+import path from "path";
 
 const IMAGEKIT_API_BASE = "https://api.imagekit.io/v1";
 
@@ -95,3 +98,197 @@ export const DELETE = async (req: Request) => {
     );
   }
 };
+
+async function syncUrlInDatabase(cleanOldUrl: string, fullOldUrl: string, newUrl: string) {
+  if (!cleanOldUrl || !newUrl || cleanOldUrl === newUrl) return;
+
+  try {
+    // 1. Update Global Settings in PostgreSQL
+    const setting = await prisma.setting.findUnique({ where: { id: "global" } });
+    if (setting && setting.data) {
+      let updatedData = setting.data;
+      let modified = false;
+      if (cleanOldUrl && updatedData.includes(cleanOldUrl)) {
+        updatedData = updatedData.replaceAll(cleanOldUrl, newUrl);
+        modified = true;
+      }
+      if (fullOldUrl && fullOldUrl !== cleanOldUrl && updatedData.includes(fullOldUrl)) {
+        updatedData = updatedData.replaceAll(fullOldUrl, newUrl);
+        modified = true;
+      }
+      if (modified) {
+        await prisma.setting.update({
+          where: { id: "global" },
+          data: { data: updatedData },
+        });
+      }
+    }
+
+    // 2. Replace occurrences across local configuration & theme files
+    const localFiles = [
+      path.join(process.cwd(), "settings.json"),
+      path.join(process.cwd(), "src/lib/settings-db.ts"),
+      path.join(process.cwd(), "src/pages/Settings.tsx"),
+      path.join(process.cwd(), "src/components/layout/Sidebar.tsx"),
+      path.join(process.cwd(), "../frontend/src/components/Navigation.tsx"),
+      path.join(process.cwd(), "../frontend/src/components/Footer.tsx"),
+    ];
+
+    for (const filePath of localFiles) {
+      try {
+        if (fs.existsSync(filePath)) {
+          let content = fs.readFileSync(filePath, "utf8");
+          let modified = false;
+          if (cleanOldUrl && content.includes(cleanOldUrl)) {
+            content = content.replaceAll(cleanOldUrl, newUrl);
+            modified = true;
+          }
+          if (fullOldUrl && fullOldUrl !== cleanOldUrl && content.includes(fullOldUrl)) {
+            content = content.replaceAll(fullOldUrl, newUrl);
+            modified = true;
+          }
+          if (modified) {
+            fs.writeFileSync(filePath, content, "utf8");
+          }
+        }
+      } catch {}
+    }
+
+    // 3. Replace occurrences across post tables in database
+    const tables = [
+      "JobPost",
+      "AdmitCard",
+      "Result",
+      "Syllabus",
+      "AnswerKey",
+      "Admission",
+      "UniversityUpdate",
+      "Scholarship",
+      "SarkariYojana",
+      "BlogPost",
+    ];
+
+    for (const table of tables) {
+      try {
+        await prisma.$executeRawUnsafe(
+          `UPDATE "${table}" SET "description" = REPLACE("description", $1, $2) WHERE "description" LIKE $3`,
+          cleanOldUrl,
+          newUrl,
+          `%${cleanOldUrl}%`
+        );
+      } catch {}
+    }
+  } catch (err) {
+    console.error("syncUrlInDatabase error:", err);
+  }
+}
+
+// PATCH — Rename a file on ImageKit CDN and update database references
+export const PATCH = async (req: Request) => {
+  try {
+    const session = await getSessionCached();
+
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { fileId, name, oldUrl, filePath: providedFilePath } = body;
+
+    if (!fileId || !name) {
+      return NextResponse.json({ error: "Missing fileId or name" }, { status: 400 });
+    }
+
+    const endpoint = process.env.IMAGEKIT_URL_ENDPOINT || "https://ik.imagekit.io/ju7t0vyvd";
+
+    // Extract clean URL and path from oldUrl if provided
+    let cleanOldUrl = oldUrl ? oldUrl.split("?")[0] : "";
+    let filePath = providedFilePath;
+
+    // 1. Fetch current file details from ImageKit to get authoritative filePath and url
+    if (fileId) {
+      const fileRes = await fetch(`${IMAGEKIT_API_BASE}/files/${fileId}/details`, {
+        headers: { Authorization: getBasicAuth() },
+      });
+      if (fileRes.ok) {
+        const fileObj = await fileRes.json();
+        if (fileObj.filePath) filePath = fileObj.filePath;
+        if (fileObj.url) cleanOldUrl = fileObj.url.split("?")[0];
+      }
+    }
+
+    if (!filePath && cleanOldUrl) {
+      filePath = cleanOldUrl.replace(endpoint, "");
+    }
+
+    if (!filePath) {
+      return NextResponse.json({ error: "Could not determine file path for rename" }, { status: 400 });
+    }
+
+    let newFileName = name.trim();
+    // Maintain extension from old filePath if user omitted extension
+    const oldExtMatch = filePath.match(/\.([a-zA-Z0-9]+)$/);
+    if (oldExtMatch && !newFileName.includes(".")) {
+      newFileName += `.${oldExtMatch[1]}`;
+    }
+
+    // 2. Call ImageKit's official Rename File API (PUT method)
+    const renameRes = await fetch(`${IMAGEKIT_API_BASE}/files/rename`, {
+      method: "PUT",
+      headers: {
+        Authorization: getBasicAuth(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        filePath,
+        newFileName,
+        purgeCache: true,
+      }),
+    });
+
+    if (!renameRes.ok) {
+      const err = await renameRes.json().catch(() => ({}));
+      console.error("ImageKit rename failed:", renameRes.status, err);
+      return NextResponse.json(
+        { error: err.message || `ImageKit rename error (HTTP ${renameRes.status})` },
+        { status: renameRes.status }
+      );
+    }
+
+    // Also update display name in ImageKit details so name parameter matches
+    await fetch(`${IMAGEKIT_API_BASE}/files/${fileId}/details`, {
+      method: "PATCH",
+      headers: {
+        Authorization: getBasicAuth(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name: newFileName }),
+    }).catch(() => { });
+
+    // Calculate new filePath & new CDN URL
+    const parentFolder = filePath.substring(0, filePath.lastIndexOf("/"));
+    const newFilePath = `${parentFolder}/${newFileName}`;
+    const newUrl = `${endpoint}${newFilePath}`;
+
+    // 2. Update Database References
+    if (cleanOldUrl) {
+      await syncUrlInDatabase(cleanOldUrl, oldUrl, newUrl);
+    }
+
+    return NextResponse.json({
+      success: true,
+      file: {
+        fileId,
+        name: newFileName,
+        url: newUrl,
+        filePath: newFilePath,
+      },
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: error.message || "Failed to rename file" },
+      { status: 500 }
+    );
+  }
+};
+

@@ -29,6 +29,61 @@ function getRateLimit(ip: string) {
 export const proxy = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
 
+  // 0. Enforce India-Only Geo-restriction
+  const country = (
+    request.headers.get("x-vercel-ip-country") ||
+    request.headers.get("cf-ipcountry") ||
+    request.headers.get("x-country-code") ||
+    ""
+  ).toUpperCase();
+
+  const isDevMode = process.env.NODE_ENV === "development";
+
+  // If country is present, not India, and not local development
+  if (country && country !== "IN" && !isDevMode) {
+    if (pathname.startsWith("/api")) {
+      return new NextResponse(
+        JSON.stringify({ error: "Access Restricted: This portal is only accessible within India." }),
+        {
+          status: 403,
+          headers: {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+          },
+        }
+      );
+    }
+
+    return new NextResponse(
+      `<!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Access Restricted — India Only</title>
+        <style>
+          body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; }
+          .card { background: #1e293b; border: 1px solid #334155; padding: 40px 30px; border-radius: 16px; max-width: 480px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+          h1 { font-size: 24px; margin-bottom: 12px; color: #ef4444; }
+          p { font-size: 14px; color: #94a3b8; line-height: 1.6; }
+          .flag { font-size: 48px; margin-bottom: 16px; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="flag">🇮🇳</div>
+          <h1>Access Restricted</h1>
+          <p>Fast Sarkari Alert is strictly restricted and accessible only for users residing within India.</p>
+        </div>
+      </body>
+      </html>`,
+      {
+        status: 403,
+        headers: { "Content-Type": "text/html" },
+      }
+    );
+  }
+
   // 1. Enforce rate limiting on public API requests
   if (pathname.startsWith("/api/public")) {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ||
@@ -37,7 +92,6 @@ export const proxy = async (request: NextRequest) => {
       "127.0.0.1";
 
     const isLoopback = false;
-    // ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
 
     if (!isLoopback) {
       const { success, limit, remaining, reset } = getRateLimit(ip);
@@ -85,12 +139,11 @@ export const proxy = async (request: NextRequest) => {
   }
 
   return NextResponse.next();
-}
+};
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
-    "/api/public/:path*"
+    "/((?!_next/static|_next/image|favicon.ico).*)",
   ],
 };
 

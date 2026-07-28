@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+
+export async function OPTIONS(req: Request) {
+  return handleOptionsResponse(req);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +12,7 @@ let homepageCache: any = null;
 let homepageCacheTime = 0;
 const CACHE_DURATION = 300000; // 5 minutes in-memory cache
 
-export async function GET() {
+export async function GET(req: Request) {
   const now = Date.now();
   const fetchHomepageFreshData = async () => {
     try {
@@ -198,7 +203,7 @@ export async function GET() {
     return NextResponse.json(homepageCache, {
       headers: {
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-        "Access-Control-Allow-Origin": "*",
+        ...getCorsHeaders(req),
       },
     });
   }
@@ -218,7 +223,7 @@ export async function GET() {
   }, {
     headers: {
       "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-      "Access-Control-Allow-Origin": "*",
+      ...getCorsHeaders(req),
     },
   });
 }

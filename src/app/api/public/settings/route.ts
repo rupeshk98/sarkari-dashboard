@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSettings, defaultSettings } from "@/lib/settings-db";
+import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,7 @@ let cachedData: any = defaultSettings;
 let cacheTime = 0;
 const CACHE_TTL = 300000; // 5 minutes
 
-export const GET = async (_req: Request) => {
+export const GET = async (req: Request) => {
   try {
     const now = Date.now();
     const refreshSettingsInBackground = async () => {
@@ -26,9 +27,7 @@ export const GET = async (_req: Request) => {
 
     return NextResponse.json(cachedData, {
       headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
+        ...getCorsHeaders(req),
         "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
       },
     });
@@ -40,20 +39,13 @@ export const GET = async (_req: Request) => {
       {
         status: 500,
         headers: {
-          "Access-Control-Allow-Origin": "*",
+          ...getCorsHeaders(req),
         },
       }
     );
   }
 };
 
-export const OPTIONS = async () => {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-    },
-  });
+export const OPTIONS = async (req: Request) => {
+  return handleOptionsResponse(req);
 };

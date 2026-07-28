@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+
+export async function OPTIONS(req: Request) {
+  return handleOptionsResponse(req);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +100,7 @@ export async function GET(req: Request) {
         return NextResponse.json(cached.data, {
           headers: {
             "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
-            "Access-Control-Allow-Origin": "*",
+            ...getCorsHeaders(req),
           },
         });
       }
@@ -248,7 +253,7 @@ export async function GET(req: Request) {
         {
           headers: {
             "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
-            "Access-Control-Allow-Origin": "*",
+            ...getCorsHeaders(req),
           },
         }
       );
@@ -357,7 +362,7 @@ export async function GET(req: Request) {
       {
         headers: {
           "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
-          "Access-Control-Allow-Origin": "*",
+          ...getCorsHeaders(req),
         },
       }
     );

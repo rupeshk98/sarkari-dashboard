@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
+import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+
+export async function OPTIONS(req: Request) {
+  return handleOptionsResponse(req);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +15,7 @@ const CACHE_TTL = 5000; // 5 seconds
 const NOT_FOUND_TTL = 3000; // 3 seconds negative cache
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -20,7 +25,7 @@ export async function GET(
       return NextResponse.json({ error: "Slug is required" }, { status: 400 });
     }
 
-    const urlObj = new URL(_req.url);
+    const urlObj = new URL(req.url);
     const isPreviewParam = urlObj.searchParams.get("preview") === "true";
 
     const now = Date.now();
@@ -35,7 +40,7 @@ export async function GET(
       if (now - cached.timestamp < CACHE_TTL) {
         return NextResponse.json(cached.data, {
           headers: {
-            "Access-Control-Allow-Origin": "*",
+            ...getCorsHeaders(req),
             "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
           },
         });
@@ -152,7 +157,7 @@ export async function GET(
     return NextResponse.json(normalized, {
       headers: {
         "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
-        "Access-Control-Allow-Origin": "*",
+        ...getCorsHeaders(req),
       },
     });
   } catch (error: any) {

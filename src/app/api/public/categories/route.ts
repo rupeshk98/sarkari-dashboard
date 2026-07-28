@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+
+export async function OPTIONS(req: Request) {
+  return handleOptionsResponse(req);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +12,7 @@ let cachedData: any = null;
 let cacheTime = 0;
 const CACHE_TTL = 300000; // 5 minutes
 
-export const GET = async (_req: Request) => {
+export const GET = async (req: Request) => {
   try {
     const now = Date.now();
     const fetchFreshData = async () => {
@@ -41,7 +46,7 @@ export const GET = async (_req: Request) => {
     if (cachedData && now - cacheTime < CACHE_TTL) {
       return NextResponse.json(cachedData, {
         headers: {
-          "Access-Control-Allow-Origin": "*",
+          ...getCorsHeaders(req),
           "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
         },
       });
@@ -58,7 +63,7 @@ export const GET = async (_req: Request) => {
 
     return NextResponse.json(cachedData || [], {
       headers: {
-        "Access-Control-Allow-Origin": "*",
+        ...getCorsHeaders(req),
         "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
       },
     });

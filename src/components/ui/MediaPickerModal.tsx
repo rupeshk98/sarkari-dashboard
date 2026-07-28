@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
-import { X, Search, Upload, Loader2, Image as ImageIcon, Check, Copy, Trash2, RefreshCw, Grid3X3, LayoutList, Expand, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { X, Search, Upload, Loader2, Image as ImageIcon, Check, Copy, Trash2, RefreshCw, Grid3X3, LayoutList, Expand, ChevronLeft, ChevronRight, ExternalLink, Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { uploadToImageKit } from "@/lib/imagekit-upload";
@@ -18,6 +18,7 @@ interface MediaFile {
   width?: number;
   height?: number;
   createdAt: string;
+  filePath?: string;
 }
 
 interface MediaPickerModalProps {
@@ -42,6 +43,9 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
   const [isDragging, setIsDragging] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [lightboxFile, setLightboxFile] = useState<MediaFile | null>(null);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [lightboxEditingName, setLightboxEditingName] = useState("");
+  const [isLightboxEditingOpen, setIsLightboxEditingOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +64,43 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
       setIsLoading(false);
     }
   }, []);
+
+  const handleRename = async (fileId: string, newName: string) => {
+    if (!newName || !newName.trim()) {
+      toast.error("Please enter a valid file name");
+      return;
+    }
+    const targetFile = files.find((f) => f.fileId === fileId);
+    const oldUrl = targetFile?.url || "";
+
+    setIsRenaming(true);
+    try {
+      const res = await fetch("/api/media", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileId, name: newName.trim(), oldUrl }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to rename file");
+      }
+      const data = await res.json();
+      toast.success("File renamed and database references updated!");
+
+      const newUrl = data.file?.url || oldUrl;
+      const newPath = data.file?.filePath || targetFile?.filePath;
+      const trimmedName = newName.trim();
+
+      setFiles((prev) =>
+        prev.map((f) => (f.fileId === fileId ? { ...f, name: trimmedName, url: newUrl, filePath: newPath } : f))
+      );
+      setIsLightboxEditingOpen(false);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to rename file");
+    } finally {
+      setIsRenaming(false);
+    }
+  };
 
   const isMountedRef = useRef(false);
 
@@ -567,37 +608,91 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
               </div>
 
               {/* Caption bar */}
-              <div className="flex items-center gap-4 bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2 w-full">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{lightboxFile.name}</p>
-                  <p className="text-xs text-white/60">
-                    {formatBytes(lightboxFile.size)}
-                    {lightboxFile.width && ` · ${lightboxFile.width}×${lightboxFile.height}px`}
-                    {` · ${idx + 1} of ${files.length}`}
-                  </p>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-black/80 border border-white/10 backdrop-blur-md rounded-xl p-3 sm:px-4 sm:py-2.5 w-full">
+                {isLightboxEditingOpen ? (
+                  <div className="flex items-center gap-2 flex-1">
+                    <Input
+                      value={lightboxEditingName}
+                      onChange={(e) => setLightboxEditingName(e.target.value)}
+                      className="h-8 text-xs bg-white/10 border-white/20 text-white placeholder:text-white/40"
+                      placeholder="Enter new file name..."
+                      disabled={isRenaming}
+                      autoFocus
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 text-xs px-3 bg-brand text-white hover:bg-brand/90 shrink-0 font-medium"
+                      onClick={async () => {
+                        await handleRename(lightboxFile.fileId, lightboxEditingName);
+                        setLightboxFile((prev) => (prev ? { ...prev, name: lightboxEditingName.trim() } : null));
+                      }}
+                      disabled={isRenaming}
+                    >
+                      {isRenaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-xs px-2 text-white/70 hover:text-white hover:bg-white/10 shrink-0"
+                      onClick={() => setIsLightboxEditingOpen(false)}
+                      disabled={isRenaming}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 max-w-full">
+                      <p className="text-sm font-semibold text-white truncate" title={lightboxFile.name}>
+                        {lightboxFile.name}
+                      </p>
+                      <p className="text-[11px] text-white/60">
+                        {formatBytes(lightboxFile.size)}
+                        {lightboxFile.width && ` · ${lightboxFile.width}×${lightboxFile.height}px`}
+                        {` · ${idx + 1} of ${files.length}`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLightboxEditingName(lightboxFile.name);
+                        setIsLightboxEditingOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-brand hover:text-white text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 transition-colors ml-1"
+                      title="Rename image"
+                    >
+                      <Edit2 className="h-3.5 w-3.5 text-amber-400" />
+                      Rename
+                    </button>
+                  </div>
+                )}
+                
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigator.clipboard.writeText(lightboxFile.url);
+                      toast.success("URL copied!");
+                    }}
+                    className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy URL
+                  </button>
+                  <a
+                    href={lightboxFile.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open
+                  </a>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigator.clipboard.writeText(lightboxFile.url);
-                    toast.success("URL copied!");
-                  }}
-                  className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy URL
-                </button>
-                <a
-                  href={lightboxFile.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Open
-                </a>
               </div>
             </div>
           </div>
