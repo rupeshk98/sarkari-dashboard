@@ -25,6 +25,7 @@ const getDefaultAdInserterBlocks = () => {
 export const defaultSettings = {
   siteName: "Fast Sarkari Alert",
   siteLogo: "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817",
+  siteFavicon: "",
   logoWidth: 48,
   logoHeight: 48,
   allowUserRegistration: true,

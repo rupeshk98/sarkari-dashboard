@@ -154,6 +154,7 @@ const SettingsPage = () => {
 
   const [siteName, setSiteName] = useState('Fast Sarkari Alert');
   const [siteLogo, setSiteLogo] = useState('https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817');
+  const [siteFavicon, setSiteFavicon] = useState('');
   const [logoWidth, setLogoWidth] = useState(48);
   const [logoHeight, setLogoHeight] = useState(48);
   const [allowUserRegistration, setAllowUserRegistration] = useState(true);
@@ -218,6 +219,7 @@ const SettingsPage = () => {
           const data = await settingsRes.value.json();
           if (data.siteName) setSiteName(data.siteName);
           if (data.siteLogo !== undefined) setSiteLogo(data.siteLogo || "");
+          if (data.siteFavicon !== undefined) setSiteFavicon(data.siteFavicon || "");
           if (data.logoWidth !== undefined) setLogoWidth(Number(data.logoWidth) || 48);
           if (data.logoHeight !== undefined) setLogoHeight(Number(data.logoHeight) || 48);
           if (data.allowUserRegistration !== undefined) setAllowUserRegistration(Boolean(data.allowUserRegistration));
@@ -378,6 +380,7 @@ const SettingsPage = () => {
       const settingsData = {
         siteName,
         siteLogo,
+        siteFavicon,
         logoWidth: Number(logoWidth),
         logoHeight: Number(logoHeight),
         allowUserRegistration,
@@ -483,6 +486,26 @@ const SettingsPage = () => {
                     alt="Site Logo Preview"
                     style={{ width: `${logoWidth}px`, height: `${logoHeight}px` }}
                     className="object-contain rounded"
+                  />
+                </div>
+              )}
+              <div>
+                <Label>Website Favicon Image URL (.ico, .png, .svg)</Label>
+                <Input
+                  value={siteFavicon}
+                  onChange={(e) => setSiteFavicon(e.target.value)}
+                  className="mt-1"
+                  placeholder="https://ik.imagekit.io/.../favicon.png"
+                />
+              </div>
+              {siteFavicon && (
+                <div className="flex items-center gap-3 p-3 rounded-lg border border-border/40 bg-muted/30">
+                  <span className="text-xs font-semibold text-muted-foreground">Favicon Preview:</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={siteFavicon}
+                    alt="Site Favicon Preview"
+                    className="w-8 h-8 object-contain rounded"
                   />
                 </div>
               )}
