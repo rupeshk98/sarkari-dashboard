@@ -2,23 +2,13 @@
 
 import { useState, useEffect } from "react";
 import {
-  Settings,
   Globe,
   Bell,
-  Mail,
   Shield,
   Palette,
   Save,
   ShieldCheck,
-  KeyRound,
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
   Monitor,
-  Smartphone,
-  LogOut,
-  AlertTriangle,
   Search,
   FileText,
   Sparkles,
@@ -30,8 +20,11 @@ import {
   MapPin,
   Megaphone,
   LayoutGrid,
-  Radio,
   Code,
+  Smartphone,
+  KeyRound,
+  QrCode,
+  CheckCircle2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -946,6 +939,7 @@ const SettingsPage = () => {
 
         {/* ── SECURITY TAB ────────────────────────────────── */}
         <TabsContent value="security" className="space-y-6 focus-visible:outline-none">
+          {/* User Registration Controls */}
           <Card className="border-border/60">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
@@ -969,6 +963,9 @@ const SettingsPage = () => {
               </Button>
             </CardFooter>
           </Card>
+
+          {/* Google Authenticator (Two-Factor Authentication / 2FA) Card */}
+          <GoogleAuthenticatorCard user={session?.user} />
         </TabsContent>
 
         {/* ── ACTIVE SESSIONS TAB ─────────────────────────── */}
@@ -1028,6 +1025,246 @@ const SettingsPage = () => {
         </TabsContent>
       </Tabs>
     </div>
+  );
+};
+
+const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
+  const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [qrCodeUri, setQrCodeUri] = useState<string | null>(null);
+  const [totpSecret, setTotpSecret] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<"initial" | "password" | "scan" | "disable_password">("initial");
+
+  const is2FAEnabled = Boolean(user && (user.twoFactorEnabled || (user as any).twoFactorEnabled));
+
+  const handleStartEnable = () => {
+    setPassword("");
+    setStep("password");
+  };
+
+  const handleEnable2FA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password) {
+      toast.error("Please enter your current account password");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authClient.twoFactor.enable({ password });
+      if ((res as any)?.error) {
+        toast.error((res as any).error.message || "Failed to enable 2FA");
+      } else if (res.data) {
+        setTotpSecret((res.data as any).totpURI || (res.data as any).secret || null);
+        setQrCodeUri((res.data as any).totpURI ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent((res.data as any).totpURI)}` : null);
+        if (Array.isArray((res.data as any).backupCodes)) {
+          setBackupCodes((res.data as any).backupCodes);
+        }
+        setStep("scan");
+        toast.success("Scan the QR code with your Google Authenticator app");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to enable Two-Factor Authentication");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!totpCode || totpCode.trim().length !== 6) {
+      toast.error("Please enter a valid 6-digit code from Google Authenticator");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authClient.twoFactor.verifyTotp({ code: totpCode.trim() });
+      if ((res as any)?.error) {
+        toast.error((res as any).error.message || "Invalid authentication code");
+      } else {
+        toast.success("Google Authenticator (2FA) successfully activated!");
+        setStep("initial");
+        window.location.reload();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to verify code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStartDisable = () => {
+    setPassword("");
+    setStep("disable_password");
+  };
+
+  const handleDisable2FA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password) {
+      toast.error("Please enter your current account password");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await authClient.twoFactor.disable({ password });
+      if ((res as any)?.error) {
+        toast.error((res as any).error.message || "Failed to disable 2FA");
+      } else {
+        toast.success("Google Authenticator (2FA) has been disabled");
+        setStep("initial");
+        window.location.reload();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to disable 2FA");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card className="border-border/60">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4 text-primary" />
+            <CardTitle className="text-base font-semibold">Google Authenticator (2FA)</CardTitle>
+          </div>
+          <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${is2FAEnabled ? "bg-green-500/10 text-green-500 border border-green-500/20" : "bg-amber-500/10 text-amber-500 border border-amber-500/20"}`}>
+            {is2FAEnabled ? "✓ 2FA Active" : "Disabled"}
+          </span>
+        </div>
+        <CardDescription>
+          Protect your account with Two-Factor Authentication using Google Authenticator, Authy, or Microsoft Authenticator
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {step === "initial" && (
+          <div className="p-4 rounded-xl border border-border/40 bg-muted/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h4 className="text-sm font-bold text-foreground">
+                {is2FAEnabled ? "Two-Factor Authentication is Enabled" : "Add Extra Account Security"}
+              </h4>
+              <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
+                {is2FAEnabled
+                  ? "Your account is secured with Google Authenticator TOTP verification codes on every login."
+                  : "Require a 6-digit code from your phone's Google Authenticator app whenever signing into the admin dashboard."}
+              </p>
+            </div>
+            {is2FAEnabled ? (
+              <Button variant="outline" size="sm" onClick={handleStartDisable} className="text-red-500 border-red-500/30 hover:bg-red-500/10 rounded-xl text-xs shrink-0">
+                Disable 2FA
+              </Button>
+            ) : (
+              <Button size="sm" onClick={handleStartEnable} className="gap-2 rounded-xl text-xs shrink-0">
+                <QrCode className="h-4 w-4" /> Enable Google Authenticator
+              </Button>
+            )}
+          </div>
+        )}
+
+        {step === "password" && (
+          <form onSubmit={handleEnable2FA} className="space-y-4 p-4 rounded-xl border border-border/50 bg-background">
+            <h4 className="text-sm font-bold text-foreground">Step 1: Verify Password</h4>
+            <p className="text-xs text-muted-foreground">Enter your current password to setup Google Authenticator</p>
+            <div>
+              <Label>Current Password</Label>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1"
+                required
+              />
+            </div>
+            <div className="flex items-center gap-2 justify-end pt-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setStep("initial")} className="text-xs">
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={loading} className="text-xs rounded-lg">
+                {loading ? "Verifying..." : "Continue to QR Code →"}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {step === "scan" && (
+          <div className="space-y-4 p-4 rounded-xl border border-border/50 bg-background">
+            <h4 className="text-sm font-bold text-foreground">Step 2: Scan QR Code with Google Authenticator</h4>
+            <p className="text-xs text-muted-foreground">Open your Google Authenticator app on your mobile phone and scan the QR code below.</p>
+            
+            {qrCodeUri && (
+              <div className="flex flex-col items-center justify-center p-4 bg-white rounded-xl border border-slate-200 max-w-xs mx-auto">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qrCodeUri} alt="Google Authenticator QR Code" className="w-48 h-48" />
+                <p className="text-[10px] text-slate-500 font-mono mt-2 text-center break-all">{totpSecret}</p>
+              </div>
+            )}
+
+            {backupCodes.length > 0 && (
+              <div className="p-3 bg-muted/40 rounded-lg border border-border/30">
+                <span className="text-xs font-bold text-foreground block mb-1">Save Backup Recovery Codes:</span>
+                <div className="grid grid-cols-2 gap-1 text-[11px] font-mono text-muted-foreground">
+                  {backupCodes.map((code, idx) => (
+                    <span key={idx}>{code}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyTotp} className="space-y-3 pt-2">
+              <div>
+                <Label>Step 3: Enter 6-Digit Code from App</Label>
+                <Input
+                  type="text"
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  placeholder="123456"
+                  className="mt-1 font-mono tracking-widest text-center text-lg"
+                  required
+                />
+              </div>
+              <div className="flex items-center gap-2 justify-end pt-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setStep("initial")} className="text-xs">
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={loading} className="text-xs rounded-lg gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" /> {loading ? "Verifying..." : "Activate 2FA"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {step === "disable_password" && (
+          <form onSubmit={handleDisable2FA} className="space-y-4 p-4 rounded-xl border border-red-500/30 bg-red-500/5">
+            <h4 className="text-sm font-bold text-red-500">Disable Google Authenticator (2FA)</h4>
+            <p className="text-xs text-muted-foreground">Enter your current account password to confirm disabling 2FA protection</p>
+            <div>
+              <Label>Current Password</Label>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1"
+                required
+              />
+            </div>
+            <div className="flex items-center gap-2 justify-end pt-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setStep("initial")} className="text-xs">
+                Cancel
+              </Button>
+              <Button type="submit" variant="destructive" size="sm" disabled={loading} className="text-xs rounded-lg">
+                {loading ? "Disabling..." : "Confirm Disable 2FA"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 
