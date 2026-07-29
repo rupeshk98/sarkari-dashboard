@@ -30,6 +30,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
 export interface SeoSettingsProps {
@@ -206,6 +207,13 @@ export const SeoSettings = ({
   const [importText, setImportText] = useState("");
   const [devicePreview, setDevicePreview] = useState<"desktop" | "mobile">("desktop");
   const [schemaTemplate, setSchemaTemplate] = useState<string>("JobPosting");
+  const [selectedSchemas, setSelectedSchemas] = useState<string[]>([
+    "JobPosting",
+    "Article",
+    "FAQPage",
+    "BreadcrumbList",
+    "Organization",
+  ]);
 
   // Accordion Expand/Collapse States for Rank Math Sections
   const [basicExpanded, setBasicExpanded] = useState(true);
@@ -450,52 +458,147 @@ export const SeoSettings = ({
     toast.success("Rank Math SEO Fields Auto-Optimized with AI!");
   };
 
-  // Insert Schema Template
-  const handleInsertSchemaTemplate = () => {
-    let generated = "";
-    if (schemaTemplate === "JobPosting") {
-      generated = JSON.stringify({
-        "@context": "https://schema.org",
+  // Generate Multi-Schema JSON-LD (@graph)
+  const handleGenerateMultiSchemas = (schemasToGenerate?: string[]) => {
+    const targetSchemas = schemasToGenerate || selectedSchemas;
+    if (targetSchemas.length === 0) {
+      toast.error("Please select at least one schema type to generate");
+      return;
+    }
+
+    const graphNodes: any[] = [];
+    const siteUrl = "https://www.fastsarkarialert.com";
+    const postUrl = effectiveSlug ? `${siteUrl}/${effectiveSlug}` : siteUrl;
+
+    if (targetSchemas.includes("JobPosting")) {
+      graphNodes.push({
         "@type": "JobPosting",
-        "title": effectiveTitle,
-        "description": effectiveDescription,
-        "identifier": { "@type": "PropertyValue", "name": "Fast Sarkari Alert", "value": effectiveSlug },
+        "title": effectiveTitle || "Government Job Recruitment 2026",
+        "description": effectiveDescription || "Latest sarkari job recruitment notification, eligibility criteria, age limit, application fee and online application details.",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Fast Sarkari Alert",
+          "value": effectiveSlug || "job-recruitment-2026"
+        },
         "datePosted": new Date().toISOString().split("T")[0],
         "employmentType": "FULL_TIME",
-        "hiringOrganization": { "@type": "Organization", "name": "Government of India", "sameAs": "https://www.fastsarkarialert.com" }
-      }, null, 2);
-    } else if (schemaTemplate === "Article") {
-      generated = JSON.stringify({
-        "@context": "https://schema.org",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Government of India / Recruitment Board",
+          "sameAs": siteUrl
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressCountry": "IN"
+          }
+        }
+      });
+    }
+
+    if (targetSchemas.includes("Article")) {
+      graphNodes.push({
         "@type": "NewsArticle",
-        "headline": effectiveTitle,
-        "description": effectiveDescription,
+        "headline": effectiveTitle || "Government Notification 2026",
+        "description": effectiveDescription || "Get the latest official notification, key dates, eligibility, and direct links.",
+        "mainEntityOfPage": postUrl,
         "datePublished": new Date().toISOString(),
-        "author": [{ "@type": "Organization", "name": "Fast Sarkari Alert Team" }]
-      }, null, 2);
-    } else if (schemaTemplate === "FAQPage") {
-      generated = JSON.stringify({
-        "@context": "https://schema.org",
+        "dateModified": new Date().toISOString(),
+        "author": {
+          "@type": "Organization",
+          "name": "Fast Sarkari Alert Team",
+          "url": siteUrl
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Fast Sarkari Alert",
+          "logo": {
+            "@type": "ImageObject",
+            "url": `${siteUrl}/logo.png`
+          }
+        }
+      });
+    }
+
+    if (targetSchemas.includes("FAQPage")) {
+      graphNodes.push({
         "@type": "FAQPage",
         "mainEntity": [
           {
             "@type": "Question",
-            "name": `What is the release date for ${effectiveTitle}?`,
-            "acceptedAnswer": { "@type": "Answer", "text": "Check official updates table on Fast Sarkari Alert." }
+            "name": `What is the last date to apply for ${effectiveTitle || "this recruitment"}?`,
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Check the official key dates and notification summary table on Fast Sarkari Alert."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": `How to download the official notification for ${effectiveTitle || "this post"}?`,
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Click the direct PDF link provided in the official links section below."
+            }
           }
         ]
-      }, null, 2);
-    } else {
-      generated = JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "name": effectiveTitle,
-        "url": `https://www.fastsarkarialert.com/${effectiveSlug}`
-      }, null, 2);
+      });
     }
 
-    setSchema(generated);
-    toast.success(`Inserted ${schemaTemplate} Schema JSON-LD!`);
+    if (targetSchemas.includes("BreadcrumbList")) {
+      graphNodes.push({
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": siteUrl
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": effectiveTitle || "Notification Details",
+            "item": postUrl
+          }
+        ]
+      });
+    }
+
+    if (targetSchemas.includes("Organization")) {
+      graphNodes.push({
+        "@type": "Organization",
+        "name": "Fast Sarkari Alert",
+        "url": siteUrl,
+        "logo": `${siteUrl}/logo.png`,
+        "sameAs": [
+          "https://t.me/rupeshk",
+          "https://www.facebook.com/Fastsarkarialert",
+          "https://www.instagram.com/Fastsarkarialert"
+        ]
+      });
+    }
+
+    if (targetSchemas.includes("WebPage")) {
+      graphNodes.push({
+        "@type": "WebPage",
+        "name": effectiveTitle || "Fast Sarkari Alert Portal",
+        "url": postUrl,
+        "description": effectiveDescription
+      });
+    }
+
+    const multiSchemaPayload = JSON.stringify(
+      {
+        "@context": "https://schema.org",
+        "@graph": graphNodes
+      },
+      null,
+      2
+    );
+
+    setSchema(multiSchemaPayload);
+    toast.success(`Generated ${targetSchemas.length} Multi-Schema JSON-LD Markup!`);
   };
 
   return (
@@ -1161,33 +1264,110 @@ export const SeoSettings = ({
             {/* TAB 3: SCHEMA */}
             {/* ------------------------------------------------------------- */}
             {activeTab === "schema" && (
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <Label className="font-bold">Schema Template</Label>
-                  <div className="flex items-center gap-1.5">
-                    <Select value={schemaTemplate} onValueChange={setSchemaTemplate}>
-                      <SelectTrigger className="h-7 text-xs w-[120px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="JobPosting">JobPosting</SelectItem>
-                        <SelectItem value="Article">Article</SelectItem>
-                        <SelectItem value="FAQPage">FAQPage</SelectItem>
-                        <SelectItem value="WebPage">WebPage</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button type="button" size="sm" onClick={handleInsertSchemaTemplate} className="h-7 text-xs bg-sky-600 hover:bg-sky-700 text-white">
-                      Insert
+              <div className="space-y-4 text-xs">
+                <div className="p-3.5 bg-muted/40 rounded-xl border border-border/50 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="font-bold text-foreground flex items-center gap-1.5 text-xs">
+                      <Layers className="h-4 w-4 text-sky-500" />
+                      Select Multiple Schemas to Include:
+                    </Label>
+                    <span className="text-[10px] bg-sky-500/10 text-sky-600 px-2 py-0.5 rounded-full font-mono font-bold">
+                      {selectedSchemas.length} Schemas Selected
+                    </span>
+                  </div>
+
+                  {/* Recommended Schemas Preset Buttons */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const jobPreset = ["JobPosting", "Article", "FAQPage", "BreadcrumbList", "Organization"];
+                        setSelectedSchemas(jobPreset);
+                        handleGenerateMultiSchemas(jobPreset);
+                      }}
+                      className="h-6 text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500 hover:text-white transition-colors"
+                    >
+                      💼 Job Recruitment (5 Recommended)
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const defaultPreset = ["Article", "FAQPage", "BreadcrumbList", "Organization"];
+                        setSelectedSchemas(defaultPreset);
+                        handleGenerateMultiSchemas(defaultPreset);
+                      }}
+                      className="h-6 text-[10px] bg-sky-500/10 text-sky-600 border-sky-500/20 hover:bg-sky-500 hover:text-white transition-colors"
+                    >
+                      📋 Admit Card / Result / Syllabus (4 Recommended)
+                    </Button>
+                  </div>
+
+                  {/* Multi-Select Checkbox Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                    {[
+                      { id: "JobPosting", label: "JobPosting", desc: "Salary, Fee, Age Limit" },
+                      { id: "Article", label: "Article", desc: "Headline, Date, Author" },
+                      { id: "FAQPage", label: "FAQPage", desc: "Google Q&A Rich Snippets" },
+                      { id: "BreadcrumbList", label: "BreadcrumbList", desc: "Navigation Breadcrumbs" },
+                      { id: "Organization", label: "Organization", desc: "Publisher & Branding" },
+                      { id: "WebPage", label: "WebPage", desc: "Standard Web Page" },
+                    ].map((item) => {
+                      const isChecked = selectedSchemas.includes(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => {
+                            if (isChecked) {
+                              setSelectedSchemas(selectedSchemas.filter((s) => s !== item.id));
+                            } else {
+                              setSelectedSchemas([...selectedSchemas, item.id]);
+                            }
+                          }}
+                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                            isChecked
+                              ? "bg-sky-500/10 border-sky-500/40 text-foreground shadow-2xs"
+                              : "bg-background border-border/40 text-muted-foreground hover:border-border"
+                          }`}
+                        >
+                          <Checkbox checked={isChecked} className="mt-0.5" />
+                          <div className="min-w-0">
+                            <span className="font-bold text-[11px] block leading-tight">{item.label}</span>
+                            <span className="text-[9.5px] text-muted-foreground block truncate">{item.desc}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-1 flex justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleGenerateMultiSchemas()}
+                      className="h-7 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold gap-1.5 shadow-xs"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                      ⚡ Generate Selected Multi-Schemas JSON-LD
                     </Button>
                   </div>
                 </div>
 
-                <Textarea
-                  value={schema}
-                  onChange={(e) => setSchema(e.target.value)}
-                  placeholder='{"@context": "https://schema.org", "@type": "JobPosting"}'
-                  className="h-44 font-mono text-xs"
-                />
+                <div className="space-y-1">
+                  <Label className="font-bold flex items-center justify-between">
+                    <span>Generated Multi-Schema JSON-LD Code:</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">Editable Google Schema Markup</span>
+                  </Label>
+                  <Textarea
+                    value={schema}
+                    onChange={(e) => setSchema(e.target.value)}
+                    placeholder='{"@context": "https://schema.org", "@graph": [...]}'
+                    className="h-48 font-mono text-xs"
+                  />
+                </div>
               </div>
             )}
 
