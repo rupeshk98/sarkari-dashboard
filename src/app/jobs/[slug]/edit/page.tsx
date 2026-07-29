@@ -3,7 +3,7 @@
 import { useState, use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Upload, X } from "lucide-react";
+import { ArrowLeft, Briefcase, Upload, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PublishWidget } from "@/components/ui/PublishWidget";
@@ -137,6 +137,26 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
     setFaqs(updated);
   };
 
+  const handleSyncSettingsLinks = async () => {
+    try {
+      const res = await fetch("/api/settings");
+      if (res.ok) {
+        const sData = await res.json();
+        if (sData.telegramLink) {
+          setTelegramLink(sData.telegramLink);
+          if (typeof window !== "undefined") localStorage.setItem("telegramLink", sData.telegramLink);
+        }
+        if (sData.whatsappLink) {
+          setWhatsappLink(sData.whatsappLink);
+          if (typeof window !== "undefined") localStorage.setItem("whatsappLink", sData.whatsappLink);
+        }
+        toast.success("Synced Telegram & WhatsApp links from Settings!");
+      }
+    } catch {
+      toast.error("Failed to sync settings links");
+    }
+  };
+
   useEffect(() => {
     const loadJobAndLookups = async () => {
       try {
@@ -224,8 +244,15 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
         setApplicantLogin(data.applicantLogin || "");
         setNotificationLink(data.notificationPdf || "");
         setOfficialWebsiteLink(data.officialWebsite || "");
-        setTelegramLink(data.telegramLink || settingsData.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
-        setWhatsappLink(data.whatsappLink || settingsData.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
+
+        const isCustomTelegramValid = data.telegramLink && !data.telegramLink.includes("/...") && data.telegramLink.trim() !== "" && data.telegramLink !== "https://t.me/rupeshk";
+        const isCustomWhatsappValid = data.whatsappLink && !data.whatsappLink.includes("/...") && data.whatsappLink.trim() !== "" && data.whatsappLink !== "https://chat.whatsapp.com/rupeshk";
+
+        const sysTelegram = settingsData.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "";
+        const sysWhatsapp = settingsData.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "";
+
+        setTelegramLink(isCustomTelegramValid ? data.telegramLink : sysTelegram);
+        setWhatsappLink(isCustomWhatsappValid ? data.whatsappLink : sysWhatsapp);
         setCheckEligibility(data.checkEligibility || "");
 
         let parsedLinks: any = [];
@@ -1010,29 +1037,41 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
                         placeholder="https://..."
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="telegramLink" className="flex flex-col gap-1">
-                        <span>Join Telegram Channel Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
-                      </Label>
-                      <Input
-                        id="telegramLink"
-                        value={telegramLink}
-                        onChange={(e) => setTelegramLink(e.target.value)}
-                        placeholder="https://t.me/..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
-                        <span>Join WhatsApp Channel Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
-                      </Label>
-                      <Input
-                        id="whatsappLink"
-                        value={whatsappLink}
-                        onChange={(e) => setWhatsappLink(e.target.value)}
-                        placeholder="https://chat.whatsapp.com/..."
-                      />
+                    <div className="pt-2 border-t border-border/40 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Social Channel Links</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleSyncSettingsLinks}
+                          className="h-6 text-[11px] px-2 text-sky-600 border-sky-500/30 hover:bg-sky-500/10 gap-1 font-semibold"
+                        >
+                          <RefreshCw className="h-3 w-3" /> Sync Settings Links
+                        </Button>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="telegramLink" className="flex flex-col gap-1">
+                          <span>Join Telegram Channel Link</span>
+                        </Label>
+                        <Input
+                          id="telegramLink"
+                          value={telegramLink}
+                          onChange={(e) => setTelegramLink(e.target.value)}
+                          placeholder="https://t.me/..."
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
+                          <span>Join WhatsApp Channel Link</span>
+                        </Label>
+                        <Input
+                          id="whatsappLink"
+                          value={whatsappLink}
+                          onChange={(e) => setWhatsappLink(e.target.value)}
+                          placeholder="https://chat.whatsapp.com/..."
+                        />
+                      </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="checkEligibility">Check Eligibility</Label>
