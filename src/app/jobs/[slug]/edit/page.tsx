@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { jobStatusOptions } from "@/data/constants";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
+import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { authClient } from "@/lib/auth-client";
 
 // Helper function to convert title to slug
@@ -106,7 +107,7 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
   const [whatsappLink, setWhatsappLink] = useState("");
   const [checkEligibility, setCheckEligibility] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
-  const [faqs, setFaqs] = useState<{ question: string; answer: string }[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
 
   const addCustomLink = () => {
     setCustomLinks([...customLinks, { label: "", url: "" }]);
@@ -860,6 +861,12 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
                   </CardContent>
                 </Card>
               ),
+            },
+            {
+              id: "faq-builder",
+              title: "Frequently Asked Questions (FAQs)",
+              defaultColumn: "main",
+              component: <FaqBuilder faqs={faqs} onChange={setFaqs} />,
             },
             {
               id: "publish-widget",
