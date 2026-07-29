@@ -1261,111 +1261,113 @@ export const SeoSettings = ({
             )}
 
             {/* ------------------------------------------------------------- */}
-            {/* TAB 3: SCHEMA */}
+            {/* TAB 3: SCHEMA (Ultra-Clean Sidebar Design) */}
             {/* ------------------------------------------------------------- */}
             {activeTab === "schema" && (
-              <div className="space-y-4 text-xs">
-                <div className="p-3.5 bg-muted/40 rounded-xl border border-border/50 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold text-foreground flex items-center gap-1.5 text-xs">
-                      <Layers className="h-4 w-4 text-sky-500" />
-                      Select Multiple Schemas to Include:
+              <div className="space-y-3.5 text-xs">
+                <div className="p-3 bg-muted/30 rounded-lg border border-border/60 space-y-3">
+                  {/* Header Row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="font-bold text-foreground flex items-center gap-1.5 text-xs truncate">
+                      <Code2 className="h-4 w-4 text-sky-500 shrink-0" />
+                      Multi-Schema Selection
                     </Label>
-                    <span className="text-[10px] bg-sky-500/10 text-sky-600 px-2 py-0.5 rounded-full font-mono font-bold">
-                      {selectedSchemas.length} Schemas Selected
+                    <span className="text-[10px] bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 px-2 py-0.5 rounded-full font-mono font-bold shrink-0">
+                      {selectedSchemas.length} Active
                     </span>
                   </div>
 
-                  {/* Recommended Schemas Preset Buttons */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const jobPreset = ["JobPosting", "Article", "FAQPage", "BreadcrumbList", "Organization"];
-                        setSelectedSchemas(jobPreset);
-                        handleGenerateMultiSchemas(jobPreset);
-                      }}
-                      className="h-6 text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500 hover:text-white transition-colors"
-                    >
-                      💼 Job Recruitment (5 Recommended)
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const defaultPreset = ["Article", "FAQPage", "BreadcrumbList", "Organization"];
-                        setSelectedSchemas(defaultPreset);
-                        handleGenerateMultiSchemas(defaultPreset);
-                      }}
-                      className="h-6 text-[10px] bg-sky-500/10 text-sky-600 border-sky-500/20 hover:bg-sky-500 hover:text-white transition-colors"
-                    >
-                      📋 Admit Card / Result / Syllabus (4 Recommended)
-                    </Button>
+                  {/* Preset Selector Dropdown */}
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-muted-foreground">Load Recommended Presets:</Label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const jobPreset = ["JobPosting", "Article", "FAQPage", "BreadcrumbList", "Organization"];
+                          setSelectedSchemas(jobPreset);
+                          handleGenerateMultiSchemas(jobPreset);
+                        }}
+                        className="h-7 text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-600 hover:text-white transition-colors truncate px-2"
+                      >
+                        💼 Job (5 Schemas)
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const defaultPreset = ["Article", "FAQPage", "BreadcrumbList", "Organization"];
+                          setSelectedSchemas(defaultPreset);
+                          handleGenerateMultiSchemas(defaultPreset);
+                        }}
+                        className="h-7 text-[10px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-600 hover:text-white transition-colors truncate px-2"
+                      >
+                        📋 Post (4 Schemas)
+                      </Button>
+                    </div>
                   </div>
 
-                  {/* Multi-Select Checkbox Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                  {/* 2-Column Clean Checkbox Grid */}
+                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                     {[
-                      { id: "JobPosting", label: "JobPosting", desc: "Salary, Fee, Age Limit" },
-                      { id: "Article", label: "Article", desc: "Headline, Date, Author" },
-                      { id: "FAQPage", label: "FAQPage", desc: "Google Q&A Rich Snippets" },
-                      { id: "BreadcrumbList", label: "BreadcrumbList", desc: "Navigation Breadcrumbs" },
-                      { id: "Organization", label: "Organization", desc: "Publisher & Branding" },
-                      { id: "WebPage", label: "WebPage", desc: "Standard Web Page" },
+                      { id: "JobPosting", label: "JobPosting" },
+                      { id: "Article", label: "Article" },
+                      { id: "FAQPage", label: "FAQPage" },
+                      { id: "BreadcrumbList", label: "Breadcrumbs" },
+                      { id: "Organization", label: "Organization" },
+                      { id: "WebPage", label: "WebPage" },
                     ].map((item) => {
-                      const isChecked = selectedSchemas.includes(item.id);
+                      const isChecked = selectedSchemas.includes(item.id === "Breadcrumbs" ? "BreadcrumbList" : item.id);
+                      const schemaKey = item.id === "Breadcrumbs" ? "BreadcrumbList" : item.id;
                       return (
                         <div
-                          key={item.id}
+                          key={schemaKey}
                           onClick={() => {
                             if (isChecked) {
-                              setSelectedSchemas(selectedSchemas.filter((s) => s !== item.id));
+                              setSelectedSchemas(selectedSchemas.filter((s) => s !== schemaKey));
                             } else {
-                              setSelectedSchemas([...selectedSchemas, item.id]);
+                              setSelectedSchemas([...selectedSchemas, schemaKey]);
                             }
                           }}
-                          className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                          className={`flex items-center gap-2 p-2 rounded-md border cursor-pointer select-none transition-all ${
                             isChecked
-                              ? "bg-sky-500/10 border-sky-500/40 text-foreground shadow-2xs"
-                              : "bg-background border-border/40 text-muted-foreground hover:border-border"
+                              ? "bg-sky-500/15 border-sky-500/40 text-foreground font-semibold"
+                              : "bg-background/60 border-border/50 text-muted-foreground hover:border-border"
                           }`}
                         >
-                          <Checkbox checked={isChecked} className="mt-0.5" />
-                          <div className="min-w-0">
-                            <span className="font-bold text-[11px] block leading-tight">{item.label}</span>
-                            <span className="text-[9.5px] text-muted-foreground block truncate">{item.desc}</span>
-                          </div>
+                          <Checkbox checked={isChecked} className="shrink-0" />
+                          <span className="text-[11px] truncate leading-none">{item.label}</span>
                         </div>
                       );
                     })}
                   </div>
 
-                  <div className="pt-1 flex justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => handleGenerateMultiSchemas()}
-                      className="h-7 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold gap-1.5 shadow-xs"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                      ⚡ Generate Selected Multi-Schemas JSON-LD
-                    </Button>
-                  </div>
+                  {/* Generate Button */}
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleGenerateMultiSchemas()}
+                    className="w-full h-8 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold gap-1.5 rounded-md shadow-xs mt-1"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                    Generate Selected JSON-LD
+                  </Button>
                 </div>
 
-                <div className="space-y-1">
-                  <Label className="font-bold flex items-center justify-between">
-                    <span>Generated Multi-Schema JSON-LD Code:</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">Editable Google Schema Markup</span>
-                  </Label>
+                {/* Textarea Code Editor */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <Label className="font-bold text-foreground">Generated Schema Code:</Label>
+                    <span className="text-[10px] text-muted-foreground">JSON-LD format</span>
+                  </div>
                   <Textarea
                     value={schema}
                     onChange={(e) => setSchema(e.target.value)}
                     placeholder='{"@context": "https://schema.org", "@graph": [...]}'
-                    className="h-48 font-mono text-xs"
+                    className="h-44 font-mono text-[11px] leading-relaxed p-2.5 bg-muted/20 border-border/60 rounded-md"
                   />
                 </div>
               </div>
