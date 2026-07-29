@@ -140,16 +140,22 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
   useEffect(() => {
     const loadJobAndLookups = async () => {
       try {
-        const [jobRes, catRes, stateRes, eduRes, desgRes] = await Promise.all([
+        const [jobRes, catRes, stateRes, eduRes, desgRes, settingsRes] = await Promise.all([
           fetch(`/api/jobs?slug=${slug}`),
           fetch("/api/categories"),
           fetch("/api/states"),
           fetch("/api/educations"),
           fetch("/api/designations"),
+          fetch("/api/settings"),
         ]);
 
         if (!jobRes.ok) {
           throw new Error("Job not found");
+        }
+
+        let settingsData: any = {};
+        if (settingsRes && settingsRes.ok) {
+          settingsData = await settingsRes.json();
         }
 
         let catData = [];
@@ -218,8 +224,8 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
         setApplicantLogin(data.applicantLogin || "");
         setNotificationLink(data.notificationPdf || "");
         setOfficialWebsiteLink(data.officialWebsite || "");
-        setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
-        setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
+        setTelegramLink(data.telegramLink || settingsData.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
+        setWhatsappLink(data.whatsappLink || settingsData.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
         setCheckEligibility(data.checkEligibility || "");
 
         let parsedLinks: any = [];

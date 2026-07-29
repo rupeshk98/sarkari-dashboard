@@ -128,12 +128,18 @@ const CreateJobPage = () => {
 
     const fetchLookups = async () => {
       try {
-        const [catRes, stateRes, eduRes, desgRes] = await Promise.all([
+        const [catRes, stateRes, eduRes, desgRes, settingsRes] = await Promise.all([
           fetch("/api/categories"),
           fetch("/api/states"),
           fetch("/api/educations"),
           fetch("/api/designations"),
+          fetch("/api/settings"),
         ]);
+        if (settingsRes.ok) {
+          const sData = await settingsRes.json();
+          if (sData.telegramLink) setTelegramLink(sData.telegramLink);
+          if (sData.whatsappLink) setWhatsappLink(sData.whatsappLink);
+        }
         if (catRes.ok) {
           const catData = await catRes.json();
           setCategoriesList(catData);

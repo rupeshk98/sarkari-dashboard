@@ -218,8 +218,14 @@ const SettingsPage = () => {
           if (data.allowUserRegistration !== undefined) setAllowUserRegistration(Boolean(data.allowUserRegistration));
           if (data.contactEmail) setContactEmail(data.contactEmail);
           if (data.siteDescription) setSiteDescription(data.siteDescription);
-          if (data.telegramLink !== undefined) setTelegramLink(data.telegramLink || "");
-          if (data.whatsappLink !== undefined) setWhatsappLink(data.whatsappLink || "");
+          if (data.telegramLink !== undefined) {
+            setTelegramLink(data.telegramLink || "");
+            if (typeof window !== "undefined") localStorage.setItem("telegramLink", data.telegramLink || "");
+          }
+          if (data.whatsappLink !== undefined) {
+            setWhatsappLink(data.whatsappLink || "");
+            if (typeof window !== "undefined") localStorage.setItem("whatsappLink", data.whatsappLink || "");
+          }
           if (data.seoTitle) setSeoTitle(data.seoTitle);
           if (data.seoDescription) setSeoDescription(data.seoDescription);
           if (data.emailSubscriptionLink !== undefined) setEmailSubscriptionLink(data.emailSubscriptionLink || "");
@@ -401,6 +407,10 @@ const SettingsPage = () => {
       });
 
       if (res.ok) {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("telegramLink", telegramLink || "");
+          localStorage.setItem("whatsappLink", whatsappLink || "");
+        }
         toast.success("Settings saved successfully!");
       } else {
         const errorData = await res.json();
