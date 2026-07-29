@@ -46,6 +46,22 @@ export const defaultSettings = {
   adContentMiddle2Code: "",
   adInserterBlocks: getDefaultAdInserterBlocks(),
   pageSeo: {},
+  indexNowApiKey: "2463a9b61c8a4d09abc0dbf1ca7d0cc9",
+  indexNowAutoSubmitPosts: true,
+  indexNowAutoSubmitPages: true,
+  indexNowAutoSubmitMedia: false,
+  googleIndexingServiceAccountJson: "",
+  googleIndexingAutoSubmit: false,
+  instantIndexingHistory: [] as Array<{
+    id: string;
+    time: string;
+    url: string;
+    type: "IndexNow" | "Google API";
+    action: string;
+    status: "Success" | "Error";
+    responseCode: number;
+    message: string;
+  }>,
 };
 
 let settingsInMemoryCache: any = null;

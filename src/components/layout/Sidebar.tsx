@@ -3,7 +3,7 @@
 import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LogOut } from "lucide-react";
@@ -19,6 +19,7 @@ interface SidebarProps {
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
+  { icon: Zap, label: "Instant Indexing", path: "/instant-indexing" },
   { icon: Briefcase, label: "Job Posts", path: "/jobs" },
   { icon: FileCheck, label: "Admit Cards", path: "/admit-cards" },
   { icon: Award, label: "Results", path: "/results" },

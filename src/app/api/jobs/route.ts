@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { syncJobCounts } from "@/lib/sync";
 import { authorizeResourceAccess, authorizeAdminOrEditor, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { triggerAutoInstantIndexing } from "@/lib/instant-indexing-service";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -217,6 +218,9 @@ export const POST = async (req: Request) => {
     revalidateTag("designations", "max");
     revalidateTag("educations", "max");
 
+    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${job.slug}`], true).catch(() => {});
+
     return NextResponse.json(job, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create job post" }, { status: 500 });
@@ -304,6 +308,9 @@ export const PATCH = async (req: Request) => {
     revalidateTag("states", "max");
     revalidateTag("designations", "max");
     revalidateTag("educations", "max");
+
+    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${updatedJob.slug}`], true).catch(() => {});
 
     return NextResponse.json(updatedJob);
   } catch (error: any) {
