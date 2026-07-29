@@ -20,7 +20,8 @@ import {
   HelpCircle,
   Layers,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  Check,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1332,13 +1333,20 @@ export const SeoSettings = ({
                               setSelectedSchemas([...selectedSchemas, schemaKey]);
                             }
                           }}
-                          className={`flex items-center gap-2 p-2 rounded-md border cursor-pointer select-none transition-all ${
-                            isChecked
+                          className={`flex items-center gap-2 p-2 rounded-md border cursor-pointer select-none transition-all ${isChecked
                               ? "bg-sky-500/15 border-sky-500/40 text-foreground font-semibold"
                               : "bg-background/60 border-border/50 text-muted-foreground hover:border-border"
-                          }`}
+                            }`}
                         >
-                          <Checkbox checked={isChecked} className="shrink-0" />
+                          <div
+                            className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors shrink-0 ${
+                              isChecked
+                                ? "bg-sky-500 border-sky-500 text-white"
+                                : "border-muted-foreground/40 bg-background/50"
+                            }`}
+                          >
+                            {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                          </div>
                           <span className="text-[11px] truncate leading-none">{item.label}</span>
                         </div>
                       );
