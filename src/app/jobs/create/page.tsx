@@ -1,0 +1,906 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ArrowLeft, Briefcase, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PublishWidget } from "@/components/ui/PublishWidget";
+import { SeoSettings } from "@/components/ui/SeoSettings";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
+import { WordPressDragDropContainer, type MetaBoxItem } from "@/components/ui/WordPressDragDropContainer";
+
+const slugify = (text: string) => {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w\-]+/g, "")
+    .replace(/\-\-+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+};
+
+const slugifyKeystroke = (text: string) => {
+  return text
+    .toString()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w\-]+/g, "")
+    .replace(/\-\-+/g, "-");
+};
+
+const CreateJobPage = () => {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDraft, setIsDraft] = useState(false);
+  const [visibility, setVisibility] = useState("public");
+  const [publishedAt, setPublishedAt] = useState<Date>(new Date());
+
+  // Form states
+  const [title, setTitle] = useState("");
+  const [slugField, setSlugField] = useState("");
+  const [isSlugManual, setIsSlugManual] = useState(false);
+  const [education, setEducation] = useState("graduate");
+  const [category, setCategory] = useState("latest-jobs");
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [stateName, setStateName] = useState("all-india");
+  const [statesList, setStatesList] = useState<any[]>([]);
+  const [status, setStatus] = useState("NEW");
+  const [totalPosts, setTotalPosts] = useState("0");
+  const [ageLimit, setAgeLimit] = useState("");
+  const [qualification, setQualification] = useState("");
+  const [applicationFee, setApplicationFee] = useState("");
+  const [salary, setSalary] = useState("");
+  const [lastDate, setLastDate] = useState("As per Rules");
+  const [designation, setDesignation] = useState("");
+  const [educationsList, setEducationsList] = useState<any[]>([]);
+  const [designationsList, setDesignationsList] = useState<any[]>([]);
+
+  // Inline quick-add states
+  const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [isCreatingCategoryInline, setIsCreatingCategoryInline] = useState(false);
+
+  const [showAddEducationInline, setShowAddEducationInline] = useState(false);
+  const [newEducationName, setNewEducationName] = useState("");
+  const [isCreatingEducationInline, setIsCreatingEducationInline] = useState(false);
+
+  const [showAddDesignationInline, setShowAddDesignationInline] = useState(false);
+  const [newDesignationName, setNewDesignationName] = useState("");
+  const [isCreatingDesignationInline, setIsCreatingDesignationInline] = useState(false);
+  const [notificationDate, setNotificationDate] = useState("");
+  const [onlineFormStart, setOnlineFormStart] = useState("");
+  const [admitCardDate, setAdmitCardDate] = useState("");
+  const [examDate, setExamDate] = useState("");
+  const [resultDate, setResultDate] = useState("");
+  const [selectionProcess, setSelectionProcess] = useState("");
+  const [howToApply, setHowToApply] = useState("");
+  const [applyLink, setApplyLink] = useState("");
+  const [applicantLogin, setApplicantLogin] = useState("");
+  const [notificationLink, setNotificationLink] = useState("");
+  const [notificationPdf, setNotificationPdf] = useState("");
+  const [officialWebsite, setOfficialWebsite] = useState("");
+  const [telegramLink, setTelegramLink] = useState("");
+  const [whatsappLink, setWhatsappLink] = useState("");
+  const [checkEligibility, setCheckEligibility] = useState("");
+  const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
+  const [description, setDescription] = useState("");
+
+  const addCustomLink = () => {
+    setCustomLinks([...customLinks, { label: "", url: "" }]);
+  };
+
+  const removeCustomLink = (index: number) => {
+    setCustomLinks(customLinks.filter((_, idx) => idx !== index));
+  };
+
+  const updateCustomLink = (index: number, field: "label" | "url", value: string) => {
+    const updated = [...customLinks];
+    updated[index][field] = value;
+    setCustomLinks(updated);
+  };
+
+  // SEO states
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [focusKeyword, setFocusKeyword] = useState("");
+  const [secondaryKeywords, setSecondaryKeywords] = useState("");
+  const [tags, setTags] = useState("");
+  const [schema, setSchema] = useState("");
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedTelegram = localStorage.getItem("telegramLink");
+      if (savedTelegram) setTelegramLink(savedTelegram);
+      const savedWhatsapp = localStorage.getItem("whatsappLink");
+      if (savedWhatsapp) setWhatsappLink(savedWhatsapp);
+    }
+
+    const fetchLookups = async () => {
+      try {
+        const [catRes, stateRes, eduRes, desgRes] = await Promise.all([
+          fetch("/api/categories"),
+          fetch("/api/states"),
+          fetch("/api/educations"),
+          fetch("/api/designations"),
+        ]);
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          setCategoriesList(catData);
+        }
+        if (stateRes.ok) {
+          const stateData = await stateRes.json();
+          setStatesList(stateData);
+        }
+        if (eduRes.ok) {
+          const eduData = await eduRes.json();
+          setEducationsList(eduData);
+        }
+        if (desgRes.ok) {
+          const desgData = await desgRes.json();
+          setDesignationsList(desgData);
+        }
+      } catch (err) {
+        console.error("Failed to load lookup data", err);
+      }
+    };
+    fetchLookups();
+  }, []);
+  const handleCreateCategoryInline = async () => {
+    if (!newCategoryName.trim()) {
+      toast.error("Category name cannot be empty");
+      return;
+    }
+    setIsCreatingCategoryInline(true);
+    try {
+      const slug = newCategoryName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newCategoryName.trim(), slug, description: "" }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Category created successfully");
+        setCategoriesList((prev) => [...prev, data]);
+        setCategory(data.slug);
+        setNewCategoryName("");
+        setShowAddCategoryInline(false);
+      } else {
+        toast.error(data.error || "Failed to create category");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to create category");
+    } finally {
+      setIsCreatingCategoryInline(false);
+    }
+  };
+
+  const handleToggleEducation = (eduName: string) => {
+    let list = education ? education.split(",").map(e => e.trim()).filter(Boolean) : [];
+    if (list.includes(eduName)) {
+      list = list.filter(e => e !== eduName);
+    } else {
+      list = [...list, eduName];
+    }
+    setEducation(list.join(", "));
+  };
+
+  const handleCreateEducationInline = async () => {
+    if (!newEducationName.trim()) {
+      toast.error("Education name cannot be empty");
+      return;
+    }
+    setIsCreatingEducationInline(true);
+    try {
+      const slug = newEducationName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+      const res = await fetch("/api/educations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newEducationName.trim(), slug }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Education created successfully");
+        setEducationsList((prev) => [...prev, data]);
+        let list = education ? education.split(",").map(e => e.trim()).filter(Boolean) : [];
+        if (!list.includes(data.name)) {
+          list = [...list, data.name];
+        }
+        setEducation(list.join(", "));
+        setNewEducationName("");
+        setShowAddEducationInline(false);
+      } else {
+        toast.error(data.error || "Failed to create education");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to create education");
+    } finally {
+      setIsCreatingEducationInline(false);
+    }
+  };
+
+  const handleToggleDesignation = (desgName: string) => {
+    let list = designation ? designation.split(",").map(d => d.trim()).filter(Boolean) : [];
+    if (list.includes(desgName)) {
+      list = list.filter(d => d !== desgName);
+    } else {
+      list = [...list, desgName];
+    }
+    setDesignation(list.join(", "));
+  };
+
+  const handleCreateDesignationInline = async () => {
+    if (!newDesignationName.trim()) {
+      toast.error("Designation name cannot be empty");
+      return;
+    }
+    setIsCreatingDesignationInline(true);
+    try {
+      const slug = newDesignationName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+      const res = await fetch("/api/designations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newDesignationName.trim(), slug }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Designation created successfully");
+        setDesignationsList((prev) => [...prev, data]);
+        let list = designation ? designation.split(",").map(d => d.trim()).filter(Boolean) : [];
+        if (!list.includes(data.name)) {
+          list = [...list, data.name];
+        }
+        setDesignation(list.join(", "));
+        setNewDesignationName("");
+        setShowAddDesignationInline(false);
+      } else {
+        toast.error(data.error || "Failed to create designation");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to create designation");
+    } finally {
+      setIsCreatingDesignationInline(false);
+    }
+  };
+  const handleSubmit = async (e?: React.FormEvent, draftMode?: boolean, isPreviewClick?: boolean) => {
+    if (e) e.preventDefault();
+    const targetDraft = isPreviewClick ? true : (draftMode !== undefined ? draftMode : isDraft);
+    if (draftMode !== undefined || isPreviewClick) setIsDraft(targetDraft);
+
+    const finalTitle = (title || "").trim() || (targetDraft ? "Untitled Draft" : "");
+    if (!finalTitle) {
+      toast.error("Job post title is required to publish");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const finalSlug = slugify(slugField || finalTitle);
+      const response = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: finalTitle,
+          slug: finalSlug,
+          education: education || "graduate",
+          category: category || "latest-jobs",
+          state: stateName || "all-india",
+          totalPosts: parseInt(totalPosts) || 0,
+          ageLimit,
+          qualification,
+          applicationFee,
+          salary,
+          lastDate: lastDate || "As per Rules",
+          designation,
+          status,
+          notificationDate,
+          onlineFormStart,
+          admitCard: admitCardDate,
+          examDate,
+          resultDate,
+          selectionProcess,
+          howToApply,
+          applyLink,
+          applicantLogin,
+          notificationLink,
+          notificationPdf: notificationLink || notificationPdf,
+          syllabusPdf: "",
+          description,
+          officialWebsite,
+          telegramLink,
+          whatsappLink,
+          checkEligibility,
+          customLinks: JSON.stringify(customLinks),
+          metaTitle,
+          metaDescription,
+          focusKeyword,
+          secondaryKeywords,
+          tags,
+          schema,
+          faqs: JSON.stringify(faqs),
+          isDraft: targetDraft,
+          publishedAt: publishedAt.toISOString(),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to create job post");
+
+      const createdSlug = data.slug || finalSlug;
+
+      if (isPreviewClick) {
+        const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+        window.open(`${frontendUrl}/post/${createdSlug}?preview=true`, "_blank");
+        toast.success("Draft saved! Opening frontend preview...");
+        router.push(`/jobs/${createdSlug}/edit`);
+      } else if (targetDraft) {
+        toast.success("Draft saved successfully!");
+        router.push(`/jobs/${createdSlug}/edit`);
+      } else {
+        toast.success("Job post created successfully!");
+        router.push(`/jobs/${createdSlug}/edit`);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create job post");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.push("/jobs")}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Briefcase className="h-6 w-6 text-sky-500" /> Add New Job Post
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Create a new recruitment vacancy notification with Rank Math SEO optimization
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <WordPressDragDropContainer
+          storageKey="job_post_editor"
+          boxes={[
+            {
+              id: "basic-details",
+              title: "Basic Details",
+              defaultColumn: "main",
+              component: (
+                <Card className="border-border/60">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="title">Job Title *</Label>
+                        <Input
+                          id="title"
+                          value={title}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setTitle(val);
+                            if (!isSlugManual) setSlugField(slugify(val));
+                          }}
+                          placeholder="e.g. UP Police Constable Recruitment 2026"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="slug">URL Slug *</Label>
+                        <Input
+                          id="slug"
+                          value={slugField}
+                          onChange={(e) => {
+                            setSlugField(slugifyKeystroke(e.target.value));
+                            setIsSlugManual(true);
+                          }}
+                          placeholder="up-police-constable-recruitment-2026"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="education">Education *</Label>
+                        <button
+                          type="button"
+                          onClick={() => setShowAddEducationInline(!showAddEducationInline)}
+                          className="text-xs text-primary hover:underline cursor-pointer"
+                        >
+                          + Add Education
+                        </button>
+                      </div>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="education"
+                            type="button"
+                            variant="outline"
+                            className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                          >
+                            <span className="truncate">
+                              {education || "Select Education(s)"}
+                            </span>
+                            <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                          <div className="font-semibold text-xs text-muted-foreground pb-2 border-b">
+                            Select Educations
+                          </div>
+                          <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                            {educationsList.length > 0 ? (
+                              educationsList.map((edu) => {
+                                const selectedEducations = education
+                                  ? education.split(",").map((e) => e.trim().toLowerCase())
+                                  : [];
+                                const isChecked = selectedEducations.includes(edu.name.toLowerCase());
+                                return (
+                                  <label
+                                    key={edu.id}
+                                    className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                  >
+                                    <Checkbox
+                                      checked={isChecked}
+                                      onCheckedChange={() => handleToggleEducation(edu.name)}
+                                    />
+                                    <span>{edu.name}</span>
+                                  </label>
+                                );
+                              })
+                            ) : (
+                              <p className="text-xs text-muted-foreground py-2 text-center">No educations found</p>
+                            )}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+
+                      {showAddEducationInline && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                          <Input
+                            placeholder="New education name (e.g. B.Tech)"
+                            value={newEducationName}
+                            onChange={(e) => setNewEducationName(e.target.value)}
+                            className="h-8 text-xs flex-1"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={handleCreateEducationInline}
+                            disabled={isCreatingEducationInline}
+                            className="h-8 text-xs px-3"
+                          >
+                            {isCreatingEducationInline ? "Adding..." : "Add"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setShowAddEducationInline(false)}
+                            className="h-8 text-xs px-2 text-muted-foreground"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="category">Category *</Label>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddCategoryInline(!showAddCategoryInline)}
+                            className="text-xs text-primary hover:underline cursor-pointer"
+                          >
+                            + Add Category
+                          </button>
+                        </div>
+                        <Select value={category} onValueChange={setCategory}>
+                          <SelectTrigger id="category" className="h-10 border-input bg-background">
+                            <SelectValue placeholder="Select Category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categoriesList.map((cat) => (
+                              <SelectItem key={cat.id} value={cat.slug}>
+                                {cat.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+
+                        {showAddCategoryInline && (
+                          <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                            <Input
+                              placeholder="New category name"
+                              value={newCategoryName}
+                              onChange={(e) => setNewCategoryName(e.target.value)}
+                              className="h-8 text-xs flex-1"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleCreateCategoryInline}
+                              disabled={isCreatingCategoryInline}
+                              className="h-8 text-xs px-3"
+                            >
+                              {isCreatingCategoryInline ? "Adding..." : "Add"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setShowAddCategoryInline(false)}
+                              className="h-8 text-xs px-2 text-muted-foreground"
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="state">State *</Label>
+                        <Select value={stateName} onValueChange={setStateName}>
+                          <SelectTrigger id="state" className="h-10 border-input bg-background">
+                            <SelectValue placeholder="Select State" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {statesList.map((st) => (
+                              <SelectItem key={st.id} value={st.slug}>
+                                {st.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="lastDate">Last Date to Apply</Label>
+                        <Input
+                          id="lastDate"
+                          value={lastDate}
+                          onChange={(e) => setLastDate(e.target.value)}
+                          placeholder="As per Rules"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="designation">Designation</Label>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddDesignationInline(!showAddDesignationInline)}
+                            className="text-xs text-primary hover:underline cursor-pointer"
+                          >
+                            + Add Designation
+                          </button>
+                        </div>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="designation"
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            >
+                              <span className="truncate">
+                                {designation || "Select Designation(s)"}
+                              </span>
+                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-2 border-b">
+                              Select Designations
+                            </div>
+                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                              {designationsList.length > 0 ? (
+                                designationsList.map((desg) => {
+                                  const selectedList = designation
+                                    ? designation.split(",").map((d) => d.trim().toLowerCase())
+                                    : [];
+                                  const isChecked = selectedList.includes(desg.name.toLowerCase());
+                                  return (
+                                    <label
+                                      key={desg.id}
+                                      className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                    >
+                                      <Checkbox
+                                        checked={isChecked}
+                                        onCheckedChange={() => handleToggleDesignation(desg.name)}
+                                      />
+                                      <span>{desg.name}</span>
+                                    </label>
+                                  );
+                                })
+                              ) : (
+                                <p className="text-xs text-muted-foreground py-2 text-center">No designations found</p>
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+
+                        {showAddDesignationInline && (
+                          <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                            <Input
+                              placeholder="New designation name"
+                              value={newDesignationName}
+                              onChange={(e) => setNewDesignationName(e.target.value)}
+                              className="h-8 text-xs flex-1"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleCreateDesignationInline}
+                              disabled={isCreatingDesignationInline}
+                              className="h-8 text-xs px-3"
+                            >
+                              {isCreatingDesignationInline ? "Adding..." : "Add"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setShowAddDesignationInline(false)}
+                              className="h-8 text-xs px-2 text-muted-foreground"
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ),
+            },
+            {
+              id: "job-description",
+              title: "Job Description (Rich HTML)",
+              defaultColumn: "main",
+              isDraggable: false,
+              component: (
+                <Card className="border-border/60">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg font-semibold">Job Description (Rich HTML)</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <RichTextEditor
+                      value={description}
+                      onChange={setDescription}
+                      placeholder="Enter complete job details, eligibility criteria, application fee, and process..."
+                      telegramLink={telegramLink}
+                      whatsappLink={whatsappLink}
+                    />
+                  </CardContent>
+                </Card>
+              ),
+            },
+            {
+              id: "faq-builder",
+              title: "Frequently Asked Questions (FAQs)",
+              defaultColumn: "main",
+              component: <FaqBuilder faqs={faqs} onChange={setFaqs} />,
+            },
+            {
+              id: "publish-widget",
+              title: "Publish",
+              defaultColumn: "sidebar",
+              component: (
+                <PublishWidget
+                  isDraft={isDraft}
+                  setIsDraft={setIsDraft}
+                  visibility={visibility}
+                  setVisibility={setVisibility}
+                  publishedAt={publishedAt}
+                  setPublishedAt={setPublishedAt}
+                  onSaveDraft={() => handleSubmit(undefined, true)}
+                  onPublish={() => handleSubmit(undefined, false)}
+                  onPreview={() => handleSubmit(undefined, true, true)}
+                  isSubmitting={isSubmitting}
+                  slug={slugField || (title ? slugify(title) : "")}
+                />
+              ),
+            },
+            {
+              id: "seo-settings",
+              title: "Rank Math SEO Plugin Suite",
+              defaultColumn: "sidebar",
+              component: (
+                <SeoSettings
+                  metaTitle={metaTitle}
+                  setMetaTitle={setMetaTitle}
+                  focusKeyword={focusKeyword}
+                  setFocusKeyword={setFocusKeyword}
+                  secondaryKeywords={secondaryKeywords}
+                  setSecondaryKeywords={setSecondaryKeywords}
+                  tags={tags}
+                  setTags={setTags}
+                  metaDescription={metaDescription}
+                  setMetaDescription={setMetaDescription}
+                  schema={schema}
+                  setSchema={setSchema}
+                  title={title}
+                  slug={slugField}
+                  content={description}
+                />
+              ),
+            },
+            {
+              id: "important-links",
+              title: "Important Links",
+              defaultColumn: "sidebar",
+              component: (
+                <Card className="border-border/60">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Input
+                        id="applyLink"
+                        value={applyLink}
+                        onChange={(e) => setApplyLink(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="applicantLogin">Applicant Login</Label>
+                      <Input
+                        id="applicantLogin"
+                        value={applicantLogin}
+                        onChange={(e) => setApplicantLogin(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="notificationLink">Notification Link</Label>
+                      <Input
+                        id="notificationLink"
+                        value={notificationLink}
+                        onChange={(e) => setNotificationLink(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="officialWebsiteLink">Official Website</Label>
+                      <Input
+                        id="officialWebsiteLink"
+                        value={officialWebsite}
+                        onChange={(e) => setOfficialWebsite(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="telegramLink" className="flex flex-col gap-1">
+                        <span>Join Telegram Channel Link</span>
+                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                      </Label>
+                      <Input
+                        id="telegramLink"
+                        value={telegramLink}
+                        onChange={(e) => setTelegramLink(e.target.value)}
+                        placeholder="https://t.me/..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
+                        <span>Join WhatsApp Channel Link</span>
+                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                      </Label>
+                      <Input
+                        id="whatsappLink"
+                        value={whatsappLink}
+                        onChange={(e) => setWhatsappLink(e.target.value)}
+                        placeholder="https://chat.whatsapp.com/..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="checkEligibility">Check Eligibility</Label>
+                      <Input
+                        id="checkEligibility"
+                        value={checkEligibility}
+                        onChange={(e) => setCheckEligibility(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+
+                    {/* Custom Links Section */}
+                    <div className="pt-4 border-t border-border/60 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Custom / Additional Links</Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addCustomLink}
+                          className="h-7 text-xs px-2"
+                        >
+                          + Add New Link
+                        </Button>
+                      </div>
+
+                      {customLinks.length === 0 ? (
+                        <p className="text-xs text-muted-foreground italic text-center py-2">No custom links added yet.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {customLinks.map((link, idx) => (
+                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                              <div className="space-y-1">
+                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Input
+                                  value={link.label}
+                                  onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
+                                  placeholder="e.g. detail"
+                                  className="h-8 text-xs bg-background"
+                                  required
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <div className="flex gap-2 items-center">
+                                  <Input
+                                    value={link.url}
+                                    onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
+                                    placeholder="https://..."
+                                    className="h-8 text-xs bg-background flex-1"
+                                    required
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => removeCustomLink(idx)}
+                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ),
+            },
+          ]}
+        />
+      </form>
+    </div>
+  );
+};
+
+export default CreateJobPage;

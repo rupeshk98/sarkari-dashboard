@@ -1,0 +1,99 @@
+import prisma from "@/lib/prisma";
+import fs from "fs/promises";
+import path from "path";
+
+const SETTINGS_FILE = path.join(process.cwd(), "settings.json");
+
+const getDefaultAdInserterBlocks = () => {
+  return Array.from({ length: 16 }, (_, i) => ({
+    id: i + 1,
+    name: `Block ${i + 1}`,
+    code: "",
+    insertion: "Disabled",
+    alignment: "Default",
+    paragraphNumber: "1",
+    selector: "",
+    showInPosts: true,
+    showInPages: false,
+    showInHomepage: false,
+    showInSearch: false,
+    showInCategories: false,
+    showInTags: false,
+  }));
+};
+
+export const defaultSettings = {
+  siteName: "Fast Sarkari Alert",
+  siteLogo: "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817",
+  logoWidth: 48,
+  logoHeight: 48,
+  allowUserRegistration: true,
+  siteDescription: "Your trusted source for government job notifications, admit cards, results, and more.",
+  contactEmail: "admin@fastsarkarialert.com",
+  telegramLink: "https://t.me/rupeshk",
+  whatsappLink: "https://chat.whatsapp.com/...",
+  facebookLink: "https://www.facebook.com/Fastsarkarialert",
+  instagramLink: "https://www.instagram.com/Fastsarkarialert",
+  seoTitle: "Fast Sarkari Alert - Latest Government Jobs 2026",
+  seoDescription: "Get latest updates on Sarkari Naukri, Government Jobs, Admit Cards, Results, and Answer Keys.",
+  emailSubscriptionLink: "",
+  adHeaderCode: "",
+  adSidebarCode: "",
+  adContentTopCode: "",
+  adContentBottomCode: "",
+  adContentMiddleCode: "",
+  adContentMiddle2Code: "",
+  adInserterBlocks: getDefaultAdInserterBlocks(),
+  pageSeo: {},
+};
+
+export async function getSettings(): Promise<typeof defaultSettings> {
+  // 1. Try reading from PostgreSQL database
+  try {
+    const record = await prisma.setting.findUnique({
+      where: { id: "global" },
+    });
+    if (record && record.data) {
+      const parsed = JSON.parse(record.data);
+      return { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+    }
+  } catch (err) {
+    console.warn("Prisma setting read error, checking file fallback:", err);
+  }
+
+  // 2. Fallback to local settings.json if it exists
+  try {
+    const fileData = await fs.readFile(SETTINGS_FILE, "utf-8");
+    const parsed = JSON.parse(fileData);
+    return { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+  } catch (err) {
+    // Return defaults if no file or DB record found
+  }
+
+  return defaultSettings;
+}
+
+export async function saveSettings(settingsToSave: any): Promise<typeof defaultSettings> {
+  const merged = { ...defaultSettings, ...settingsToSave };
+  const jsonString = JSON.stringify(merged);
+
+  // 1. Save to PostgreSQL Database
+  try {
+    await prisma.setting.upsert({
+      where: { id: "global" },
+      update: { data: jsonString },
+      create: { id: "global", data: jsonString },
+    });
+  } catch (err) {
+    console.error("Failed to save settings to PostgreSQL:", err);
+  }
+
+  // 2. Best-effort write to local file (swallow EROFS error on Vercel)
+  try {
+    await fs.writeFile(SETTINGS_FILE, jsonString, "utf-8");
+  } catch (err: any) {
+    // Intentionally swallow EROFS error on serverless Vercel
+  }
+
+  return merged;
+}

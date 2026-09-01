@@ -1,0 +1,550 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model JobPost {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  education         String
+  category          String
+  state             String
+  totalPosts        Int
+  ageLimit          String
+  qualification     String
+  applicationFee    String
+  salary            String
+  lastDate          String
+  status            String
+  notificationDate  String
+  onlineFormStart   String
+  admitCard         String
+  examDate          String
+  resultDate        String?
+  selectionProcess  String
+  howToApply        String?
+  applyLink         String
+  notificationPdf   String
+  syllabusPdf       String
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  applicantLogin    String?
+  checkEligibility  String?
+  customLinks       String?
+  featured          Boolean  @default(false)
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  faqs              String?
+  designation       String   @default("")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([category, isDraft, visibility, publishedAt(sort: Desc)])
+  @@index([state, isDraft, visibility, publishedAt(sort: Desc)])
+  @@index([education, isDraft, visibility])
+  @@index([designation, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model AdmitCard {
+  id                  String   @id @default(uuid())
+  title               String
+  slug                String   @unique
+  examDate            String
+  status              String
+  downloadLink        String
+  views               Int      @default(0)
+  description         String?
+  officialWebsite     String?
+  telegramLink        String?
+  whatsappLink        String?
+  notificationPdf     String?
+  applyLink           String?
+  applicantLogin      String?
+  ageRelaxationNotice String?
+  correctionNotice    String?
+  correctionEditForm  String?
+  examDateNotice      String?
+  examCityDetails     String?
+  customLinks         String?
+  metaTitle           String?
+  metaDescription     String?
+  focusKeyword        String?
+  secondaryKeywords   String?
+  tags                String?
+  schema              String?
+  faqs                String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  category            String   @default("other")
+  state               String   @default("all-india")
+  isDraft             Boolean  @default(false)
+  publishedAt         DateTime @default(now())
+  visibility          String   @default("public")
+  authorId            String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Result {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  resultDate        String
+  status            String
+  resultLink        String?
+  cutOffMarks       String?
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  notificationPdf   String?
+  applyLink         String?
+  applicantLogin    String?
+  examDateNotice    String?
+  examCityDetails   String?
+  admitCardLink     String?
+  answerKeyNotice   String?
+  answerKey         String?
+  resultNotice      String?
+  rankCard          String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  category          String   @default("other")
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Syllabus {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  examType          String
+  status            String
+  pdfLink           String?
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  notificationPdf   String?
+  applyLink         String?
+  applicantLogin    String?
+  answerKey         String?
+  prospectus        String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  category          String   @default("other")
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model AnswerKey {
+  id                              String   @id @default(uuid())
+  title                           String
+  slug                            String   @unique
+  examDate                        String
+  status                          String
+  downloadLink                    String?
+  views                           Int      @default(0)
+  description                     String?
+  officialWebsite                 String?
+  telegramLink                    String?
+  whatsappLink                    String?
+  notificationPdf                 String?
+  applyLink                       String?
+  applicantLogin                  String?
+  prospectus                      String?
+  dateExtendNotice                String?
+  writtenExamFinalAnswerKey       String?
+  writtenExamFinalAnswerKeyNotice String?
+  writtenExamAnswerKey            String?
+  writtenExamAnswerKeyNotice      String?
+  answerKeyNotice                 String?
+  customLinks                     String?
+  metaTitle                       String?
+  metaDescription                 String?
+  focusKeyword                    String?
+  secondaryKeywords               String?
+  tags                            String?
+  schema              String?
+  faqs                            String?
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+  category                        String   @default("other")
+  state                           String   @default("all-india")
+  isDraft                         Boolean  @default(false)
+  publishedAt                     DateTime @default(now())
+  visibility                      String   @default("public")
+  authorId                        String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  icon        String
+  jobCount    Int      @default(0)
+  description String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model State {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  code      String   @unique
+  jobCount  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subscriber {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  phone        String
+  state        String
+  category     String
+  education    String
+  isActive     Boolean  @default(true)
+  subscribedAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  action      String
+  entity      String
+  entityId    String
+  details     String
+  performedBy String
+  performedAt DateTime @default(now())
+}
+
+model User {
+  id               String      @id @default(uuid())
+  name             String
+  email            String      @unique
+  emailVerified    Boolean     @default(false)
+  image            String?
+  role             String?
+  twoFactorEnabled Boolean     @default(false)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  accounts         Account[]
+  sessions         Session[]
+  twoFactor        TwoFactor[]
+
+  @@map("user")
+}
+
+model TwoFactor {
+  id          String  @id @default(uuid())
+  secret      String
+  backupCodes String
+  userId      String
+  verified    Boolean @default(false)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("twoFactor")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+model BlogPost {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  category          String   @default("blog")
+  status            String   @default("NEW")
+  views             Int      @default(0)
+  description       String?
+  telegramLink      String?
+  whatsappLink      String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([category, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Admission {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  lastDate          String
+  status            String
+  applyLink         String?
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  notificationPdf   String?
+  applicantLogin    String?
+  admissionSchedule String?
+  guidelines        String?
+  prospectus        String?
+  dateExtendNotice  String?
+  collegeInfo       String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  category          String   @default("other")
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model UniversityUpdate {
+  id                 String   @id @default(uuid())
+  title              String
+  slug               String   @unique
+  university         String
+  status             String
+  link               String?
+  views              Int      @default(0)
+  description        String?
+  officialWebsite    String?
+  telegramLink       String?
+  whatsappLink       String?
+  notificationPdf    String?
+  downloadAdmitCard  String?
+  downloadTimeTable  String?
+  downloadResult     String?
+  downloadHallTicket String?
+  downloadDateSheet  String?
+  customLinks        String?
+  metaTitle          String?
+  metaDescription    String?
+  focusKeyword       String?
+  secondaryKeywords  String?
+  tags               String?
+  schema              String?
+  faqs               String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  category           String   @default("other")
+  state              String   @default("all-india")
+  isDraft            Boolean  @default(false)
+  publishedAt        DateTime @default(now())
+  visibility         String   @default("public")
+  authorId           String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Scholarship {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  provider          String
+  lastDate          String
+  status            String
+  applyLink         String?
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  notificationPdf   String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  category          String   @default("other")
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model SarkariYojana {
+  id                String   @id @default(uuid())
+  title             String
+  slug              String   @unique
+  authority         String
+  status            String
+  applyLink         String
+  views             Int      @default(0)
+  description       String?
+  officialWebsite   String?
+  telegramLink      String?
+  whatsappLink      String?
+  notificationPdf   String?
+  customLinks       String?
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  tags              String?
+  schema              String?
+  faqs                String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  category          String   @default("other")
+  state             String   @default("all-india")
+  isDraft           Boolean  @default(false)
+  publishedAt       DateTime @default(now())
+  visibility        String   @default("public")
+  authorId          String?
+
+  @@index([state, isDraft, visibility])
+  @@index([isDraft, visibility, publishedAt(sort: Desc)])
+}
+
+model Education {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  jobCount  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Designation {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  jobCount  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  id        String   @id @default("global")
+  data      String
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,45 @@
+export const statusColors: Record<string, string> = {
+  NEW: 'bg-emerald-500 text-white',
+  OUT: 'bg-blue-500 text-white',
+  PDF: 'bg-amber-500 text-white',
+  DATE: 'bg-violet-500 text-white',
+  ALERT: 'bg-red-500 text-white',
+  SOON: 'bg-orange-500 text-white',
+  STARTED: 'bg-teal-500 text-white',
+  REVISED: 'bg-pink-500 text-white',
+  ONLINE: 'bg-blue-600 text-white',
+  REOPEN: 'bg-indigo-500 text-white',
+  START: 'bg-sky-500 text-white',
+  ADMIT: 'bg-violet-500 text-white',
+  RESULT: 'bg-fuchsia-500 text-white',
+  ANSWER_KEY: 'bg-pink-500 text-white',
+  SYLLABUS: 'bg-amber-500 text-white',
+  EXTEND: 'bg-indigo-500 text-white',
+};
+
+export const statusLabels: Record<string, string> = {
+  NEW: 'New',
+  OUT: 'Out',
+  PDF: 'PDF Available',
+  DATE: 'Date Announced',
+  ALERT: 'Apply Last Date Alert',
+  SOON: 'Coming Soon',
+  STARTED: 'Started',
+  REVISED: 'Revised',
+  ONLINE: 'Online',
+  REOPEN: 'Re-open',
+  START: 'Start',
+  ADMIT: 'Admit Card',
+  RESULT: 'Result',
+  ANSWER_KEY: 'Answer Key',
+  SYLLABUS: 'Syllabus',
+  EXTEND: 'Extend',
+};
+
+export const jobStatusOptions = [
+  { value: 'NEW', label: 'New' },
+  { value: 'SOON', label: 'Coming Soon' },
+  { value: 'REOPEN', label: 'Re-open' },
+  { value: 'ALERT', label: 'Apply Last Date Alert' },
+  { value: 'REVISED', label: 'Revised' },
+];

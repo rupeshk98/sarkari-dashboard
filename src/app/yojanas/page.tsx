@@ -1,0 +1,16 @@
+import { Suspense } from "react";
+import Yojanas from "@/pages/Yojanas";
+
+const YojanasPage = () => {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    }>
+      <Yojanas />
+    </Suspense>
+  );
+};
+
+export default YojanasPage;
