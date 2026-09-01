@@ -85,6 +85,7 @@ model AdmitCard {
   correctionEditForm  String?
   examDateNotice      String?
   examCityDetails     String?
+  examCityNotice      String?
   customLinks         String?
   metaTitle           String?
   metaDescription     String?

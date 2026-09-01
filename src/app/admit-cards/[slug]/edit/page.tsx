@@ -117,6 +117,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const [correctionEditForm, setCorrectionEditForm] = useState("");
   const [examDateNotice, setExamDateNotice] = useState("");
   const [examCityDetails, setExamCityDetails] = useState("");
+  const [examCityNotice, setExamCityNotice] = useState("");
   const [downloadLink, setDownloadLink] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
@@ -191,6 +192,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
         setCorrectionEditForm(data.correctionEditForm || "");
         setExamDateNotice(data.examDateNotice || "");
         setExamCityDetails(data.examCityDetails || "");
+        setExamCityNotice(data.examCityNotice || "");
         setDownloadLink(data.downloadLink || "");
         setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
         setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
@@ -326,6 +328,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
           correctionEditForm,
           examDateNotice,
           examCityDetails,
+          examCityNotice,
           downloadLink,
           telegramLink,
           whatsappLink,
@@ -690,11 +693,20 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="examCityDetails">Exam City Notice</Label>
+                      <Label htmlFor="examCityDetails">Download Exam City Slip</Label>
                       <Input
                         id="examCityDetails"
                         value={examCityDetails}
                         onChange={(e) => setExamCityDetails(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examCityNotice">Exam City Slip Notice</Label>
+                      <Input
+                        id="examCityNotice"
+                        value={examCityNotice}
+                        onChange={(e) => setExamCityNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>

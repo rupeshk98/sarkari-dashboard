@@ -161,6 +161,7 @@ export const POST = async (req: Request) => {
       correctionEditForm,
       examDateNotice,
       examCityDetails,
+      examCityNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -189,6 +190,7 @@ export const POST = async (req: Request) => {
     const finalCorrectionEditForm = (correctionEditForm || "").trim() || "Coming Soon";
     const finalExamDateNotice = (examDateNotice || "").trim() || "Coming Soon";
     const finalExamCityDetails = (examCityDetails || "").trim() || "Coming Soon";
+    const finalExamCityNotice = (examCityNotice || "").trim() || "Coming Soon";
     const finalDownloadLink = (downloadLink || "").trim() || "Coming Soon";
     const finalCustomLinks = typeof customLinks === "string" ? customLinks : (customLinks ? JSON.stringify(customLinks) : "[]");
     const finalFaqs = typeof body.faqs === "string" ? body.faqs : (body.faqs ? JSON.stringify(body.faqs) : "[]");
@@ -218,6 +220,7 @@ export const POST = async (req: Request) => {
         correctionEditForm: finalCorrectionEditForm,
         examDateNotice: finalExamDateNotice,
         examCityDetails: finalExamCityDetails,
+        examCityNotice: finalExamCityNotice,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -281,6 +284,7 @@ export const PATCH = async (req: Request) => {
     const finalCorrectionEditForm = body.correctionEditForm !== undefined ? ((body.correctionEditForm || "").trim() || "Coming Soon") : undefined;
     const finalExamDateNotice = body.examDateNotice !== undefined ? ((body.examDateNotice || "").trim() || "Coming Soon") : undefined;
     const finalExamCityDetails = body.examCityDetails !== undefined ? ((body.examCityDetails || "").trim() || "Coming Soon") : undefined;
+    const finalExamCityNotice = body.examCityNotice !== undefined ? ((body.examCityNotice || "").trim() || "Coming Soon") : undefined;
     const finalDownloadLink = body.downloadLink !== undefined ? ((body.downloadLink || "").trim() || "Coming Soon") : undefined;
     const finalCustomLinks = body.customLinks !== undefined ? (typeof body.customLinks === "string" ? body.customLinks : JSON.stringify(body.customLinks)) : undefined;
     const finalFaqs = body.faqs !== undefined ? (typeof body.faqs === "string" ? body.faqs : JSON.stringify(body.faqs)) : undefined;
@@ -310,6 +314,7 @@ export const PATCH = async (req: Request) => {
         correctionEditForm: finalCorrectionEditForm,
         examDateNotice: finalExamDateNotice,
         examCityDetails: finalExamCityDetails,
+        examCityNotice: finalExamCityNotice,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: body.metaTitle,

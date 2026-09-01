@@ -158,6 +158,7 @@ export async function GET(
       applyLink: post.applyLink || post.downloadLink || post.resultLink || post.pdfLink || post.link || "",
       downloadLink: post.downloadLink || post.admitCard || post.admitCardLink || null,
       examCityDetails: post.examCityDetails || null,
+      examCityNotice: post.examCityNotice || null,
       examDateNotice: post.examDateNotice || null,
       notificationPdf: post.notificationPdf || post.notificationLink || "",
       syllabusPdf: post.syllabusPdf || "",
