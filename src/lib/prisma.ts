@@ -32,14 +32,16 @@ const getPgPool = (): pg.Pool => {
     const pool = new pg.Pool({
       connectionString,
       ssl: isLocal ? false : { rejectUnauthorized: false },
-      max: process.env.NODE_ENV === "production" ? 15 : 20,
+      max: isProduction ? 15 : 10,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 15000,
-      allowExitOnIdle: true,
+      connectionTimeoutMillis: 10000,
+      allowExitOnIdle: false,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     });
 
     pool.on("error", (err) => {
-      console.error("[Prisma pg.Pool] Handled idle DB client error:", err?.message || err);
+      console.error("[Prisma pg.Pool] Handled DB client error:", err?.message || err);
     });
 
     globalThis.pgPoolGlobal = pool;

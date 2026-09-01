@@ -3,8 +3,9 @@
 import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon, Zap } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon, Zap, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { optimizeImageKitUrl } from "@/lib/imagekit";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -19,7 +20,6 @@ interface SidebarProps {
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-  { icon: Zap, label: "Instant Indexing", path: "/instant-indexing" },
   { icon: Briefcase, label: "Job Posts", path: "/jobs" },
   { icon: FileCheck, label: "Admit Cards", path: "/admit-cards" },
   { icon: Award, label: "Results", path: "/results" },
@@ -35,13 +35,14 @@ const menuItems = [
   { icon: Tag, label: "Designations", path: "/designations" },
   { icon: FileText, label: "Blogs", path: "/blogs" },
   { icon: ImageIcon, label: "Media Library", path: "/media" },
-  { icon: Users, label: "Subscribers", path: "/subscribers" },
+  { icon: MessageSquare, label: "Contact Messages", path: "/contact-messages" },
+  { icon: Zap, label: "Instant Indexing", path: "/instant-indexing" },
 ];
 
 export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile }: SidebarProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const user = session?.user;
 
   const handleLogout = async () => {
@@ -78,7 +79,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
         >
           <div className="h-11 w-11 shrink-0 items-center justify-center transition-transform duration-300 group-hover/logo:scale-105 flex">
             <NextImage
-              src="https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817"
+              src={optimizeImageKitUrl("https://ik.imagekit.io/ju7t0vyvd/sarkariresult/logo.webp?updatedAt=1785274075146", { width: 90, height: 90, format: "auto", quality: "auto" })}
               alt="Logo"
               width={44}
               height={44}
@@ -118,10 +119,10 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
         <ul className="space-y-0.5">
           {menuItems.map((item) => {
             const userRole = (user as any)?.role;
-            if ((item.path === "/subscribers" || item.path === "/users") && userRole !== "admin") {
+            if (!sessionPending && (item.path === "/subscribers" || item.path === "/users" || item.path === "/contact-messages") && userRole !== "admin") {
               return null;
             }
-            if (item.path === "/settings" && userRole === "author") {
+            if (!sessionPending && item.path === "/settings" && userRole === "author") {
               return null;
             }
 

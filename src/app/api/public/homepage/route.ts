@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+import { sortJobsByLastDateDesc } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
@@ -8,9 +9,14 @@ export async function OPTIONS(req: Request) {
 
 export const dynamic = "force-dynamic";
 
-let homepageCache: any = null;
-let homepageCacheTime = 0;
-const CACHE_DURATION = 300000; // 5 minutes in-memory cache
+const g = globalThis as any;
+const CACHE_DURATION = 86400000; // 24 hours in-memory cache
+
+export function clearHomepageCache() {
+  const g = globalThis as any;
+  g.__sarkari_homepageCache = null;
+  g.__sarkari_homepageCacheTime = 0;
+}
 
 export async function GET(req: Request) {
   const now = Date.now();
@@ -49,6 +55,7 @@ export async function GET(req: Request) {
             id: true,
             title: true,
             slug: true,
+            releaseDate: true,
             examDate: true,
             status: true,
             createdAt: true,
@@ -79,6 +86,7 @@ export async function GET(req: Request) {
             id: true,
             title: true,
             slug: true,
+            examDate: true,
             status: true,
             createdAt: true,
             state: true,
@@ -93,6 +101,7 @@ export async function GET(req: Request) {
             id: true,
             title: true,
             slug: true,
+            examType: true,
             status: true,
             createdAt: true,
             state: true,
@@ -123,6 +132,7 @@ export async function GET(req: Request) {
             title: true,
             slug: true,
             status: true,
+            university: true,
             createdAt: true,
             state: true,
             tags: true,
@@ -137,6 +147,7 @@ export async function GET(req: Request) {
             title: true,
             slug: true,
             status: true,
+            provider: true,
             lastDate: true,
             createdAt: true,
             state: true,
@@ -152,6 +163,7 @@ export async function GET(req: Request) {
             title: true,
             slug: true,
             status: true,
+            authority: true,
             createdAt: true,
             state: true,
             tags: true,
@@ -175,54 +187,148 @@ export async function GET(req: Request) {
         }),
       ]);
 
-      homepageCache = {
-        jobs,
-        admitCards,
-        results,
-        answerKeys,
-        syllabus,
-        admissions,
-        universityUpdates,
-        scholarships,
-        yojanas,
+      const mappedAdmitCards = admitCards.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "admit-card",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.releaseDate || item.examDate || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedResults = results.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "result",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.resultDate || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedAnswerKeys = answerKeys.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "answer-key",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.examDate || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedSyllabus = syllabus.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "syllabus",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.examType || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedAdmissions = admissions.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "admission",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.lastDate || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedUniversityUpdates = universityUpdates.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "university-update",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.university || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedScholarships = scholarships.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "scholarship",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.lastDate || item.provider || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const mappedYojanas = yojanas.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        category: "yojana",
+        state: item.state || "all-india",
+        status: item.status || "NEW",
+        lastDate: item.authority || "",
+        tags: item.tags || "",
+        createdAt: item.createdAt,
+      }));
+
+      const freshData = {
+        jobs: sortJobsByLastDateDesc(jobs),
+        admitCards: mappedAdmitCards,
+        results: mappedResults,
+        answerKeys: mappedAnswerKeys,
+        syllabus: mappedSyllabus,
+        admissions: sortJobsByLastDateDesc(mappedAdmissions),
+        universityUpdates: mappedUniversityUpdates,
+        scholarships: sortJobsByLastDateDesc(mappedScholarships),
+        yojanas: mappedYojanas,
         blogs,
       };
-      homepageCacheTime = Date.now();
+      g.__sarkari_homepageCache = freshData;
+      g.__sarkari_homepageCacheTime = Date.now();
+      return freshData;
     } catch (err) {
       console.error("Homepage fetch error:", err);
-      if (!homepageCache) {
-        homepageCache = {
-          jobs: [], admitCards: [], results: [], answerKeys: [], syllabus: [],
-          admissions: [], universityUpdates: [], scholarships: [], yojanas: [], blogs: []
-        };
-      }
+      return null;
     }
   };
 
-  if (homepageCache && now - homepageCacheTime < CACHE_DURATION) {
-    return NextResponse.json(homepageCache, {
+  const { searchParams } = new URL(req.url);
+  const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
+  if (forceRefresh) {
+    g.__sarkari_homepageCache = null;
+    g.__sarkari_homepageCacheTime = 0;
+  }
+
+  if (!forceRefresh && g.__sarkari_homepageCache && now - (g.__sarkari_homepageCacheTime || 0) < CACHE_DURATION) {
+    return NextResponse.json(g.__sarkari_homepageCache, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
         ...getCorsHeaders(req),
       },
     });
   }
 
-  if (!homepageCache) {
-    await Promise.race([
-      fetchHomepageFreshData(),
-      new Promise((resolve) => setTimeout(resolve, 1200)),
-    ]);
-  } else {
-    fetchHomepageFreshData();
-  }
-
-  return NextResponse.json(homepageCache || {
+  const freshData = await fetchHomepageFreshData();
+  const responseData = freshData || g.__sarkari_homepageCache || {
     jobs: [], admitCards: [], results: [], answerKeys: [], syllabus: [],
     admissions: [], universityUpdates: [], scholarships: [], yojanas: [], blogs: []
-  }, {
+  };
+
+  return NextResponse.json(responseData, {
     headers: {
-      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
       ...getCorsHeaders(req),
     },
   });

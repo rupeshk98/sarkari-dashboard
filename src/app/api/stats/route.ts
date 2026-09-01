@@ -3,15 +3,36 @@ import prisma from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async () => {
+const statsAdminCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 86400000; // 24 hours
+
+export function clearStatsAdminCache() {
+  statsAdminCache.clear();
+}
+
+export const GET = async (req?: Request) => {
   try {
+    const url = req?.url || "http://localhost:3001/api/stats";
+    const { searchParams } = new URL(url);
+    const cacheKey = url;
+    const cacheNow = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+    if (!forceRefresh && statsAdminCache.has(cacheKey)) {
+      const cached = statsAdminCache.get(cacheKey)!;
+      if (cacheNow - cached.timestamp < CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+        });
+      }
+    }
     const [
       totalJobs,
       totalAdmitCards,
       totalResults,
       totalSyllabus,
       totalAnswerKeys,
-      totalSubscribers,
       recentActivity,
       categoryCounts,
       stateCounts,
@@ -21,7 +42,6 @@ export const GET = async () => {
       prisma.result.count(),
       prisma.syllabus.count(),
       prisma.answerKey.count(),
-      prisma.subscriber.count(),
       prisma.activityLog.findMany({
         orderBy: { performedAt: "desc" },
         take: 6,
@@ -65,38 +85,39 @@ export const GET = async () => {
       const endOfMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
 
       monthPromises.push(
-        Promise.all([
-          prisma.jobPost.count({
-            where: {
-              createdAt: { gte: startOfMonth, lte: endOfMonth },
-            },
-          }),
-          prisma.subscriber.count({
-            where: {
-              subscribedAt: { gte: startOfMonth, lte: endOfMonth },
-            },
-          }),
-        ]).then(([jobsCount, subscribersCount]) => ({
+        prisma.jobPost.count({
+          where: {
+            createdAt: { gte: startOfMonth, lte: endOfMonth },
+          },
+        }).then((jobsCount) => ({
           name: months[d.getMonth()],
           jobs: jobsCount,
-          users: subscribersCount,
+          users: 0,
         }))
       );
     }
 
     const monthlyStats = await Promise.all(monthPromises);
 
-    return NextResponse.json({
+    const responsePayload = {
       totalJobs,
       totalAdmitCards,
       totalResults,
       totalSyllabus,
       totalAnswerKeys,
-      totalSubscribers,
+      totalSubscribers: 0,
       recentActivity,
       categoryStats,
       stateStats,
       monthlyStats,
+    };
+
+    statsAdminCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
+
+    return NextResponse.json(responsePayload, {
+      headers: {
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+      },
     });
   } catch (error: any) {
     return NextResponse.json(

@@ -2,15 +2,16 @@ import prisma from "./prisma";
 
 export const syncJobCounts = async () => {
   try {
-    console.log("Synchronizing job counts for states, categories, educations, and designations...");
-    const states = await prisma.state.findMany();
-    const categories = await prisma.category.findMany();
-    const educations = await prisma.education.findMany();
-    const designations = await prisma.designation.findMany();
-
-    const jobs = await prisma.jobPost.findMany({
-      select: { state: true, category: true, education: true, designation: true },
-    });
+    const [states, categories, educations, designations, jobs] = await Promise.all([
+      prisma.state.findMany({ select: { id: true, name: true, slug: true, jobCount: true } }),
+      prisma.category.findMany({ select: { id: true, name: true, slug: true, jobCount: true } }),
+      prisma.education.findMany({ select: { id: true, name: true, slug: true, jobCount: true } }),
+      prisma.designation.findMany({ select: { id: true, name: true, slug: true, jobCount: true } }),
+      prisma.jobPost.findMany({
+        where: { isDraft: false, visibility: "public" },
+        select: { state: true, category: true, education: true, designation: true },
+      }),
+    ]);
 
     const stateCounts = new Map<string, number>();
     const categoryCounts = new Map<string, number>();
@@ -23,11 +24,14 @@ export const syncJobCounts = async () => {
         stateCounts.set(stKey, (stateCounts.get(stKey) || 0) + 1);
       }
       if (job.category) {
-        const catKey = job.category.toLowerCase().trim();
-        categoryCounts.set(catKey, (categoryCounts.get(catKey) || 0) + 1);
+        const cats = job.category.split(",").map((c) => c.trim().toLowerCase());
+        cats.forEach((cat) => {
+          if (cat) {
+            categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+          }
+        });
       }
       if (job.education) {
-        // Split by comma for multiple education selection
         const edus = job.education.split(",").map((e) => e.trim().toLowerCase());
         edus.forEach((edu) => {
           if (edu) {
@@ -36,7 +40,6 @@ export const syncJobCounts = async () => {
         });
       }
       if (job.designation) {
-        // Split by comma for multiple designation selection
         const desgs = job.designation.split(",").map((d) => d.trim().toLowerCase());
         desgs.forEach((desg) => {
           if (desg) {
@@ -46,73 +49,43 @@ export const syncJobCounts = async () => {
       }
     });
 
-    // Update states in db
-    let updatedStatesCount = 0;
+    const updatePromises: Promise<any>[] = [];
+
+    // Collect changed states
     for (const st of states) {
-      const count =
-        stateCounts.get(st.name.toLowerCase()) ||
-        stateCounts.get(st.slug.toLowerCase()) ||
-        0;
+      const count = stateCounts.get(st.name.toLowerCase()) || stateCounts.get(st.slug.toLowerCase()) || 0;
       if (st.jobCount !== count) {
-        await prisma.state.update({
-          where: { id: st.id },
-          data: { jobCount: count },
-        });
-        updatedStatesCount++;
+        updatePromises.push(prisma.state.update({ where: { id: st.id }, data: { jobCount: count } }));
       }
     }
 
-    // Update categories in db
-    let updatedCategoriesCount = 0;
+    // Collect changed categories
     for (const cat of categories) {
-      const count =
-        categoryCounts.get(cat.name.toLowerCase()) ||
-        categoryCounts.get(cat.slug.toLowerCase()) ||
-        0;
+      const count = categoryCounts.get(cat.name.toLowerCase()) || categoryCounts.get(cat.slug.toLowerCase()) || 0;
       if (cat.jobCount !== count) {
-        await prisma.category.update({
-          where: { id: cat.id },
-          data: { jobCount: count },
-        });
-        updatedCategoriesCount++;
+        updatePromises.push(prisma.category.update({ where: { id: cat.id }, data: { jobCount: count } }));
       }
     }
 
-    // Update educations in db
-    let updatedEducationsCount = 0;
+    // Collect changed educations
     for (const edu of educations) {
-      const count =
-        educationCounts.get(edu.name.toLowerCase()) ||
-        educationCounts.get(edu.slug.toLowerCase()) ||
-        0;
+      const count = educationCounts.get(edu.name.toLowerCase()) || educationCounts.get(edu.slug.toLowerCase()) || 0;
       if (edu.jobCount !== count) {
-        await prisma.education.update({
-          where: { id: edu.id },
-          data: { jobCount: count },
-        });
-        updatedEducationsCount++;
+        updatePromises.push(prisma.education.update({ where: { id: edu.id }, data: { jobCount: count } }));
       }
     }
 
-    // Update designations in db
-    let updatedDesignationsCount = 0;
+    // Collect changed designations
     for (const desg of designations) {
-      const count =
-        designationCounts.get(desg.name.toLowerCase()) ||
-        designationCounts.get(desg.slug.toLowerCase()) ||
-        0;
+      const count = designationCounts.get(desg.name.toLowerCase()) || designationCounts.get(desg.slug.toLowerCase()) || 0;
       if (desg.jobCount !== count) {
-        await prisma.designation.update({
-          where: { id: desg.id },
-          data: { jobCount: count },
-        });
-        updatedDesignationsCount++;
+        updatePromises.push(prisma.designation.update({ where: { id: desg.id }, data: { jobCount: count } }));
       }
     }
 
-    console.log(
-      `Job counts sync complete. Updated ${updatedStatesCount} states, ${updatedCategoriesCount} categories, ${updatedEducationsCount} educations, and ${updatedDesignationsCount} designations in the database.`
-    );
+    if (updatePromises.length > 0) {
+      await Promise.all(updatePromises);
+    }
   } catch (error) {
     console.error("Error syncing job counts:", error);
   }

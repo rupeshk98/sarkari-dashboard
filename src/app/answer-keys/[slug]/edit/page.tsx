@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -64,7 +65,7 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [examDate, setExamDate] = useState("");
   const [status, setStatus] = useState<"OUT" | "">("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -117,6 +118,8 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
   const [writtenExamAnswerKey, setWrittenExamAnswerKey] = useState("");
   const [writtenExamAnswerKeyNotice, setWrittenExamAnswerKeyNotice] = useState("");
   const [answerKeyNotice, setAnswerKeyNotice] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
@@ -172,7 +175,11 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
         setIsSlugManual(true);
         setExamDate(data.examDate ? data.examDate.split("T")[0] : "");
         setStatus(data.status ? data.status.toUpperCase() as any : "");
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setDownloadLink(data.downloadLink || "");
         setNotificationLink(data.notificationPdf || "");
@@ -186,6 +193,8 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
         setWrittenExamAnswerKey(data.writtenExamAnswerKey || "");
         setWrittenExamAnswerKeyNotice(data.writtenExamAnswerKeyNotice || "");
         setAnswerKeyNotice(data.answerKeyNotice || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
         setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
         setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
         setDescription(data.description || "");
@@ -314,6 +323,8 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
           writtenExamAnswerKey,
           writtenExamAnswerKeyNotice,
           answerKeyNotice,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -537,8 +548,8 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -568,6 +579,7 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -582,56 +594,57 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="downloadLink">Download Answer Key</Label>
+                      <Label htmlFor="downloadLink">Download Answer Key *</Label>
                       <Input
                         id="downloadLink"
                         value={downloadLink}
                         onChange={(e) => setDownloadLink(e.target.value)}
                         placeholder="https://..."
+                        required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Label htmlFor="answerKeyNotice">Download Answer Key Notice</Label>
                       <Input
-                        id="applyLink"
-                        value={applyLink}
-                        onChange={(e) => setApplyLink(e.target.value)}
+                        id="answerKeyNotice"
+                        value={answerKeyNotice}
+                        onChange={(e) => setAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applicantLogin">Applicant Login</Label>
+                      <Label htmlFor="writtenExamAnswerKey">Online Objection Form / Challenge Link</Label>
                       <Input
-                        id="applicantLogin"
-                        value={applicantLogin}
-                        onChange={(e) => setApplicantLogin(e.target.value)}
+                        id="writtenExamAnswerKey"
+                        value={writtenExamAnswerKey}
+                        onChange={(e) => setWrittenExamAnswerKey(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Notification Link</Label>
+                      <Label htmlFor="writtenExamAnswerKeyNotice">Download Objection Notice</Label>
                       <Input
-                        id="notificationLink"
-                        value={notificationLink}
-                        onChange={(e) => setNotificationLink(e.target.value)}
+                        id="writtenExamAnswerKeyNotice"
+                        value={writtenExamAnswerKeyNotice}
+                        onChange={(e) => setWrittenExamAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsiteLink">Official Website</Label>
+                      <Label htmlFor="writtenExamFinalAnswerKey">Download Written Exam Final Answer Key</Label>
                       <Input
-                        id="officialWebsiteLink"
-                        value={officialWebsiteLink}
-                        onChange={(e) => setOfficialWebsiteLink(e.target.value)}
+                        id="writtenExamFinalAnswerKey"
+                        value={writtenExamFinalAnswerKey}
+                        onChange={(e) => setWrittenExamFinalAnswerKey(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="prospectus">Download Prospectus</Label>
+                      <Label htmlFor="writtenExamFinalAnswerKeyNotice">Download Written Exam Final Answer Key Notice</Label>
                       <Input
-                        id="prospectus"
-                        value={prospectus}
-                        onChange={(e) => setProspectus(e.target.value)}
+                        id="writtenExamFinalAnswerKeyNotice"
+                        value={writtenExamFinalAnswerKeyNotice}
+                        onChange={(e) => setWrittenExamFinalAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
@@ -645,47 +658,38 @@ const EditAnswerKeyPage = ({ params }: EditAnswerKeyPageProps) => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamFinalAnswerKey">Written Exam Final Answer Key</Label>
+                      <Label htmlFor="prospectus">Download Question Paper / Prospectus</Label>
                       <Input
-                        id="writtenExamFinalAnswerKey"
-                        value={writtenExamFinalAnswerKey}
-                        onChange={(e) => setWrittenExamFinalAnswerKey(e.target.value)}
+                        id="prospectus"
+                        value={prospectus}
+                        onChange={(e) => setProspectus(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamFinalAnswerKeyNotice">Written Exam Final Answer Key Notice</Label>
+                      <Label htmlFor="notificationLink">Download Notification Link</Label>
                       <Input
-                        id="writtenExamFinalAnswerKeyNotice"
-                        value={writtenExamFinalAnswerKeyNotice}
-                        onChange={(e) => setWrittenExamFinalAnswerKeyNotice(e.target.value)}
+                        id="notificationLink"
+                        value={notificationLink}
+                        onChange={(e) => setNotificationLink(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamAnswerKey">Written Exam Answer Key</Label>
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
                       <Input
-                        id="writtenExamAnswerKey"
-                        value={writtenExamAnswerKey}
-                        onChange={(e) => setWrittenExamAnswerKey(e.target.value)}
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamAnswerKeyNotice">Written Exam Answer Key Notice</Label>
+                      <Label htmlFor="officialWebsiteLink">Official Website</Label>
                       <Input
-                        id="writtenExamAnswerKeyNotice"
-                        value={writtenExamAnswerKeyNotice}
-                        onChange={(e) => setWrittenExamAnswerKeyNotice(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="answerKeyNotice">Answer Key Notice</Label>
-                      <Input
-                        id="answerKeyNotice"
-                        value={answerKeyNotice}
-                        onChange={(e) => setAnswerKeyNotice(e.target.value)}
+                        id="officialWebsiteLink"
+                        value={officialWebsiteLink}
+                        onChange={(e) => setOfficialWebsiteLink(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>

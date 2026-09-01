@@ -2,48 +2,41 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
 import { getSessionCached } from "@/lib/auth-cache";
+import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (_req: Request) => {
-  try {
-    const session = await getSessionCached();
+const educationsAdminCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 86400000; // 24 hours
 
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+export function clearEducationsAdminCache() {
+  educationsAdminCache.clear();
+}
+
+export const GET = async (req: Request) => {
+  try {
+    const { searchParams } = new URL(req.url);
+    const cacheKey = req.url;
+    const now = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+    if (!forceRefresh && educationsAdminCache.has(cacheKey)) {
+      const cached = educationsAdminCache.get(cacheKey)!;
+      if (now - cached.timestamp < CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+        });
+      }
     }
 
-    const [educations, jobCounts] = await Promise.all([
-      prisma.education.findMany({
-        orderBy: { name: "asc" },
-      }),
-      prisma.jobPost.groupBy({
-        by: ["education"],
-        _count: { id: true },
-      }),
-    ]);
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item) => {
-      if (item.education) {
-        countsMap.set(item.education.toLowerCase(), item._count.id);
-      }
+    const educations = await prisma.education.findMany({
+      orderBy: { name: "asc" },
     });
 
-    const data = educations.map((edu) => {
-      const count =
-        countsMap.get(edu.name.toLowerCase()) ||
-        countsMap.get(edu.slug.toLowerCase()) ||
-        0;
-      return {
-        ...edu,
-        jobCount: count,
-      };
-    });
-
-    return NextResponse.json(data, {
+    return NextResponse.json(educations, {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {
@@ -83,6 +76,9 @@ export const POST = async (req: Request) => {
       },
     });
 
+    clearEducationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(education, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create education level" }, { status: 500 });
@@ -143,6 +139,9 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    clearEducationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({
       ...updatedEducation,
       jobCount,
@@ -170,6 +169,9 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    clearEducationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, message: "Education level deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete education level" }, { status: 500 });

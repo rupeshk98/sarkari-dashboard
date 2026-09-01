@@ -2,48 +2,50 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
 import { getSessionCached } from "@/lib/auth-cache";
+import { revalidatePath } from "next/cache";
+import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (_req: Request) => {
-  try {
-    const session = await getSessionCached();
+const categorySchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  slug: z.string().min(1, "Slug is required"),
+  description: z.string().optional().default(""),
+  icon: z.string().optional().default("Briefcase"),
+});
 
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+const categoriesAdminCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 86400000; // 24 hours
+
+export function clearCategoriesAdminCache() {
+  categoriesAdminCache.clear();
+}
+
+export const GET = async (req: Request) => {
+  try {
+    const { searchParams } = new URL(req.url);
+    const cacheKey = req.url;
+    const now = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+    if (!forceRefresh && categoriesAdminCache.has(cacheKey)) {
+      const cached = categoriesAdminCache.get(cacheKey)!;
+      if (now - cached.timestamp < CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+        });
+      }
     }
 
-    const [categories, jobCounts] = await Promise.all([
-      prisma.category.findMany({
-        orderBy: { name: "asc" },
-      }),
-      prisma.jobPost.groupBy({
-        by: ["category"],
-        _count: { id: true },
-      }),
-    ]);
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item) => {
-      if (item.category) {
-        countsMap.set(item.category.toLowerCase(), item._count.id);
-      }
+    const categories = await prisma.category.findMany({
+      orderBy: { name: "asc" },
     });
 
-    const data = categories.map((cat) => {
-      const count =
-        countsMap.get(cat.name.toLowerCase()) ||
-        countsMap.get(cat.slug.toLowerCase()) ||
-        0;
-      return {
-        ...cat,
-        jobCount: count,
-      };
-    });
-
-    return NextResponse.json(data, {
+    return NextResponse.json(categories, {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {
@@ -58,12 +60,14 @@ export const POST = async (req: Request) => {
       return authCheck;
     }
 
-    const body = await req.json();
-    const { name, slug, description, icon } = body;
+    const body = await req.json().catch(() => null);
+    const parsed = categorySchema.safeParse(body);
 
-    if (!name || !slug) {
-      return NextResponse.json({ error: "Missing required fields: name and slug" }, { status: 400 });
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Validation error", details: parsed.error.format() }, { status: 400 });
     }
+
+    const { name, slug, description, icon } = parsed.data;
 
     const existingName = await prisma.category.findUnique({ where: { name } });
     if (existingName) {
@@ -85,6 +89,11 @@ export const POST = async (req: Request) => {
       },
     });
 
+    clearCategoriesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    revalidatePath("/categories");
+
     return NextResponse.json(category, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create category" }, { status: 500 });
@@ -98,8 +107,8 @@ export const PATCH = async (req: Request) => {
       return authCheck;
     }
 
-    const body = await req.json();
-    const { id, name, slug, description, icon, isActive } = body;
+    const body = await req.json().catch(() => null);
+    const { id, name, slug, description, icon, isActive } = body || {};
 
     if (!id) {
       return NextResponse.json({ error: "Missing required category ID" }, { status: 400 });
@@ -148,6 +157,11 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    clearCategoriesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    revalidatePath("/categories");
+
     return NextResponse.json({
       ...updatedCategory,
       jobCount,
@@ -174,6 +188,11 @@ export const DELETE = async (req: Request) => {
     await prisma.category.delete({
       where: { id },
     });
+
+    clearCategoriesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    revalidatePath("/categories");
 
     return NextResponse.json({ success: true, message: "Category deleted successfully" });
   } catch (error: any) {

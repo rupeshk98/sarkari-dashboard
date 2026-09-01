@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, ArrowUpDown, X, GraduationCap } from 'lucide-react';
+import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, ArrowUpDown, X, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { statusColors } from '@/data/constants';
 import { cn, formatNumber } from '@/lib/utils';
 import { toast } from 'sonner';
+import type { BlogPost } from '@prisma/client';
 import {
   PublishStatusTabs,
   PublishStatusSelect,
@@ -20,30 +21,7 @@ import {
   type PublishStatus,
 } from "@/components/ui/PublishStatusFilter";
 
-interface Admission {
-  id: string;
-  title: string;
-  slug: string;
-  lastDate: string;
-  status: string;
-  applyLink: string;
-  views: number;
-  description: string | null;
-  officialWebsite: string | null;
-  telegramLink: string | null;
-  whatsappLink: string | null;
-  notificationPdf: string | null;
-  metaTitle: string | null;
-  metaDescription: string | null;
-  category?: string;
-  state?: string;
-  isDraft?: boolean;
-  publishedAt?: Date | string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-const Admissions = () => {
+const Blogs = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams ? searchParams.get('search') || '' : '';
@@ -53,44 +31,34 @@ const Admissions = () => {
     setSearch(searchParams ? searchParams.get('search') || '' : '');
   }, [searchParams]);
 
-  const [items, setItems] = useState<Admission[]>([]);
+  const [items, setItems] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState('all');
   const [publishStatusFilter, setPublishStatusFilter] = useState<PublishStatus>('all');
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
-  const [sortField, setSortField] = useState<keyof Admission>('createdAt');
+  const [sortField, setSortField] = useState<keyof BlogPost>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedItem, setSelectedItem] = useState<Admission | null>(null);
+  const [selectedItem, setSelectedItem] = useState<BlogPost | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const itemsPerPage = 8;
-
   useEffect(() => {
-    const fetchAdmissionsAndLookups = async () => {
+    const fetchBlogsAndStates = async () => {
       try {
-        const [admRes, catRes, stateRes] = await Promise.all([
-          fetch('/api/admissions'),
-          fetch('/api/categories'),
+        const [blogRes, stateRes] = await Promise.all([
+          fetch('/api/blogs'),
           fetch('/api/states'),
         ]);
 
-        if (admRes.ok) {
-          const data = await admRes.json();
+        if (blogRes.ok) {
+          const data = await blogRes.json();
           setItems(data);
         } else {
-          throw new Error('Failed to fetch admissions');
-        }
-
-        if (catRes.ok) {
-          const catData = await catRes.json();
-          setCategoriesList(catData);
+          throw new Error('Failed to fetch blogs');
         }
 
         if (stateRes.ok) {
@@ -98,56 +66,56 @@ const Admissions = () => {
           setStatesList(stateData);
         }
       } catch (err: any) {
-        toast.error(err.message || 'Failed to load admissions');
+        toast.error(err.message || 'Failed to load blogs');
       } finally {
         setLoading(false);
       }
     };
-    fetchAdmissionsAndLookups();
+    fetchBlogsAndStates();
   }, []);
 
-  const handleDeleteAdmission = async () => {
+  const handleDeleteBlog = async () => {
     if (!selectedItem) return;
     setDeleting(true);
     try {
-      const response = await fetch(`/api/admissions?id=${selectedItem.id}`, {
+      const response = await fetch(`/api/blogs?id=${selectedItem.id}`, {
         method: "DELETE",
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Failed to delete admission post");
+        throw new Error(data.error || "Failed to delete blog post");
       }
-      toast.success("Admission post deleted successfully");
+      toast.success("Blog post deleted successfully");
       setItems(items.filter(i => i.id !== selectedItem.id));
       setDeleteDialogOpen(false);
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete admission post");
+      toast.error(err.message || "Failed to delete blog post");
     } finally {
       setDeleting(false);
     }
   };
 
   const handleOpenAdd = () => {
-    router.push('/admissions/create');
+    router.push('/blogs/create');
   };
 
-  const handleOpenEdit = (item: Admission) => {
-    router.push(`/admissions/${item.slug}/edit`);
+  const handleOpenEdit = (item: BlogPost) => {
+    router.push(`/blogs/${item.slug}/edit`);
   };
+
+  const itemsPerPage = 20;
 
   const counts = getPublishStateCounts(items);
 
   const filteredItems = filterByPublishState(items, publishStatusFilter)
     .filter((item) => {
-      const matchSearch = search === '' || 
-        item.title.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'all' || (statusFilter === 'BLANK' ? (!item.status || item.status === '') : (item.status && item.status.toUpperCase() === statusFilter.toUpperCase()));
-      const matchCategory = categoryFilter === 'all' || item.category === categoryFilter;
+      const matchSearch = search === '' || item.title.toLowerCase().includes(search.toLowerCase()) || (item.category && item.category.toLowerCase().includes(search.toLowerCase()));
+      const matchCategory = categoryFilter === 'all' || (item.category && item.category.toUpperCase() === categoryFilter.toUpperCase());
       const matchState = stateFilter === 'all' || item.state === stateFilter;
-      return matchSearch && matchStatus && matchCategory && matchState;
+      return matchSearch && matchCategory && matchState;
     })
     .sort((a, b) => {
-      const valA = a[sortField] ?? ''; 
+      const valA = a[sortField] ?? '';
       const valB = b[sortField] ?? '';
       if (valA < valB) return sortDir === 'asc' ? -1 : 1;
       if (valA > valB) return sortDir === 'asc' ? 1 : -1;
@@ -157,40 +125,32 @@ const Admissions = () => {
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const paginatedItems = filteredItems.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  const toggleSort = (field: keyof Admission) => {
-    if (sortField === field) { 
-      setSortDir(sortDir === 'asc' ? 'desc' : 'asc'); 
-    } else { 
-      setSortField(field); 
-      setSortDir('desc'); 
+  const toggleSort = (field: keyof BlogPost) => {
+    if (sortField === field) {
+      setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDir('desc');
     }
   };
 
-  const hasActiveFilters = statusFilter !== 'all' || categoryFilter !== 'all' || stateFilter !== 'all' || publishStatusFilter !== 'all';
-
-  const clearFilters = () => {
-    setStatusFilter('all');
-    setCategoryFilter('all');
-    setStateFilter('all');
-    setPublishStatusFilter('all');
-  };
+  // Get distinct categories
+  const categories = Array.from(new Set(items.map(item => item.category).filter(Boolean)));
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <GraduationCap className="h-6 w-6 text-sky-500" /> Admissions
+            <FileText className="h-6 w-6 text-sky-500" /> Blog Posts
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Create, update, and manage admissions and entrance exam notifications</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Create, update, and manage blogs, schemes, and yojana guides</p>
         </div>
         <Button onClick={handleOpenAdd} className="h-9 gap-2">
-          <Plus className="h-4 w-4" /> Add Admission
+          <Plus className="h-4 w-4" /> Add Blog Post
         </Button>
       </div>
 
-      {/* Filters Card */}
       <Card className="border-border/60">
         <CardContent className="p-4 space-y-3">
           <PublishStatusTabs
@@ -201,11 +161,11 @@ const Admissions = () => {
           <div className="flex flex-col lg:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input 
-                placeholder="Search by title..." 
-                value={search} 
-                onChange={(e) => setSearch(e.target.value)} 
-                className="pl-10 h-9" 
+              <Input
+                placeholder="Search by title or category..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10 h-9"
               />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -214,30 +174,16 @@ const Admissions = () => {
                 onChange={setPublishStatusFilter}
                 counts={counts}
               />
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[130px] h-9 text-xs">
-                  <Filter className="h-3 w-3 mr-1" />
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="NEW">New</SelectItem>
-                  <SelectItem value="ONLINE">Online</SelectItem>
-                  <SelectItem value="EXTEND">Extend</SelectItem>
-                  <SelectItem value="BLANK">Blank</SelectItem>
-                </SelectContent>
-              </Select>
-
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[150px] h-9 text-xs">
+                <SelectTrigger className="w-[160px] h-9 text-xs">
                   <Filter className="h-3 w-3 mr-1" />
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
-                  {categoriesList.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.slug}>
-                      {cat.name}
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat.charAt(0).toUpperCase() + cat.slice(1)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -259,8 +205,12 @@ const Admissions = () => {
                 </SelectContent>
               </Select>
 
-              {hasActiveFilters && (
-                <Button variant="ghost" size="sm" className="h-9 px-2" onClick={clearFilters}>
+              {(categoryFilter !== 'all' || stateFilter !== 'all' || publishStatusFilter !== 'all') && (
+                <Button variant="ghost" size="sm" className="h-9 px-2" onClick={() => {
+                  setCategoryFilter('all');
+                  setStateFilter('all');
+                  setPublishStatusFilter('all');
+                }}>
                   <X className="h-3.5 w-3.5 mr-1" /> Clear
                 </Button>
               )}
@@ -269,23 +219,22 @@ const Admissions = () => {
         </CardContent>
       </Card>
 
-      {/* Table */}
       <Card className="border-border/60">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  <th className="text-left font-semibold text-foreground py-3 px-4">Admission Details</th>
+                  <th className="text-left font-semibold text-foreground py-3 px-4">Blog Details</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">Publish State</th>
-                  <th className="text-left font-semibold text-foreground py-3 px-2">Category</th>
+                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('category')}>
+                    <div className="flex items-center gap-1">Category <ArrowUpDown className="h-3 w-3" /></div>
+                  </th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">State</th>
-                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('lastDate')}>
-                    <div className="flex items-center gap-1">Last Date <ArrowUpDown className="h-3 w-3" /></div>
+                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('createdAt')}>
+                    <div className="flex items-center gap-1">Created Date <ArrowUpDown className="h-3 w-3" /></div>
                   </th>
-                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('status')}>
-                    <div className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></div>
-                  </th>
+                  <th className="text-left font-semibold text-foreground py-3 px-2">Status</th>
                   <th className="text-right font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('views')}>
                     <div className="flex items-center gap-1 justify-end">Views <ArrowUpDown className="h-3 w-3" /></div>
                   </th>
@@ -298,7 +247,7 @@ const Admissions = () => {
                     <td colSpan={8} className="py-12 text-center text-muted-foreground">
                       <div className="flex items-center justify-center gap-2">
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                        Loading admissions...
+                        Loading blog posts...
                       </div>
                     </td>
                   </tr>
@@ -306,32 +255,28 @@ const Admissions = () => {
                   paginatedItems.map((item) => (
                     <tr key={item.id} className="group border-b border-border/20 last:border-0 hover:bg-muted/20 dark:hover:bg-white/[0.015] transition-all cursor-pointer duration-200">
                       <td className="py-3 px-4" onClick={() => handleOpenEdit(item)}>
-                        <div className="max-w-[260px]">
+                        <div className="max-w-[300px]">
                           <p className="font-medium text-foreground truncate">{item.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">/admission/{item.slug}</p>
+                          <p className="text-xs text-muted-foreground truncate">/blog/{item.slug}</p>
                         </div>
                       </td>
                       <td className="py-3 px-2">
                         <PublishStatusBadge item={item} />
                       </td>
-                      <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
-                        {categoriesList.find(c => c.slug === item.category)?.name || item.category || '—'}
+                      <td className="py-3 px-2 text-muted-foreground text-xs font-semibold capitalize" onClick={() => handleOpenEdit(item)}>
+                        {item.category}
                       </td>
                       <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
                         {item.state === 'all-india' ? 'All India' : (statesList.find(s => s.slug === item.state)?.name || item.state || '—')}
                       </td>
-                      <td className="py-3 px-2 text-muted-foreground text-xs font-semibold" onClick={() => handleOpenEdit(item)}>
-                        {item.lastDate}
+                      <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
+                        {new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
                       <td className="py-3 px-2" onClick={() => handleOpenEdit(item)}>
-                        {item.status ? (
-                          <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-current/10 shadow-sm', statusColors[item.status.toUpperCase()])}>
-                            <div className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-                            {item.status}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground/60">—</span>
-                        )}
+                        <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-current/10 shadow-sm', statusColors[item.status?.toUpperCase() || 'NEW'])}>
+                          <div className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                          {item.status}
+                        </div>
                       </td>
                       <td className="py-3 px-2 text-right text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
                         {formatNumber(item.views)}
@@ -354,7 +299,7 @@ const Admissions = () => {
                 )}
                 {!loading && paginatedItems.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-muted-foreground">No admissions found</td>
+                    <td colSpan={7} className="py-12 text-center text-muted-foreground">No blog posts found</td>
                   </tr>
                 )}
               </tbody>
@@ -382,44 +327,26 @@ const Admissions = () => {
       </Card>
 
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">{selectedItem?.title}</DialogTitle>
-            <div className="flex flex-wrap gap-2 items-center mt-1 text-xs text-muted-foreground">
-              <span>Last Date: {selectedItem?.lastDate}</span>
+            <div className="flex gap-2 items-center mt-1 text-xs text-muted-foreground">
+              <span className="capitalize px-2 py-0.5 rounded bg-muted font-semibold">{selectedItem?.category}</span>
               <span>•</span>
               <span>{selectedItem && new Date(selectedItem.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
               <span>•</span>
               <span>{selectedItem?.views} views</span>
             </div>
           </DialogHeader>
-          <div className="mt-4 border-t border-border pt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div>
-                <p className="font-semibold text-muted-foreground">Apply Link</p>
-                <a href={selectedItem?.applyLink || "#"} target="_blank" rel="noopener noreferrer" className="text-sky-500 hover:underline break-all">{selectedItem?.applyLink || "N/A"}</a>
-              </div>
-              <div>
-                <p className="font-semibold text-muted-foreground">Official Website</p>
-                <a href={selectedItem?.officialWebsite || "#"} target="_blank" rel="noopener noreferrer" className="text-sky-500 hover:underline break-all">{selectedItem?.officialWebsite || "N/A"}</a>
-              </div>
-              <div>
-                <p className="font-semibold text-muted-foreground">Notification PDF</p>
-                <a href={selectedItem?.notificationPdf || "#"} target="_blank" rel="noopener noreferrer" className="text-sky-500 hover:underline break-all">{selectedItem?.notificationPdf || "N/A"}</a>
-              </div>
-            </div>
-            
-            <div className="border-t border-border pt-4">
-              <p className="font-semibold text-xs text-muted-foreground mb-2">Description Content</p>
-              {selectedItem?.description ? (
-                <div 
-                  className="prose prose-sm max-w-none text-foreground dark:prose-invert prose-headings:font-bold prose-a:text-sky-500"
-                  dangerouslySetInnerHTML={{ __html: selectedItem.description }} 
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground italic">No content description drafted.</p>
-              )}
-            </div>
+          <div className="mt-4 border-t border-border pt-4">
+            {selectedItem?.description ? (
+              <div
+                className="prose prose-sm max-w-none text-foreground dark:prose-invert prose-headings:font-bold prose-a:text-sky-500"
+                dangerouslySetInnerHTML={{ __html: selectedItem.description }}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground italic">No content description drafted.</p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -427,14 +354,14 @@ const Admissions = () => {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete Admission Post</DialogTitle>
+            <DialogTitle>Delete Blog Post</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete "{selectedItem?.title}"? This action cannot be undone and will delete the post permanently from the website.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteAdmission} disabled={deleting}>
+            <Button variant="destructive" onClick={handleDeleteBlog} disabled={deleting}>
               {deleting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
@@ -444,4 +371,4 @@ const Admissions = () => {
   );
 }
 
-export default Admissions;
+export default Blogs;

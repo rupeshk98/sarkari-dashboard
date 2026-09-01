@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushBlogBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,12 +35,36 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+const blogsCache = new Map<string, { data: any; ts: number }>();
+const BLOGS_CACHE_TTL = 86400000; // 24 hours
+
+export function clearBlogsApiCache(slug?: string) {
+  if (slug) {
+    blogsCache.delete(`slug_${slug.toLowerCase()}`);
+  } else {
+    blogsCache.clear();
+  }
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
+    const now = Date.now();
 
     if (slug) {
+      const cacheKey = `slug_${slug.toLowerCase()}`;
+      if (blogsCache.has(cacheKey)) {
+        const cached = blogsCache.get(cacheKey)!;
+        if (now - cached.ts < BLOGS_CACHE_TTL) {
+          return NextResponse.json(cached.data, {
+            headers: {
+              "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+            },
+          });
+        }
+      }
+
       const blog = await prisma.blogPost.findUnique({
         where: { slug },
       });
@@ -50,11 +75,24 @@ export const GET = async (req: Request) => {
         const authCheck = await authorizeResourceAccess(blog);
         if (authCheck !== true) return authCheck;
       }
-      return NextResponse.json(blog);
+      blogsCache.set(cacheKey, { data: blog, ts: now });
+      return NextResponse.json(blog, {
+        headers: {
+          "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
-    const session = await getSessionCached();
+    let session = null;
+    const cookieHeader = req.headers.get("cookie") || "";
+    if (cookieHeader) {
+      try {
+        session = await getSessionCached();
+      } catch (e) {
+        console.error("Session lookup error in /api/blogs:", e);
+      }
+    }
 
     const isDraftParam = searchParams.get("isDraft");
     let whereClause: any = { isDraft: false };
@@ -69,6 +107,20 @@ export const GET = async (req: Request) => {
       } else {
         // Return all blogs (published & draft) by default for admins on the dashboard
         whereClause = {};
+      }
+    }
+
+    if (!session && !isDraftParam) {
+      const cacheKey = "public_list";
+      if (blogsCache.has(cacheKey)) {
+        const cached = blogsCache.get(cacheKey)!;
+        if (now - cached.ts < BLOGS_CACHE_TTL) {
+          return NextResponse.json(cached.data, {
+            headers: {
+              "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+            },
+          });
+        }
       }
     }
 
@@ -104,9 +156,13 @@ export const GET = async (req: Request) => {
       },
     });
 
+    if (!session && !isDraftParam) {
+      blogsCache.set("public_list", { data: blogs, ts: now });
+    }
+
     return NextResponse.json(blogs, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {
@@ -182,6 +238,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushBlogBackendCaches(blog.slug);
+    revalidateFrontendResource("blog", blog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(blog, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/blogs error:", error);
@@ -256,6 +314,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushBlogBackendCaches(updatedBlog.slug);
+    if (existingBlog.slug !== updatedBlog.slug) {
+      flushBlogBackendCaches(existingBlog.slug);
+      revalidateFrontendResource("blog", existingBlog.slug).catch(() => {});
+    }
+    revalidateFrontendResource("blog", updatedBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedBlog);
   } catch (error: any) {
     console.error("API PATCH /api/blogs error:", error);
@@ -295,6 +359,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushBlogBackendCaches(existingBlog.slug);
+    revalidateFrontendResource("blog", existingBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ message: "Blog post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/blogs error:", error);

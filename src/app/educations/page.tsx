@@ -1,4 +1,4 @@
-import Educations from "@/pages/Educations";
+import Educations from "@/views/Educations";
 
 const EducationsPage = () => {
   return <Educations />;

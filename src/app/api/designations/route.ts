@@ -2,58 +2,41 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
 import { getSessionCached } from "@/lib/auth-cache";
+import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (_req: Request) => {
+const designationsAdminCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 86400000; // 24 hours
+
+export function clearDesignationsAdminCache() {
+  designationsAdminCache.clear();
+}
+
+export const GET = async (req: Request) => {
   try {
-    let session = null;
-    try {
-      session = await getSessionCached();
-    } catch (e) {
-      console.error("Session lookup error in /api/designations:", e);
-    }
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
-    }
-
-    const [designations, jobCounts] = await Promise.all([
-      prisma.designation.findMany({
-        orderBy: { name: "asc" },
-      }),
-      prisma.jobPost.groupBy({
-        by: ["designation"],
-        _count: { id: true },
-      }),
-    ]);
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item) => {
-      if (item.designation) {
-        const desgs = item.designation.split(",").map((d) => d.trim().toLowerCase());
-        desgs.forEach((desg) => {
-          if (desg) {
-            countsMap.set(desg, (countsMap.get(desg) || 0) + item._count.id);
-          }
+    const { searchParams } = new URL(req.url);
+    const cacheKey = req.url;
+    const now = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+    if (!forceRefresh && designationsAdminCache.has(cacheKey)) {
+      const cached = designationsAdminCache.get(cacheKey)!;
+      if (now - cached.timestamp < CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
         });
       }
+    }
+
+    const designations = await prisma.designation.findMany({
+      orderBy: { name: "asc" },
     });
 
-    const data = designations.map((desg) => {
-      const count =
-        countsMap.get(desg.name.toLowerCase()) ||
-        countsMap.get(desg.slug.toLowerCase()) ||
-        0;
-      return {
-        ...desg,
-        jobCount: count,
-      };
-    });
-
-    return NextResponse.json(data, {
+    return NextResponse.json(designations, {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {
@@ -93,6 +76,9 @@ export const POST = async (req: Request) => {
       },
     });
 
+    clearDesignationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(designation, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create designation" }, { status: 500 });
@@ -144,6 +130,9 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    clearDesignationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(updatedDesignation);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update designation" }, { status: 500 });
@@ -168,6 +157,9 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    clearDesignationsAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, message: "Designation deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete designation" }, { status: 500 });

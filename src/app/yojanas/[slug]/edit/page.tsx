@@ -2,7 +2,7 @@
 
 import { useState, use, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Scroll } from "lucide-react";
+import { ArrowLeft, Scroll, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PublishWidget } from "@/components/ui/PublishWidget";
@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -65,7 +66,7 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [authority, setAuthority] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -110,6 +111,8 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [notificationPdf, setNotificationPdf] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
@@ -160,13 +163,19 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
         setIsSlugManual(!!data.slug);
         setAuthority(data.authority || "");
         setStatus(data.status || "NEW");
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setApplyLink(data.applyLink || "");
         setOfficialWebsite(data.officialWebsite || "");
         setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
         setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
         setNotificationPdf(data.notificationPdf || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
         setMetaTitle(data.metaTitle || "");
         setMetaDescription(data.metaDescription || "");
         setFocusKeyword(data.focusKeyword || "");
@@ -288,6 +297,8 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
           telegramLink,
           whatsappLink,
           notificationPdf,
+          examCityDetails,
+          examDateNotice,
           customLinks: JSON.stringify(customLinks),
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -499,8 +510,8 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -537,6 +548,131 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
               ),
             },
             {
+              id: "important-links",
+              title: "Important Links",
+              defaultColumn: "sidebar",
+              component: (
+                <Card className="border-border/60">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="applyLink">Apply Online Link *</Label>
+                      <Input
+                        id="applyLink"
+                        value={applyLink}
+                        onChange={(e) => setApplyLink(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="notificationPdf">Guidelines / PDF Link</Label>
+                      <Input
+                        id="notificationPdf"
+                        value={notificationPdf}
+                        onChange={(e) => setNotificationPdf(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="officialWebsite">Official Website Link</Label>
+                      <Input
+                        id="officialWebsite"
+                        value={officialWebsite}
+                        onChange={(e) => setOfficialWebsite(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="telegramLink" className="flex flex-col gap-1">
+                        <span>Telegram Channel Link</span>
+                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                      </Label>
+                      <Input
+                        id="telegramLink"
+                        value={telegramLink}
+                        onChange={(e) => setTelegramLink(e.target.value)}
+                        placeholder="https://t.me/..."
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
+                        <span>WhatsApp Channel Link</span>
+                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                      </Label>
+                      <Input
+                        id="whatsappLink"
+                        value={whatsappLink}
+                        onChange={(e) => setWhatsappLink(e.target.value)}
+                        placeholder="https://chat.whatsapp.com/..."
+                        required
+                      />
+                    </div>
+
+                    {/* Custom Links Section */}
+                    <div className="pt-4 border-t border-border/60 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Custom / Additional Links</Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addCustomLink}
+                          className="h-7 text-xs px-2"
+                        >
+                          + Add Link
+                        </Button>
+                      </div>
+
+                      {customLinks.length === 0 ? (
+                        <p className="text-xs text-muted-foreground italic text-center py-2">No custom links added.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {customLinks.map((link, index) => (
+                            <div key={index} className="flex gap-2 items-start border border-border/60 p-2.5 rounded-lg bg-muted/20 relative group">
+                              <div className="flex-1 space-y-2">
+                                <div>
+                                  <Label className="text-[10px] text-muted-foreground font-medium">Link Title</Label>
+                                  <Input
+                                    value={link.label}
+                                    onChange={(e) => updateCustomLink(index, "label", e.target.value)}
+                                    placeholder="e.g. Official Notification PDF"
+                                    className="h-8 text-xs"
+                                    required
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-[10px] text-muted-foreground font-medium">URL</Label>
+                                  <Input
+                                    value={link.url}
+                                    onChange={(e) => updateCustomLink(index, "url", e.target.value)}
+                                    placeholder="https://..."
+                                    className="h-8 text-xs"
+                                    required
+                                  />
+                                </div>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeCustomLink(index)}
+                                className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0 mt-3"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ),
+            },
+            {
               id: "seo-settings",
               title: "Rank Math SEO Plugin Suite",
               defaultColumn: "sidebar",
@@ -557,6 +693,7 @@ const EditYojanaPage = ({ params }: EditYojanaPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },

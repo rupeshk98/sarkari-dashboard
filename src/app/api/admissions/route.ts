@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushAdmissionBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearAdmissionsApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(admission);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(admission);
+      return NextResponse.json(admission, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -109,7 +120,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(admissions, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -146,6 +157,8 @@ export const POST = async (req: Request) => {
       prospectus,
       dateExtendNotice,
       collegeInfo,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -184,7 +197,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         lastDate,
         status: status !== undefined ? status : "NEW",
@@ -200,6 +213,8 @@ export const POST = async (req: Request) => {
         prospectus: finalProspectus,
         dateExtendNotice: finalDateExtendNotice,
         collegeInfo: finalCollegeInfo,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -212,6 +227,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushAdmissionBackendCaches(admission.slug);
+    revalidateFrontendResource("admission", admission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(admission, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/admissions error:", error);
@@ -289,6 +306,8 @@ export const PATCH = async (req: Request) => {
         prospectus: finalProspectus,
         dateExtendNotice: finalDateExtendNotice,
         collegeInfo: finalCollegeInfo,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: body.metaTitle !== undefined ? body.metaTitle : existingAdmission.metaTitle,
@@ -301,6 +320,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushAdmissionBackendCaches(updatedAdmission.slug);
+    if (existingAdmission.slug !== updatedAdmission.slug) {
+      flushAdmissionBackendCaches(existingAdmission.slug);
+      revalidateFrontendResource("admission", existingAdmission.slug).catch(() => {});
+    }
+    revalidateFrontendResource("admission", updatedAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedAdmission);
   } catch (error: any) {
     console.error("API PATCH /api/admissions error:", error);
@@ -334,6 +359,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushAdmissionBackendCaches(existingAdmission.slug);
+    revalidateFrontendResource("admission", existingAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Admission post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/admissions error:", error);

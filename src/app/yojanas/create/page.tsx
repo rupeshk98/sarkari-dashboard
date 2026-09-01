@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Scroll, X } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { PublishWidget } from "@/components/ui/PublishWidget";
 import { SeoSettings } from "@/components/ui/SeoSettings";
@@ -51,7 +53,7 @@ const CreateYojanaPage = () => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [authority, setAuthority] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -125,6 +127,8 @@ const CreateYojanaPage = () => {
   }, []);
 
   const [notificationPdf, setNotificationPdf] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
@@ -181,6 +185,8 @@ const CreateYojanaPage = () => {
           telegramLink,
           whatsappLink,
           notificationPdf,
+          examCityDetails,
+          examDateNotice,
           customLinks: JSON.stringify(customLinks),
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -363,8 +369,8 @@ const CreateYojanaPage = () => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={false}
@@ -420,6 +426,7 @@ const CreateYojanaPage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -434,7 +441,7 @@ const CreateYojanaPage = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Label htmlFor="applyLink">Apply Online Link *</Label>
                       <Input
                         id="applyLink"
                         value={applyLink}

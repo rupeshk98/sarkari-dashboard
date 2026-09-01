@@ -26,13 +26,20 @@ function getRateLimit(ip: string) {
   return { success: true, limit: LIMIT, remaining: LIMIT - record.count, reset: remainingTime };
 }
 
-export const proxy = async (request: NextRequest) => {
+export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 0. Enforce India-Only Geo-restriction
+  // Fast-path: Static Next assets and files
+  if (pathname.startsWith("/_next") || (pathname.includes(".") && !pathname.startsWith("/api"))) {
+    return NextResponse.next();
+  }
+
+  // 0. Enforce India-Only Geo-restriction (Block US, Japan, Germany, etc.)
   const country = (
     request.headers.get("x-vercel-ip-country") ||
     request.headers.get("cf-ipcountry") ||
+    request.headers.get("cloudfront-viewer-country") ||
+    request.headers.get("sec-ch-ip-country") ||
     request.headers.get("x-country-code") ||
     ""
   ).toUpperCase();
@@ -73,7 +80,7 @@ export const proxy = async (request: NextRequest) => {
         <div class="card">
           <div class="flag">🇮🇳</div>
           <h1>Access Restricted</h1>
-          <p>Fast Sarkari Alert is strictly restricted and accessible only for users residing within India.</p>
+          <p>This portal is strictly restricted and accessible only for users residing within India.</p>
         </div>
       </body>
       </html>`,
@@ -86,8 +93,10 @@ export const proxy = async (request: NextRequest) => {
 
   // 1. Enforce rate limiting on public API requests
   if (pathname.startsWith("/api/public")) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ||
+    const ip =
+      request.headers.get("cf-connecting-ip") ||
       request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
       (request as any).ip ||
       "127.0.0.1";
 
@@ -114,7 +123,11 @@ export const proxy = async (request: NextRequest) => {
     }
   }
 
-  const isAuthRoute = pathname === "/login" || pathname === "/signup" || pathname === "/two-factor";
+  const isAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/two-factor" ||
+    pathname === "/forgot-password";
   const isApiRoute = pathname.startsWith("/api");
   const isStatic = pathname.startsWith("/_next") || pathname.includes(".");
 
@@ -139,7 +152,7 @@ export const proxy = async (request: NextRequest) => {
   }
 
   return NextResponse.next();
-};
+}
 
 export const config = {
   matcher: [

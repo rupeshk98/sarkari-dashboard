@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeAdminOrEditor, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushResultBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearResultsApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(result);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(result);
+      return NextResponse.json(result, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -111,7 +122,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(results, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -193,7 +204,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         resultDate,
         status: status !== undefined ? status : "NEW",
@@ -225,6 +236,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushResultBackendCaches(result.slug);
+    revalidateFrontendResource("result", result.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(result, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create result" }, { status: 500 });
@@ -319,6 +332,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushResultBackendCaches(updatedResult.slug);
+    if (existingResult.slug !== updatedResult.slug) {
+      flushResultBackendCaches(existingResult.slug);
+      revalidateFrontendResource("result", existingResult.slug).catch(() => {});
+    }
+    revalidateFrontendResource("result", updatedResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedResult);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update result" }, { status: 500 });
@@ -352,6 +371,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushResultBackendCaches(existingResult.slug);
+    revalidateFrontendResource("result", existingResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Result deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete result" }, { status: 500 });

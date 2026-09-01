@@ -146,13 +146,13 @@ const SettingsPage = () => {
   };
 
   const [siteName, setSiteName] = useState('Fast Sarkari Alert');
-  const [siteLogo, setSiteLogo] = useState('https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817');
-  const [siteFavicon, setSiteFavicon] = useState('');
+  const [siteLogo, setSiteLogo] = useState('https://ik.imagekit.io/ju7t0vyvd/sarkariresult/logo.webp?updatedAt=1785274075146');
+  const [siteFavicon, setSiteFavicon] = useState('https://ik.imagekit.io/ju7t0vyvd/sarkariresult/favicon_RShF6ekMa.ico?updatedAt=1785403858968');
   const [logoWidth, setLogoWidth] = useState(48);
   const [logoHeight, setLogoHeight] = useState(48);
   const [allowUserRegistration, setAllowUserRegistration] = useState(true);
   const [siteDescription, setSiteDescription] = useState('Your trusted source for government job notifications, admit cards, results, and more.');
-  const [contactEmail, setContactEmail] = useState('admin@fastsarkarialert.com');
+  const [contactEmail, setContactEmail] = useState('fastsarkarialert@gmail.com');
   const [telegramLink, setTelegramLink] = useState('');
   const [whatsappLink, setWhatsappLink] = useState('');
   const [seoTitle, setSeoTitle] = useState('Fast Sarkari Alert - Latest Government Jobs 2026');
@@ -1203,7 +1203,7 @@ const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
           <div className="space-y-4 p-4 rounded-xl border border-border/50 bg-background">
             <h4 className="text-sm font-bold text-foreground">Step 2: Scan QR Code with Google Authenticator</h4>
             <p className="text-xs text-muted-foreground">Open your Google Authenticator app on your mobile phone and scan the QR code below.</p>
-            
+
             {qrCodeUri && (
               <div className="flex flex-col items-center justify-center p-4 bg-white rounded-xl border border-slate-200 max-w-xs mx-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

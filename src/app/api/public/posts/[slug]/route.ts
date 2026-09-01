@@ -9,10 +9,25 @@ export async function OPTIONS(req: Request) {
 
 export const dynamic = "force-dynamic";
 
-const postCache = new Map<string, { data: any; timestamp: number }>();
-const notFoundCache = new Map<string, number>();
-const CACHE_TTL = 5000; // 5 seconds
-const NOT_FOUND_TTL = 3000; // 3 seconds negative cache
+const g = globalThis as any;
+if (!g.__sarkari_postCache) g.__sarkari_postCache = new Map<string, { data: any; timestamp: number }>();
+if (!g.__sarkari_notFoundCache) g.__sarkari_notFoundCache = new Map<string, number>();
+const postCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_postCache;
+const notFoundCache: Map<string, number> = g.__sarkari_notFoundCache;
+const CACHE_TTL = 86400000; // 24 hours
+const NOT_FOUND_TTL = 60000; // 60 seconds negative cache
+
+export function clearPostCache(slug?: string) {
+  const g = globalThis as any;
+  if (g.__sarkari_postCache) {
+    if (slug) g.__sarkari_postCache.delete(slug);
+    else g.__sarkari_postCache.clear();
+  }
+  if (g.__sarkari_notFoundCache) {
+    if (slug) g.__sarkari_notFoundCache.delete(slug);
+    else g.__sarkari_notFoundCache.clear();
+  }
+}
 
 export async function GET(
   req: Request,
@@ -27,21 +42,22 @@ export async function GET(
 
     const urlObj = new URL(req.url);
     const isPreviewParam = urlObj.searchParams.get("preview") === "true";
+    const bypassCache = isPreviewParam || urlObj.searchParams.has("_t") || req.headers.get("cache-control")?.includes("no-cache");
 
     const now = Date.now();
-    if (!isPreviewParam && notFoundCache.has(slug)) {
+    if (!bypassCache && notFoundCache.has(slug)) {
       if (now - notFoundCache.get(slug)! < NOT_FOUND_TTL) {
         return NextResponse.json({ error: "Post not found" }, { status: 404 });
       }
     }
 
-    if (!isPreviewParam && postCache.has(slug)) {
+    if (!bypassCache && postCache.has(slug)) {
       const cached = postCache.get(slug)!;
       if (now - cached.timestamp < CACHE_TTL) {
         return NextResponse.json(cached.data, {
           headers: {
             ...getCorsHeaders(req),
-            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
           },
         });
       }
@@ -51,44 +67,55 @@ export async function GET(
     const session = isPreviewParam ? await getSessionCached() : null;
     const isAdmin = !!session;
 
-    // Run all 10 entity queries in parallel for ultra-fast lookup
-    const [
-      jobPost,
-      admitCard,
-      result,
-      syllabus,
-      answerKey,
-      admission,
-      universityUpdate,
-      scholarship,
-      yojana,
-      blogPost,
-    ] = await Promise.all([
-      prisma.jobPost.findUnique({ where: { slug } }).catch(() => null),
-      prisma.admitCard.findUnique({ where: { slug } }).catch(() => null),
-      prisma.result.findUnique({ where: { slug } }).catch(() => null),
-      prisma.syllabus.findUnique({ where: { slug } }).catch(() => null),
-      prisma.answerKey.findUnique({ where: { slug } }).catch(() => null),
-      prisma.admission.findUnique({ where: { slug } }).catch(() => null),
-      prisma.universityUpdate.findUnique({ where: { slug } }).catch(() => null),
-      prisma.scholarship.findUnique({ where: { slug } }).catch(() => null),
-      prisma.sarkariYojana.findUnique({ where: { slug } }).catch(() => null),
-      prisma.blogPost.findUnique({ where: { slug } }).catch(() => null),
-    ]);
-
     let post: any = null;
     let type = "";
 
-    if (jobPost) { post = jobPost; type = "job"; }
-    else if (admitCard) { post = admitCard; type = "admit-card"; }
-    else if (result) { post = result; type = "result"; }
-    else if (syllabus) { post = syllabus; type = "syllabus"; }
-    else if (answerKey) { post = answerKey; type = "answer-key"; }
-    else if (admission) { post = admission; type = "admission"; }
-    else if (universityUpdate) { post = universityUpdate; type = "university-update"; }
-    else if (scholarship) { post = scholarship; type = "scholarship"; }
-    else if (yojana) { post = yojana; type = "yojana"; }
-    else if (blogPost) { post = blogPost; type = "blog"; }
+    // Tier 1: Check JobPost first (matches 90%+ of all lookups in a single query)
+    const jobPost = await prisma.jobPost.findUnique({ where: { slug } }).catch(() => null);
+    if (jobPost) {
+      post = jobPost;
+      type = "job";
+    } else {
+      // Tier 2: Check AdmitCard and Result
+      const [admitCard, result] = await Promise.all([
+        prisma.admitCard.findUnique({ where: { slug } }).catch(() => null),
+        prisma.result.findUnique({ where: { slug } }).catch(() => null),
+      ]);
+      if (admitCard) {
+        post = admitCard;
+        type = "admit-card";
+      } else if (result) {
+        post = result;
+        type = "result";
+      } else {
+        // Tier 3: Check remaining secondary models
+        const [
+          blogPost,
+          yojana,
+          syllabus,
+          answerKey,
+          admission,
+          universityUpdate,
+          scholarship,
+        ] = await Promise.all([
+          prisma.blogPost.findUnique({ where: { slug } }).catch(() => null),
+          prisma.sarkariYojana.findUnique({ where: { slug } }).catch(() => null),
+          prisma.syllabus.findUnique({ where: { slug } }).catch(() => null),
+          prisma.answerKey.findUnique({ where: { slug } }).catch(() => null),
+          prisma.admission.findUnique({ where: { slug } }).catch(() => null),
+          prisma.universityUpdate.findUnique({ where: { slug } }).catch(() => null),
+          prisma.scholarship.findUnique({ where: { slug } }).catch(() => null),
+        ]);
+
+        if (blogPost) { post = blogPost; type = "blog"; }
+        else if (yojana) { post = yojana; type = "yojana"; }
+        else if (syllabus) { post = syllabus; type = "syllabus"; }
+        else if (answerKey) { post = answerKey; type = "answer-key"; }
+        else if (admission) { post = admission; type = "admission"; }
+        else if (universityUpdate) { post = universityUpdate; type = "university-update"; }
+        else if (scholarship) { post = scholarship; type = "scholarship"; }
+      }
+    }
 
     if (!post) {
       notFoundCache.set(slug, now);
@@ -111,7 +138,7 @@ export async function GET(
       slug: post.slug,
       isDraft: isDraft,
       isPreview: isDraft || isPrivate,
-      category: post.category && post.category !== "other" ? post.category : type,
+      category: post.category && post.category !== "other" ? post.category : (type || "current-job"),
       education: post.education || "",
       state: post.state || "all-india",
       totalPosts: post.totalPosts || 0,
@@ -129,14 +156,42 @@ export async function GET(
       selectionProcess: post.selectionProcess || "",
       howToApply: post.howToApply || null,
       applyLink: post.applyLink || post.downloadLink || post.resultLink || post.pdfLink || post.link || "",
-      notificationPdf: post.notificationPdf || "",
-      syllabusPdf: post.syllabusPdf || post.pdfLink || "",
+      downloadLink: post.downloadLink || post.admitCard || post.admitCardLink || null,
+      examCityDetails: post.examCityDetails || null,
+      examDateNotice: post.examDateNotice || null,
+      notificationPdf: post.notificationPdf || post.notificationLink || "",
+      syllabusPdf: post.syllabusPdf || "",
       description: post.description || null,
       officialWebsite: post.officialWebsite || null,
       telegramLink: post.telegramLink || null,
       whatsappLink: post.whatsappLink || null,
       applicantLogin: post.applicantLogin || null,
       checkEligibility: post.checkEligibility || null,
+      resultLink: post.resultLink || null,
+      resultNotice: post.resultNotice || null,
+      rankCard: post.rankCard || null,
+      cutOffMarks: post.cutOffMarks || null,
+      answerKey: post.answerKey || null,
+      answerKeyNotice: post.answerKeyNotice || null,
+      admitCardLink: post.admitCardLink || null,
+      correctionEditForm: post.correctionEditForm || null,
+      correctionNotice: post.correctionNotice || null,
+      ageRelaxationNotice: post.ageRelaxationNotice || null,
+      writtenExamFinalAnswerKey: post.writtenExamFinalAnswerKey || null,
+      writtenExamFinalAnswerKeyNotice: post.writtenExamFinalAnswerKeyNotice || null,
+      writtenExamAnswerKey: post.writtenExamAnswerKey || null,
+      writtenExamAnswerKeyNotice: post.writtenExamAnswerKeyNotice || null,
+      dateExtendNotice: post.dateExtendNotice || null,
+      admissionSchedule: post.admissionSchedule || null,
+      guidelines: post.guidelines || null,
+      prospectus: post.prospectus || null,
+      collegeInfo: post.collegeInfo || null,
+      downloadTimeTable: post.downloadTimeTable || post.downloadDateSheet || null,
+      downloadResult: post.downloadResult || null,
+      downloadHallTicket: post.downloadHallTicket || post.downloadAdmitCard || null,
+      downloadDateSheet: post.downloadDateSheet || post.downloadTimeTable || null,
+      pdfLink: post.pdfLink || null,
+      link: post.link || null,
       customLinks: post.customLinks || null,
       faqs: post.faqs || null,
       featured: post.featured || false,
@@ -152,11 +207,19 @@ export async function GET(
       updatedAt: post.updatedAt,
     };
 
-    postCache.set(slug, { data: normalized, timestamp: now });
+    const isDraftOrPrivate = isDraft || isPrivate || isScheduledFuture;
+
+    if (!isPreviewParam && !isDraftOrPrivate) {
+      postCache.set(slug, { data: normalized, timestamp: now });
+    }
+
+    const cacheControlHeader = isPreviewParam || isDraftOrPrivate
+      ? "no-store, no-cache, must-revalidate, max-age=0"
+      : "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400";
 
     return NextResponse.json(normalized, {
       headers: {
-        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
+        "Cache-Control": cacheControlHeader,
         ...getCorsHeaders(req),
       },
     });

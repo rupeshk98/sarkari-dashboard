@@ -166,37 +166,50 @@ export const POST = async (req: Request) => {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
     }
 
-    const { email, password, name, role } = await req.json();
+    const body = await req.json().catch(() => null);
+    const { email, password, name, role } = body || {};
 
     if (!email || !password || !name || !role) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+      return NextResponse.json({ error: "Missing required fields: email, password, name, role" }, { status: 400 });
     }
 
-    if (password.length < 8) {
-      return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
+    if (typeof password !== "string" || password.length < 8) {
+      return NextResponse.json({ error: "Password must be at least 8 characters long" }, { status: 400 });
     }
 
     if (!["admin", "editor", "author"].includes(role)) {
       return NextResponse.json({ error: "Invalid role value" }, { status: 400 });
     }
 
-    const result = await auth.api.signUpEmail({
-      body: {
-        email,
-        password,
-        name,
-      },
-    });
+    let result;
+    try {
+      result = await auth.api.signUpEmail({
+        body: {
+          email,
+          password,
+          name,
+        },
+      });
+    } catch (authErr: any) {
+      return NextResponse.json({ error: authErr.message || "Failed to create user account" }, { status: 400 });
+    }
 
-    if (!result) {
+    if (!result?.user?.id) {
       return NextResponse.json({ error: "Failed to create user account" }, { status: 500 });
     }
 
-    // Explicitly set the requested role because input: false disables it during sign up
-    const updatedUser = await prisma.user.update({
-      where: { id: result.user.id },
-      data: { role },
-    });
+    // Explicitly set the requested role and rollback user creation if role assignment fails
+    let updatedUser;
+    try {
+      updatedUser = await prisma.user.update({
+        where: { id: result.user.id },
+        data: { role },
+      });
+    } catch (roleErr: any) {
+      // Rollback user creation if role assignment fails
+      await prisma.user.delete({ where: { id: result.user.id } }).catch(() => null);
+      return NextResponse.json({ error: "Failed to assign role. User creation rolled back." }, { status: 500 });
+    }
 
     return NextResponse.json({
       success: true,
@@ -240,9 +253,12 @@ export const DELETE = async (req: Request) => {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    await prisma.user.delete({
-      where: { id: userId },
-    });
+    // Transactionally clean up user sessions, accounts, and delete user safely
+    await prisma.$transaction([
+      prisma.session.deleteMany({ where: { userId } }),
+      prisma.account.deleteMany({ where: { userId } }),
+      prisma.user.delete({ where: { id: userId } }),
+    ]);
 
     return NextResponse.json({ success: true, message: "User account deleted successfully" });
   } catch (error: any) {

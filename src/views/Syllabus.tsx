@@ -1,8 +1,5 @@
 "use client";
 
-export const dynamic = 'force-static';
-export const revalidate = 3600;
-
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, X, BookOpen, ArrowUpDown } from 'lucide-react';
@@ -117,7 +114,7 @@ const Syllabus = () => {
     router.push(`/syllabus/${item.slug}/edit`);
   };
 
-  const itemsPerPage = 6;
+  const itemsPerPage = 20;
 
   const counts = getPublishStateCounts(items);
 

@@ -1,4 +1,4 @@
-import Users from "@/pages/Users";
+import Users from "@/views/Users";
 
 const UsersPage = () => {
   return <Users />;

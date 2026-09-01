@@ -432,7 +432,7 @@ export function ViewDetailsModal({
                     {item.secondaryKeywords ? (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {item.secondaryKeywords.split(",").map((kw: string, i: number) => (
-                          <Badge key={i} variant="outline" className="text-[11px]">
+                          <Badge key={`${i}-${kw}`} variant="outline" className="text-[11px]">
                             {kw.trim()}
                           </Badge>
                         ))}
@@ -448,7 +448,7 @@ export function ViewDetailsModal({
                     <span className="text-muted-foreground font-semibold block mb-1">Tags</span>
                     <div className="flex flex-wrap gap-1">
                       {item.tags.split(",").map((tag: string, i: number) => (
-                        <Badge key={i} variant="secondary" className="text-[11px] bg-slate-100 dark:bg-slate-800">
+                        <Badge key={`${i}-${tag}`} variant="secondary" className="text-[11px] bg-slate-100 dark:bg-slate-800">
                           #{tag.trim()}
                         </Badge>
                       ))}

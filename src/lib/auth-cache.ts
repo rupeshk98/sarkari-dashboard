@@ -16,7 +16,7 @@ if (!globalSessionCache.sessionCache) {
 }
 
 const sessionCache = globalSessionCache.sessionCache;
-const CACHE_TTL = 10000; // 10 seconds TTL to group concurrent dashboard lookups
+const CACHE_TTL = 86400000; // 24 hours (86400000 ms)
 const MAX_CACHE_SIZE = 1000; // Cap to prevent memory exhaustion
 
 /**

@@ -1,4 +1,4 @@
-import Designations from "@/pages/Designations";
+import Designations from "@/views/Designations";
 
 const DesignationsPage = () => {
   return <Designations />;

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { uploadToImageKit } from "@/lib/imagekit-upload";
+import { optimizeImageKitUrl } from "@/lib/imagekit";
 import Image from "next/image";
 
 interface ImageUploaderProps {
@@ -94,7 +95,7 @@ export function ImageUploader({
         <div className="relative group rounded-xl overflow-hidden border border-border/60 bg-muted/20">
           <div className="relative aspect-video w-full">
             <Image
-              src={value}
+              src={optimizeImageKitUrl(value, { width: 600, quality: "auto", format: "auto" })}
               alt="Featured image preview"
               fill
               unoptimized

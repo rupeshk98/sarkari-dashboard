@@ -24,13 +24,13 @@ const getDefaultAdInserterBlocks = () => {
 
 export const defaultSettings = {
   siteName: "Fast Sarkari Alert",
-  siteLogo: "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/ChatGPT-Image-Jul-21_-2026_-05_02_48-PM_rtl35Vx3d.png?updatedAt=1784633594817",
-  siteFavicon: "",
+  siteLogo: "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/logo.webp?updatedAt=1785274075146",
+  siteFavicon: "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/favicon_RShF6ekMa.ico?updatedAt=1785403858968",
   logoWidth: 48,
   logoHeight: 48,
   allowUserRegistration: true,
   siteDescription: "Your trusted source for government job notifications, admit cards, results, and more.",
-  contactEmail: "admin@fastsarkarialert.com",
+  contactEmail: "fastsarkarialert@gmail.com",
   telegramLink: "https://t.me/rupeshk",
   whatsappLink: "https://chat.whatsapp.com/...",
   facebookLink: "https://www.facebook.com/Fastsarkarialert",
@@ -66,7 +66,12 @@ export const defaultSettings = {
 
 let settingsInMemoryCache: any = null;
 let settingsInMemoryCacheTime = 0;
-const SETTINGS_CACHE_TTL = 300000; // 5 minutes
+const SETTINGS_CACHE_TTL = 86400000; // 24 hours
+
+export function clearSettingsCache() {
+  settingsInMemoryCache = null;
+  settingsInMemoryCacheTime = 0;
+}
 
 export async function getSettings(): Promise<typeof defaultSettings> {
   const now = Date.now();
@@ -103,7 +108,9 @@ export async function getSettings(): Promise<typeof defaultSettings> {
 }
 
 export async function saveSettings(settingsToSave: any): Promise<typeof defaultSettings> {
-  const merged = { ...defaultSettings, ...settingsToSave };
+  clearSettingsCache();
+  const current = await getSettings();
+  const merged = { ...defaultSettings, ...current, ...settingsToSave };
   settingsInMemoryCache = merged;
   settingsInMemoryCacheTime = Date.now();
   const jsonString = JSON.stringify(merged);

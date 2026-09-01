@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushScholarshipBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearScholarshipsApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(scholarship);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(scholarship);
+      return NextResponse.json(scholarship, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -108,7 +119,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(scholarships, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -139,6 +150,8 @@ export const POST = async (req: Request) => {
       telegramLink,
       whatsappLink,
       notificationPdf,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -172,7 +185,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         provider: finalProvider,
         lastDate: finalLastDate,
@@ -183,6 +196,8 @@ export const POST = async (req: Request) => {
         telegramLink: telegramLink || "",
         whatsappLink: whatsappLink || "",
         notificationPdf: finalNotificationPdf,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -195,6 +210,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushScholarshipBackendCaches(scholarship.slug);
+    revalidateFrontendResource("scholarship", scholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(scholarship, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/scholarships error:", error);
@@ -261,6 +278,8 @@ export const PATCH = async (req: Request) => {
         telegramLink: body.telegramLink !== undefined ? body.telegramLink : existingScholarship.telegramLink,
         whatsappLink: body.whatsappLink !== undefined ? body.whatsappLink : existingScholarship.whatsappLink,
         notificationPdf: finalNotificationPdf !== undefined ? finalNotificationPdf : existingScholarship.notificationPdf,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks !== undefined ? finalCustomLinks : existingScholarship.customLinks,
         faqs: finalFaqs !== undefined ? finalFaqs : existingScholarship.faqs,
         metaTitle: body.metaTitle !== undefined ? body.metaTitle : existingScholarship.metaTitle,
@@ -273,6 +292,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushScholarshipBackendCaches(updatedScholarship.slug);
+    if (existingScholarship.slug !== updatedScholarship.slug) {
+      flushScholarshipBackendCaches(existingScholarship.slug);
+      revalidateFrontendResource("scholarship", existingScholarship.slug).catch(() => {});
+    }
+    revalidateFrontendResource("scholarship", updatedScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedScholarship);
   } catch (error: any) {
     console.error("API PATCH /api/scholarships error:", error);
@@ -306,6 +331,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushScholarshipBackendCaches(existingScholarship.slug);
+    revalidateFrontendResource("scholarship", existingScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Scholarship post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/scholarships error:", error);

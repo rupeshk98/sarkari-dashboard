@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushSyllabusBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearSyllabusApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(syllabus);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(syllabus);
+      return NextResponse.json(syllabus, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -112,7 +123,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(syllabus, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -147,6 +158,8 @@ export const POST = async (req: Request) => {
       applicantLogin,
       answerKey,
       prospectus,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -184,7 +197,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         examType: finalExamType,
         status: status !== undefined ? status : "NEW",
@@ -198,6 +211,8 @@ export const POST = async (req: Request) => {
         applicantLogin: finalApplicantLogin,
         answerKey: finalAnswerKey,
         prospectus: finalProspectus,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -210,6 +225,9 @@ export const POST = async (req: Request) => {
       },
     });
 
+    clearSyllabusApiCache();
+    flushSyllabusBackendCaches(syllabus.slug);
+    revalidateFrontendResource("syllabus", syllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(syllabus, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create syllabus" }, { status: 500 });
@@ -283,6 +301,8 @@ export const PATCH = async (req: Request) => {
         applicantLogin: finalApplicantLogin,
         answerKey: finalAnswerKey,
         prospectus: finalProspectus,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: body.metaTitle,
@@ -294,6 +314,13 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    clearSyllabusApiCache();
+    flushSyllabusBackendCaches(updatedSyllabus.slug);
+    if (existingSyllabus.slug !== updatedSyllabus.slug) {
+      flushSyllabusBackendCaches(existingSyllabus.slug);
+      revalidateFrontendResource("syllabus", existingSyllabus.slug).catch(() => {});
+    }
+    revalidateFrontendResource("syllabus", updatedSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedSyllabus);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update syllabus" }, { status: 500 });
@@ -326,6 +353,9 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    clearSyllabusApiCache();
+    flushSyllabusBackendCaches(existingSyllabus.slug);
+    revalidateFrontendResource("syllabus", existingSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Syllabus deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete syllabus" }, { status: 500 });

@@ -12,10 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface EditAdmitCardPageProps {
@@ -64,7 +67,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const [slugField, setSlugField] = useState("");
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [status, setStatus] = useState<"NEW" | "OUT" | "DATE" | "SOON">("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -128,6 +131,10 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const [description, setDescription] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
 
+  // Search filter query states
+  const [categorySearch, setCategorySearch] = useState("");
+  const [stateSearch, setStateSearch] = useState("");
+
   const addCustomLink = () => {
     setCustomLinks([...customLinks, { label: "", url: "" }]);
   };
@@ -169,7 +176,11 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
         setSlugField(data.slug || "");
         setIsSlugManual(true);
         setStatus((data.status || "NEW").toUpperCase() as any);
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setApplyLink(data.applyLink || "");
         setApplicantLogin(data.applicantLogin || "");
@@ -248,6 +259,17 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
       }
     }
   }, [card, session, router]);
+
+  const handleToggleCategory = (catSlug: string) => {
+    let list = category ? category.split(",").map(c => c.trim().toLowerCase()).filter(Boolean) : [];
+    const target = catSlug.toLowerCase();
+    if (list.includes(target)) {
+      list = list.filter(c => c !== target);
+    } else {
+      list = [...list, target];
+    }
+    setCategory(list.join(", "));
+  };
 
   const handleDelete = async () => {
     if (!card) return;
@@ -446,34 +468,121 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <Label htmlFor="category">Category *</Label>
-                        <Select value={category} onValueChange={setCategory} required>
-                          <SelectTrigger id="category">
-                            <SelectValue placeholder="Select Category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categoriesList.map((cat) => (
-                              <SelectItem key={cat.id} value={cat.slug}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="category"
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            >
+                              <span className="truncate">
+                                {category
+                                  ? category
+                                      .split(",")
+                                      .map((c) => {
+                                        const cTrim = c.trim().toLowerCase();
+                                        const found = categoriesList.find(
+                                          (cat) => cat.slug.toLowerCase() === cTrim || cat.name.toLowerCase() === cTrim
+                                        );
+                                        return found ? found.name : (cTrim === "current-job" ? "All India Govt Jobs" : c.trim());
+                                      })
+                                      .join(", ")
+                                  : "All India Govt Jobs"}
+                              </span>
+                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                              Select Categories
+                            </div>
+                            <Input
+                              placeholder="Search category..."
+                              value={categorySearch}
+                              onChange={(e) => setCategorySearch(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                              {categoriesList.filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase())).length > 0 ? (
+                                categoriesList
+                                  .filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase()))
+                                  .map((cat) => {
+                                    const selectedCategories = category
+                                      ? category.split(",").map((c) => c.trim().toLowerCase())
+                                      : [];
+                                    const isChecked =
+                                      selectedCategories.includes(cat.slug.toLowerCase()) ||
+                                      selectedCategories.includes(cat.name.toLowerCase());
+                                    return (
+                                      <label
+                                        key={cat.id}
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                      >
+                                        <Checkbox
+                                          checked={isChecked}
+                                          onCheckedChange={() => handleToggleCategory(cat.slug)}
+                                        />
+                                        <span>{cat.name}</span>
+                                      </label>
+                                    );
+                                  })
+                              ) : (
+                                <p className="text-xs text-muted-foreground py-2 text-center">No matching category found</p>
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="state">State *</Label>
-                        <Select value={state} onValueChange={setState} required>
-                          <SelectTrigger id="state">
-                            <SelectValue placeholder="Select State" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all-india">All India</SelectItem>
-                            {statesList.filter(s => s.slug !== 'all-india').map((st) => (
-                              <SelectItem key={st.id} value={st.slug}>
-                                {st.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="state"
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            >
+                              <span className="truncate">
+                                {statesList.find(s => s.slug === state || s.name.toLowerCase() === state.toLowerCase())?.name || (state === 'all-india' ? 'All India' : state || "Select State")}
+                              </span>
+                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                              Select State
+                            </div>
+                            <Input
+                              placeholder="Search state..."
+                              value={stateSearch}
+                              onChange={(e) => setStateSearch(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                            <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
+                              {statesList.filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase())).length > 0 ? (
+                                statesList
+                                  .filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase()))
+                                  .map((st) => (
+                                    <button
+                                      key={st.id || st.slug}
+                                      type="button"
+                                      onClick={() => setState(st.slug)}
+                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
+                                        state === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
+                                      }`}
+                                    >
+                                      <span>{st.name}</span>
+                                      {state === st.slug && <span>✓</span>}
+                                    </button>
+                                  ))
+                              ) : (
+                                <p className="text-xs text-muted-foreground py-2 text-center">No matching state found</p>
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
 
@@ -535,8 +644,8 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -566,6 +675,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -580,13 +690,85 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="downloadAdmitCardLink">Download Admit Card Link *</Label>
+                      <Label htmlFor="examCityDetails">Exam City Notice</Label>
+                      <Input
+                        id="examCityDetails"
+                        value={examCityDetails}
+                        onChange={(e) => setExamCityDetails(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="downloadAdmitCardLink">Download Admit Card *</Label>
                       <Input
                         id="downloadAdmitCardLink"
                         value={downloadLink}
                         onChange={(e) => setDownloadLink(e.target.value)}
                         placeholder="https://..."
                         required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Input
+                        id="applyLink"
+                        value={applyLink}
+                        onChange={(e) => setApplyLink(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="applicantLogin">Applicant Login Link</Label>
+                      <Input
+                        id="applicantLogin"
+                        value={applicantLogin}
+                        onChange={(e) => setApplicantLogin(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="correctionEditForm">Correction / Edit Form Link</Label>
+                      <Input
+                        id="correctionEditForm"
+                        value={correctionEditForm}
+                        onChange={(e) => setCorrectionEditForm(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="correctionNotice">Correction Notice Link</Label>
+                      <Input
+                        id="correctionNotice"
+                        value={correctionNotice}
+                        onChange={(e) => setCorrectionNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="ageRelaxationNotice">Age Relaxation Notice Link</Label>
+                      <Input
+                        id="ageRelaxationNotice"
+                        value={ageRelaxationNotice}
+                        onChange={(e) => setAgeRelaxationNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="notificationLink">Download Notification</Label>
+                      <Input
+                        id="notificationLink"
+                        value={notificationLink}
+                        onChange={(e) => setNotificationLink(e.target.value)}
+                        placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">

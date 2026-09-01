@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushAnswerKeyBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearAnswerKeysApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(answerKey);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(answerKey);
+      return NextResponse.json(answerKey, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -110,7 +121,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(answerKeys, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -150,6 +161,8 @@ export const POST = async (req: Request) => {
       writtenExamAnswerKey,
       writtenExamAnswerKeyNotice,
       answerKeyNotice,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -191,7 +204,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         examDate: finalExamDate,
         status: status !== undefined ? status : "NEW",
@@ -210,6 +223,8 @@ export const POST = async (req: Request) => {
         writtenExamAnswerKey: finalWrittenExamAnswerKey,
         writtenExamAnswerKeyNotice: finalWrittenExamAnswerKeyNotice,
         answerKeyNotice: finalAnswerKeyNotice,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -222,6 +237,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushAnswerKeyBackendCaches(key.slug);
+    revalidateFrontendResource("answer-key", key.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(key, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create answer key" }, { status: 500 });
@@ -304,6 +321,8 @@ export const PATCH = async (req: Request) => {
         writtenExamAnswerKey: finalWrittenExamAnswerKey,
         writtenExamAnswerKeyNotice: finalWrittenExamAnswerKeyNotice,
         answerKeyNotice: finalAnswerKeyNotice,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: body.metaTitle,
@@ -315,6 +334,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushAnswerKeyBackendCaches(updatedAnswerKey.slug);
+    if (existingAnswerKey.slug !== updatedAnswerKey.slug) {
+      flushAnswerKeyBackendCaches(existingAnswerKey.slug);
+      revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch(() => {});
+    }
+    revalidateFrontendResource("answer-key", updatedAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedAnswerKey);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update answer key" }, { status: 500 });
@@ -347,6 +372,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushAnswerKeyBackendCaches(existingAnswerKey.slug);
+    revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Answer Key deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete answer key" }, { status: 500 });

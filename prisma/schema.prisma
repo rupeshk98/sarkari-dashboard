@@ -37,6 +37,8 @@ model JobPost {
   whatsappLink      String?
   applicantLogin    String?
   checkEligibility  String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   featured          Boolean  @default(false)
   metaTitle         String?
@@ -54,6 +56,7 @@ model JobPost {
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([category, isDraft, visibility, publishedAt(sort: Desc)])
   @@index([state, isDraft, visibility, publishedAt(sort: Desc)])
   @@index([education, isDraft, visibility])
@@ -92,13 +95,14 @@ model AdmitCard {
   faqs                String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
-  category            String   @default("other")
+  category            String   @default("current-job")
   state               String   @default("all-india")
   isDraft             Boolean  @default(false)
   publishedAt         DateTime @default(now())
   visibility          String   @default("public")
   authorId            String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -136,13 +140,14 @@ model Result {
   faqs                String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  category          String   @default("other")
+  category          String   @default("current-job")
   state             String   @default("all-india")
   isDraft           Boolean  @default(false)
   publishedAt       DateTime @default(now())
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -164,6 +169,8 @@ model Syllabus {
   applicantLogin    String?
   answerKey         String?
   prospectus        String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   metaTitle         String?
   metaDescription   String?
@@ -174,13 +181,14 @@ model Syllabus {
   faqs                String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  category          String   @default("other")
+  category          String   @default("current-job")
   state             String   @default("all-india")
   isDraft           Boolean  @default(false)
   publishedAt       DateTime @default(now())
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -207,6 +215,8 @@ model AnswerKey {
   writtenExamAnswerKey            String?
   writtenExamAnswerKeyNotice      String?
   answerKeyNotice                 String?
+  examDateNotice                  String?
+  examCityDetails                 String?
   customLinks                     String?
   metaTitle                       String?
   metaDescription                 String?
@@ -217,13 +227,14 @@ model AnswerKey {
   faqs                            String?
   createdAt                       DateTime @default(now())
   updatedAt                       DateTime @updatedAt
-  category                        String   @default("other")
+  category                        String   @default("current-job")
   state                           String   @default("all-india")
   isDraft                         Boolean  @default(false)
   publishedAt                     DateTime @default(now())
   visibility                      String   @default("public")
   authorId                        String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -300,6 +311,7 @@ model TwoFactor {
   lockedUntil             DateTime?
   user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("twoFactor")
 }
 
@@ -314,6 +326,7 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("session")
 }
 
@@ -334,6 +347,7 @@ model Account {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([providerId, accountId])
+  @@index([userId])
   @@map("account")
 }
 
@@ -358,6 +372,8 @@ model BlogPost {
   description       String?
   telegramLink      String?
   whatsappLink      String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   metaTitle         String?
   metaDescription   String?
@@ -374,6 +390,7 @@ model BlogPost {
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([category, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -397,6 +414,8 @@ model Admission {
   prospectus        String?
   dateExtendNotice  String?
   collegeInfo       String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   metaTitle         String?
   metaDescription   String?
@@ -407,13 +426,14 @@ model Admission {
   faqs                String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  category          String   @default("other")
+  category          String   @default("current-job")
   state             String   @default("all-india")
   isDraft           Boolean  @default(false)
   publishedAt       DateTime @default(now())
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -436,6 +456,8 @@ model UniversityUpdate {
   downloadResult     String?
   downloadHallTicket String?
   downloadDateSheet  String?
+  examDateNotice     String?
+  examCityDetails    String?
   customLinks        String?
   metaTitle          String?
   metaDescription    String?
@@ -446,13 +468,14 @@ model UniversityUpdate {
   faqs               String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
-  category           String   @default("other")
+  category           String   @default("current-job")
   state              String   @default("all-india")
   isDraft            Boolean  @default(false)
   publishedAt        DateTime @default(now())
   visibility         String   @default("public")
   authorId           String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -471,6 +494,8 @@ model Scholarship {
   telegramLink      String?
   whatsappLink      String?
   notificationPdf   String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   metaTitle         String?
   metaDescription   String?
@@ -481,13 +506,14 @@ model Scholarship {
   faqs                String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  category          String   @default("other")
+  category          String   @default("current-job")
   state             String   @default("all-india")
   isDraft           Boolean  @default(false)
   publishedAt       DateTime @default(now())
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -505,6 +531,8 @@ model SarkariYojana {
   telegramLink      String?
   whatsappLink      String?
   notificationPdf   String?
+  examDateNotice    String?
+  examCityDetails   String?
   customLinks       String?
   metaTitle         String?
   metaDescription   String?
@@ -515,13 +543,14 @@ model SarkariYojana {
   faqs                String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  category          String   @default("other")
+  category          String   @default("current-job")
   state             String   @default("all-india")
   isDraft           Boolean  @default(false)
   publishedAt       DateTime @default(now())
   visibility        String   @default("public")
   authorId          String?
 
+  @@index([authorId])
   @@index([state, isDraft, visibility])
   @@index([isDraft, visibility, publishedAt(sort: Desc)])
 }
@@ -550,4 +579,15 @@ model Setting {
   id        String   @id @default("global")
   data      String
   updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  title     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 }

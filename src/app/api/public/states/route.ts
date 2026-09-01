@@ -8,12 +8,19 @@ export async function OPTIONS(req: Request) {
 
 export const dynamic = "force-dynamic";
 
-let cachedData: any = null;
-let cacheTime = 0;
-const CACHE_TTL = 300000; // 5 minutes
+const g = globalThis as any;
+const CACHE_TTL = 86400000; // 24 hours
+
+export function clearStatesCache() {
+  const g = globalThis as any;
+  g.__sarkari_statesCache = null;
+  g.__sarkari_statesCacheTime = 0;
+}
 
 export const GET = async (req: Request) => {
   try {
+    const { searchParams } = new URL(req.url);
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
     const now = Date.now();
     const fetchFreshData = async () => {
       try {
@@ -28,41 +35,38 @@ export const GET = async (req: Request) => {
             jobCount: true,
           },
         });
-        cachedData = states.map((st: any) => ({
+        g.__sarkari_statesCache = states.map((st: any) => ({
           id: st.id,
           name: st.name,
           slug: st.slug,
           code: st.code,
           jobCount: st.jobCount || 0,
         }));
-        cacheTime = Date.now();
+        g.__sarkari_statesCacheTime = Date.now();
       } catch {
-        if (!cachedData) cachedData = [];
+        if (!g.__sarkari_statesCache) g.__sarkari_statesCache = [];
       }
     };
 
-    if (cachedData && now - cacheTime < CACHE_TTL) {
-      return NextResponse.json(cachedData, {
+    if (!forceRefresh && g.__sarkari_statesCache && now - (g.__sarkari_statesCacheTime || 0) < CACHE_TTL) {
+      return NextResponse.json(g.__sarkari_statesCache, {
         headers: {
           ...getCorsHeaders(req),
-          "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
+          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
         },
       });
     }
 
-    if (!cachedData) {
-      await Promise.race([
-        fetchFreshData(),
-        new Promise((resolve) => setTimeout(resolve, 1200)),
-      ]);
+    if (forceRefresh || !g.__sarkari_statesCache) {
+      await fetchFreshData();
     } else {
       fetchFreshData(); // Refresh in background
     }
 
-    return NextResponse.json(cachedData || [], {
+    return NextResponse.json(g.__sarkari_statesCache || [], {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {

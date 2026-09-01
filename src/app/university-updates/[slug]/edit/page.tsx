@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 interface EditUniversityUpdatePageProps {
   params: Promise<{
@@ -65,7 +66,7 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [university, setUniversity] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -115,6 +116,8 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
   const [downloadResult, setDownloadResult] = useState<{ label: string; url: string }[]>([]);
   const [downloadHallTicket, setDownloadHallTicket] = useState("");
   const [downloadDateSheet, setDownloadDateSheet] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
@@ -189,7 +192,11 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
         setIsSlugManual(true);
         setUniversity(data.university || "");
         setStatus(data.status || "NEW");
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         let parsedLink = [];
         if (data.link) {
@@ -221,6 +228,8 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
 
         setDownloadHallTicket(data.downloadHallTicket || "");
         setDownloadDateSheet(data.downloadDateSheet || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
 
         let parsedCustom = [];
         if (data.customLinks) {
@@ -348,6 +357,8 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
           downloadResult,
           downloadHallTicket,
           downloadDateSheet,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -567,8 +578,8 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -625,6 +636,7 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -695,6 +707,15 @@ const EditUniversityUpdatePage = ({ params }: EditUniversityUpdatePageProps) => 
                       )}
                     </div>
 
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="downloadAdmitCard">Download Admit Card</Label>
                       <Input

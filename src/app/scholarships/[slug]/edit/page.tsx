@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 interface EditScholarshipPageProps {
   params: Promise<{
@@ -66,7 +67,7 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
   const [provider, setProvider] = useState("");
   const [lastDate, setLastDate] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -111,6 +112,8 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [notificationPdf, setNotificationPdf] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
@@ -162,13 +165,19 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
         setProvider(data.provider || "");
         setLastDate(data.lastDate || "");
         setStatus(data.status || "NEW");
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setApplyLink(data.applyLink || "");
         setOfficialWebsite(data.officialWebsite || "");
         setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
         setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
         setNotificationPdf(data.notificationPdf || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
 
         let parsedLinks = [];
         if (data.customLinks) {
@@ -292,6 +301,8 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
           telegramLink,
           whatsappLink,
           notificationPdf,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -510,8 +521,8 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -568,6 +579,7 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -582,7 +594,7 @@ const EditScholarshipPage = ({ params }: EditScholarshipPageProps) => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online</Label>
+                      <Label htmlFor="applyLink">Apply Online (Registration / Login) *</Label>
                       <Input
                         id="applyLink"
                         value={applyLink}

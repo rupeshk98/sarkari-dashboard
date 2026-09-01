@@ -108,11 +108,9 @@ export function WordPressDragDropContainer({
   };
 
   const toggleCollapse = (id: string) => {
-    setCollapsedBoxes((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem(`wp_collapsed_${storageKey}`, JSON.stringify(next));
-      return next;
-    });
+    const next = { ...collapsedBoxes, [id]: !collapsedBoxes[id] };
+    setCollapsedBoxes(next);
+    localStorage.setItem(`wp_collapsed_${storageKey}`, JSON.stringify(next));
   };
 
   const handleResetLayout = () => {

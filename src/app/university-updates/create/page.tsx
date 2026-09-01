@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
+import { getFrontendUrl } from "@/lib/utils";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 
@@ -51,7 +52,7 @@ const CreateUniversityUpdatePage = () => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [university, setUniversity] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -130,6 +131,8 @@ const CreateUniversityUpdatePage = () => {
   const [downloadResult, setDownloadResult] = useState<{ label: string; url: string }[]>([]);
   const [downloadHallTicket, setDownloadHallTicket] = useState("");
   const [downloadDateSheet, setDownloadDateSheet] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
 
   const addLink = () => {
@@ -216,6 +219,8 @@ const CreateUniversityUpdatePage = () => {
           downloadResult,
           downloadHallTicket,
           downloadDateSheet,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -407,8 +412,8 @@ const CreateUniversityUpdatePage = () => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={false}
@@ -464,6 +469,7 @@ const CreateUniversityUpdatePage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -534,6 +540,15 @@ const CreateUniversityUpdatePage = () => {
                       )}
                     </div>
 
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="downloadAdmitCard">Download Admit Card</Label>
                       <Input

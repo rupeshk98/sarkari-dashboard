@@ -22,6 +22,7 @@ import {
   ArrowRight,
   TrendingUp,
   Check,
+  Loader2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,6 +63,7 @@ export interface SeoSettingsProps {
   setRobotsMeta?: (val: string) => void;
   isPillarContent?: boolean;
   setIsPillarContent?: (val: boolean) => void;
+  faqs?: any[] | string;
 }
 
 // Exact Rank Math Power Words & Sentiment Dictionaries
@@ -200,6 +202,7 @@ export const SeoSettings = ({
   setRobotsMeta,
   isPillarContent = false,
   setIsPillarContent,
+  faqs,
 }: SeoSettingsProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<"general" | "advanced" | "schema" | "social">("general");
@@ -215,6 +218,7 @@ export const SeoSettings = ({
     "BreadcrumbList",
     "Organization",
   ]);
+  const [isGeneratingAiSchema, setIsGeneratingAiSchema] = useState(false);
 
   // Accordion Expand/Collapse States for Rank Math Sections
   const [basicExpanded, setBasicExpanded] = useState(true);
@@ -469,9 +473,65 @@ export const SeoSettings = ({
 
     const graphNodes: any[] = [];
     const siteUrl = "https://www.fastsarkarialert.com";
-    const postUrl = effectiveSlug ? `${siteUrl}/${effectiveSlug}` : siteUrl;
+    const postUrl = effectiveSlug ? `${siteUrl}/post/${effectiveSlug}` : siteUrl;
 
     if (targetSchemas.includes("JobPosting")) {
+      const futureValidThrough = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+      const titleToTest = effectiveTitle || "";
+
+      const STATE_CONFIGS = [
+        { region: "Uttar Pradesh", locality: "Lucknow", postalCode: "226001", street: "Uttar Pradesh Government Administrative Complex / Recruitment Board, Lucknow", regex: /\b(up|uttar\s*pradesh|upprpb|uppsc|upsssc|lucknow|kanpur|varanasi|prayagraj|noida|ghaziabad|gorakhpur|meerut|bareilly|agra)\b/i },
+        { region: "Bihar", locality: "Patna", postalCode: "800001", street: "Bihar State Recruitment Board / Secretariat, Patna", regex: /\b(bihar|bpsc|bssc|bpssc|csbc|btsc|patna|gaya|muzaffarpur|bhagalpur)\b/i },
+        { region: "Rajasthan", locality: "Jaipur", postalCode: "302001", street: "Rajasthan Administrative Secretariat / Recruitment Commission, Jaipur", regex: /\b(rajasthan|rpsc|rsmssb|rssb|jaipur|jodhpur|udaipur|kota|bikaner|ajmer)\b/i },
+        { region: "Madhya Pradesh", locality: "Bhopal", postalCode: "462001", street: "Madhya Pradesh Mantralaya / Staff Selection Board, Bhopal", regex: /\b(mp|madhya\s*pradesh|mppsc|mpeb|mpesb|vyapam|bhopal|indore|gwalior|jabalpur)\b/i },
+        { region: "Haryana", locality: "Panchkula", postalCode: "134112", street: "Haryana Staff Selection Commission, Bays Building, Panchkula", regex: /\b(haryana|hssc|hpsc|panchkula|gurugram|gurgaon|faridabad|rohtak|hisar|karnal)\b/i },
+        { region: "Uttarakhand", locality: "Dehradun", postalCode: "248001", street: "Uttarakhand Secretariat / Commission, Dehradun", regex: /\b(uttarakhand|ukpsc|uksssc|uk|uttaranchal|dehradun|haridwar|haldwani|roorkee)\b/i },
+        { region: "Jharkhand", locality: "Ranchi", postalCode: "834001", street: "Jharkhand State Administrative Center, Ranchi", regex: /\b(jharkhand|jpsc|jssc|ranchi|jamshedpur|dhanbad|bokaro)\b/i },
+        { region: "Maharashtra", locality: "Mumbai", postalCode: "400032", street: "Maharashtra Mantralaya / Public Service Commission, Mumbai", regex: /\b(maharashtra|mpsc|mumbai|pune|nagpur|nashik|thane)\b/i },
+        { region: "West Bengal", locality: "Kolkata", postalCode: "700001", street: "Nabanna / West Bengal Recruitment Commission, Kolkata", regex: /\b(west\s*bengal|wb|wbpsc|wbprb|kolkata|howrah|siliguri)\b/i },
+        { region: "Gujarat", locality: "Gandhinagar", postalCode: "382010", street: "Gujarat Sachivalaya / Commission, Gandhinagar", regex: /\b(gujarat|gpsc|gsssb|ahmedabad|surat|vadodara|rajkot|gandhinagar)\b/i },
+        { region: "Punjab", locality: "Chandigarh", postalCode: "160017", street: "Punjab Civil Secretariat / Recruitment Board, Chandigarh", regex: /\b(punjab|ppsc|psssb|ludhiana|amritsar|jalandhar|patiala)\b/i },
+        { region: "Himachal Pradesh", locality: "Shimla", postalCode: "171002", street: "Himachal Pradesh Secretariat, Shimla", regex: /\b(himachal\s*pradesh|hp|hppsc|hpssc|shimla|dharamshala|mandi)\b/i },
+        { region: "Chhattisgarh", locality: "Raipur", postalCode: "492002", street: "Mahanadi Bhawan, Nava Raipur", regex: /\b(chhattisgarh|cg|cgpsc|cgvyapam|raipur|bilaspur|durg|bhilai)\b/i },
+        { region: "Odisha", locality: "Bhubaneswar", postalCode: "751001", street: "Odisha Lok Seva Bhawan / OPSC, Bhubaneswar", regex: /\b(odisha|orissa|opsc|osssc|ossc|bhubaneswar|cuttack)\b/i },
+        { region: "Assam", locality: "Guwahati", postalCode: "781006", street: "Assam Secretariat, Dispur, Guwahati", regex: /\b(assam|apsc|slprb|guwahati|dispur|silchar)\b/i },
+        { region: "Tamil Nadu", locality: "Chennai", postalCode: "600009", street: "Fort St. George / TNPSC Road, Chennai", regex: /\b(tamil\s*nadu|tn|tnpsc|tnusrb|chennai|coimbatore|madurai)\b/i },
+        { region: "Karnataka", locality: "Bengaluru", postalCode: "560001", street: "Vidhana Soudha / KPSC Udyoga Soudha, Bengaluru", regex: /\b(karnataka|kpsc|ksp|bengaluru|bangalore|mysuru)\b/i },
+        { region: "Kerala", locality: "Thiruvananthapuram", postalCode: "695004", street: "Kerala PSC Office, Pattom, Thiruvananthapuram", regex: /\b(kerala|kpsc|thiruvananthapuram|trivandrum|kochi)\b/i },
+        { region: "Andhra Pradesh", locality: "Vijayawada", postalCode: "520002", street: "AP State Secretariat / APPSC, Vijayawada", regex: /\b(andhra\s*pradesh|ap|appsc|amaravati|vijayawada|visakhapatnam)\b/i },
+        { region: "Telangana", locality: "Hyderabad", postalCode: "500001", street: "BRKR Bhavan / TSPSC Office, Nampally, Hyderabad", regex: /\b(telangana|ts|tspsc|hyderabad|secunderabad|warangal)\b/i },
+        { region: "Jammu and Kashmir", locality: "Srinagar", postalCode: "190001", street: "Civil Secretariat, Srinagar / Jammu", regex: /\b(jammu\s*and\s*kashmir|jammu|kashmir|jk|jkssb|jkpsc|srinagar)\b/i },
+        { region: "Chandigarh", locality: "Chandigarh", postalCode: "160017", street: "Chandigarh Administration Secretariat, Sector 9, Chandigarh", regex: /\b(chandigarh)\b/i },
+        { region: "Delhi", locality: "New Delhi", postalCode: "110001", street: "Central Secretariat / Government Recruitment Division, New Delhi", regex: /\b(delhi|dsssb|delhi\s*police|drdo|isro|ssc|upsc|nta|ibps|rbi|sbi|lic|central|all\s*india)\b/i },
+      ];
+
+      const matchedState = STATE_CONFIGS.find(cfg => cfg.regex.test(titleToTest));
+      const jobLoc = matchedState ? {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": matchedState.street,
+          "addressLocality": matchedState.locality,
+          "addressRegion": matchedState.region,
+          "postalCode": matchedState.postalCode,
+          "addressCountry": "IN"
+        }
+      } : {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Central Secretariat / Government Recruitment Division, New Delhi",
+          "addressLocality": "New Delhi",
+          "addressRegion": "Delhi",
+          "postalCode": "110001",
+          "addressCountry": "IN"
+        }
+      };
+
+      const hiringOrgName = matchedState
+        ? `${matchedState.region} Government / Recruitment Department`
+        : "Government of India / Recruitment Board";
+
       graphNodes.push({
         "@type": "JobPosting",
         "title": effectiveTitle || "Government Job Recruitment 2026",
@@ -482,19 +542,26 @@ export const SeoSettings = ({
           "value": effectiveSlug || "job-recruitment-2026"
         },
         "datePosted": new Date().toISOString().split("T")[0],
+        "validThrough": futureValidThrough,
         "employmentType": "FULL_TIME",
+        "directApply": true,
         "hiringOrganization": {
           "@type": "Organization",
-          "name": "Government of India / Recruitment Board",
+          "name": hiringOrgName,
           "sameAs": siteUrl
         },
-        "jobLocation": {
-          "@type": "Place",
-          "address": {
-            "@type": "PostalAddress",
-            "addressCountry": "IN"
+        "jobLocation": jobLoc,
+        "baseSalary": {
+          "@type": "MonetaryAmount",
+          "currency": "INR",
+          "value": {
+            "@type": "QuantitativeValue",
+            "minValue": 19900,
+            "maxValue": 63200,
+            "unitText": "MONTH"
           }
-        }
+        },
+        "url": postUrl
       });
     }
 
@@ -523,27 +590,64 @@ export const SeoSettings = ({
     }
 
     if (targetSchemas.includes("FAQPage")) {
-      graphNodes.push({
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": `What is the last date to apply for ${effectiveTitle || "this recruitment"}?`,
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Check the official key dates and notification summary table on Fast Sarkari Alert."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": `How to download the official notification for ${effectiveTitle || "this post"}?`,
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Click the direct PDF link provided in the official links section below."
-            }
+      let activeFaqs: Array<{ question: string; answer: string }> = [];
+
+      if (Array.isArray(faqs) && faqs.length > 0) {
+        activeFaqs = faqs.filter((f) => f && f.question && f.answer);
+      } else if (typeof faqs === "string" && faqs.trim()) {
+        try {
+          const parsed = JSON.parse(faqs);
+          if (Array.isArray(parsed)) {
+            activeFaqs = parsed.filter((f: any) => f && f.question && f.answer);
           }
-        ]
-      });
+        } catch {
+          // ignore
+        }
+      }
+
+      if (activeFaqs.length > 0) {
+        graphNodes.push({
+          "@type": "FAQPage",
+          "mainEntity": activeFaqs.map((f) => ({
+            "@type": "Question",
+            "name": f.question.trim(),
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": f.answer.trim(),
+            },
+          })),
+        });
+      } else {
+        graphNodes.push({
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": `What is the last date to apply for ${effectiveTitle || "this recruitment"}?`,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Check the official key dates and notification summary table on Fast Sarkari Alert.",
+              },
+            },
+            {
+              "@type": "Question",
+              "name": `How to apply online for ${effectiveTitle || "this post"}?`,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Click the direct application link provided in the official links section on Fast Sarkari Alert.",
+              },
+            },
+            {
+              "@type": "Question",
+              "name": `What is the eligibility criteria for ${effectiveTitle || "this vacancy"}?`,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Check the detailed educational qualification, age limit, and category-wise relaxation criteria in the official notification table.",
+              },
+            },
+          ],
+        });
+      }
     }
 
     if (targetSchemas.includes("BreadcrumbList")) {
@@ -600,6 +704,59 @@ export const SeoSettings = ({
 
     setSchema(multiSchemaPayload);
     toast.success(`Generated ${targetSchemas.length} Multi-Schema JSON-LD Markup!`);
+  };
+
+  const handleGenerateWithGemini = async () => {
+    if (selectedSchemas.length === 0) {
+      toast.error("Please select at least one schema type to generate");
+      return;
+    }
+
+    setIsGeneratingAiSchema(true);
+    const toastId = toast.loading("Gemini AI is analyzing title & FAQ section...");
+
+    try {
+      let activeFaqs: Array<{ question: string; answer: string }> = [];
+      if (Array.isArray(faqs) && faqs.length > 0) {
+        activeFaqs = faqs.filter((f) => f && f.question && f.answer);
+      } else if (typeof faqs === "string" && faqs.trim()) {
+        try {
+          const parsed = JSON.parse(faqs);
+          if (Array.isArray(parsed)) {
+            activeFaqs = parsed.filter((f: any) => f && f.question && f.answer);
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const res = await fetch("/api/ai/generate-schema", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: effectiveTitle,
+          slug: effectiveSlug,
+          description: effectiveDescription,
+          content: plainTextContent,
+          selectedSchemas,
+          faqs: activeFaqs.length > 0 ? activeFaqs : undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || "Gemini API generation failed");
+      }
+
+      setSchema(data.schema);
+      toast.success("✨ Schema generated with Gemini AI (Title-Tailored Location & FAQs)!", { id: toastId });
+    } catch (err: any) {
+      console.warn("Gemini API fallback to client generator:", err);
+      handleGenerateMultiSchemas();
+      toast.success("Generated schema with title-matched location (Offline Fallback)", { id: toastId });
+    } finally {
+      setIsGeneratingAiSchema(false);
+    }
   };
 
   return (
@@ -1334,16 +1491,15 @@ export const SeoSettings = ({
                             }
                           }}
                           className={`flex items-center gap-2 p-2 rounded-md border cursor-pointer select-none transition-all ${isChecked
-                              ? "bg-sky-500/15 border-sky-500/40 text-foreground font-semibold"
-                              : "bg-background/60 border-border/50 text-muted-foreground hover:border-border"
+                            ? "bg-sky-500/15 border-sky-500/40 text-foreground font-semibold"
+                            : "bg-background/60 border-border/50 text-muted-foreground hover:border-border"
                             }`}
                         >
                           <div
-                            className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors shrink-0 ${
-                              isChecked
+                            className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors shrink-0 ${isChecked
                                 ? "bg-sky-500 border-sky-500 text-white"
                                 : "border-muted-foreground/40 bg-background/50"
-                            }`}
+                              }`}
                           >
                             {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                           </div>
@@ -1353,16 +1509,40 @@ export const SeoSettings = ({
                     })}
                   </div>
 
-                  {/* Generate Button */}
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => handleGenerateMultiSchemas()}
-                    className="w-full h-8 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold gap-1.5 rounded-md shadow-xs mt-1"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                    Generate Selected JSON-LD
-                  </Button>
+                  {/* Generate Button Group */}
+                  <div className="flex flex-col gap-1.5 mt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isGeneratingAiSchema}
+                      onClick={handleGenerateWithGemini}
+                      className="w-full h-8 text-xs bg-gradient-to-r from-violet-600 via-indigo-600 to-sky-600 hover:from-violet-700 hover:via-indigo-700 hover:to-sky-700 text-white font-bold gap-1.5 rounded-md shadow-xs transition-all"
+                    >
+                      {isGeneratingAiSchema ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
+                          <span>Generating with Gemini AI...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                          <span>Generate with Gemini AI (Title-Based Location)</span>
+                        </>
+                      )}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isGeneratingAiSchema}
+                      onClick={() => handleGenerateMultiSchemas()}
+                      className="w-full h-7 text-[11px] bg-background hover:bg-muted/80 text-foreground font-medium gap-1.5 rounded-md border-border/80"
+                    >
+                      <Code2 className="h-3 w-3 text-sky-500 shrink-0" />
+                      <span>Instant Standard Generator</span>
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Textarea Code Editor */}

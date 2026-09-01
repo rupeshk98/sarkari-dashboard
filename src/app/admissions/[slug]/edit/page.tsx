@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 interface EditAdmissionPageProps {
   params: Promise<{
@@ -65,7 +66,7 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [lastDate, setLastDate] = useState("");
   const [status, setStatus] = useState("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -110,6 +111,8 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [notificationPdf, setNotificationPdf] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [applicantLogin, setApplicantLogin] = useState("");
   const [admissionSchedule, setAdmissionSchedule] = useState("");
   const [guidelines, setGuidelines] = useState("");
@@ -168,7 +171,11 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
         setIsSlugManual(true);
         setLastDate(data.lastDate || "");
         setStatus(data.status || "");
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setApplyLink(data.applyLink || "");
         setOfficialWebsite(data.officialWebsite || "");
@@ -179,6 +186,8 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
         setAdmissionSchedule(data.admissionSchedule || "");
         setGuidelines(data.guidelines || "");
         setProspectus(data.prospectus || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
         setDateExtendNotice(data.dateExtendNotice || "");
         setCollegeInfo(data.collegeInfo || "");
         setMetaTitle(data.metaTitle || "");
@@ -308,6 +317,8 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
           prospectus,
           dateExtendNotice,
           collegeInfo,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -517,8 +528,8 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -576,6 +587,7 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -589,6 +601,24 @@ const EditAdmissionPage = ({ params }: EditAdmissionPageProps) => {
                     <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="examCityDetails">Exam City Notice</Label>
+                      <Input
+                        id="examCityDetails"
+                        value={examCityDetails}
+                        onChange={(e) => setExamCityDetails(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="applyLink">Apply Online Link</Label>
                       <Input

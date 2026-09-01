@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Yojanas from "@/pages/Yojanas";
+import Yojanas from "@/views/Yojanas";
 
 const YojanasPage = () => {
   return (

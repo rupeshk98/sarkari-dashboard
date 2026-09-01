@@ -15,6 +15,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
+import { getFrontendUrl } from "@/lib/utils";
 import { WordPressDragDropContainer, type MetaBoxItem } from "@/components/ui/WordPressDragDropContainer";
 
 const slugify = (text: string) => {
@@ -50,7 +51,7 @@ const CreateJobPage = () => {
   const [slugField, setSlugField] = useState("");
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [education, setEducation] = useState("graduate");
-  const [category, setCategory] = useState("latest-jobs");
+  const [category, setCategory] = useState("current-job");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [stateName, setStateName] = useState("all-india");
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -64,6 +65,12 @@ const CreateJobPage = () => {
   const [designation, setDesignation] = useState("");
   const [educationsList, setEducationsList] = useState<any[]>([]);
   const [designationsList, setDesignationsList] = useState<any[]>([]);
+
+  // Search filter query states
+  const [educationSearch, setEducationSearch] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
+  const [stateSearch, setStateSearch] = useState("");
+  const [designationSearch, setDesignationSearch] = useState("");
 
   // Inline quick-add states
   const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
@@ -162,6 +169,17 @@ const CreateJobPage = () => {
     };
     fetchLookups();
   }, []);
+  const handleToggleCategory = (catSlug: string) => {
+    let list = category ? category.split(",").map(c => c.trim().toLowerCase()).filter(Boolean) : [];
+    const target = catSlug.toLowerCase();
+    if (list.includes(target)) {
+      list = list.filter(c => c !== target);
+    } else {
+      list = [...list, target];
+    }
+    setCategory(list.join(", "));
+  };
+
   const handleCreateCategoryInline = async () => {
     if (!newCategoryName.trim()) {
       toast.error("Category name cannot be empty");
@@ -179,7 +197,11 @@ const CreateJobPage = () => {
       if (res.ok) {
         toast.success("Category created successfully");
         setCategoriesList((prev) => [...prev, data]);
-        setCategory(data.slug);
+        let list = category ? category.split(",").map(c => c.trim().toLowerCase()).filter(Boolean) : [];
+        if (!list.includes(data.slug.toLowerCase())) {
+          list = [...list, data.slug.toLowerCase()];
+        }
+        setCategory(list.join(", "));
         setNewCategoryName("");
         setShowAddCategoryInline(false);
       } else {
@@ -350,8 +372,8 @@ const CreateJobPage = () => {
       const createdSlug = data.slug || finalSlug;
 
       if (isPreviewClick) {
-        const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-        window.open(`${frontendUrl}/post/${createdSlug}?preview=true`, "_blank");
+        const frontendUrl = getFrontendUrl();
+        window.open(`${frontendUrl}/post/${createdSlug}?preview=true`, "_blank", "noopener,noreferrer");
         toast.success("Draft saved! Opening frontend preview...");
         router.push(`/jobs/${createdSlug}/edit`);
       } else if (targetDraft) {
@@ -456,31 +478,39 @@ const CreateJobPage = () => {
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                          <div className="font-semibold text-xs text-muted-foreground pb-2 border-b">
+                          <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
                             Select Educations
                           </div>
+                          <Input
+                            placeholder="Search education..."
+                            value={educationSearch}
+                            onChange={(e) => setEducationSearch(e.target.value)}
+                            className="h-8 text-xs"
+                          />
                           <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                            {educationsList.length > 0 ? (
-                              educationsList.map((edu) => {
-                                const selectedEducations = education
-                                  ? education.split(",").map((e) => e.trim().toLowerCase())
-                                  : [];
-                                const isChecked = selectedEducations.includes(edu.name.toLowerCase());
-                                return (
-                                  <label
-                                    key={edu.id}
-                                    className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
-                                  >
-                                    <Checkbox
-                                      checked={isChecked}
-                                      onCheckedChange={() => handleToggleEducation(edu.name)}
-                                    />
-                                    <span>{edu.name}</span>
-                                  </label>
-                                );
-                              })
+                            {educationsList.filter(edu => edu.name.toLowerCase().includes(educationSearch.toLowerCase())).length > 0 ? (
+                              educationsList
+                                .filter(edu => edu.name.toLowerCase().includes(educationSearch.toLowerCase()))
+                                .map((edu) => {
+                                  const selectedEducations = education
+                                    ? education.split(",").map((e) => e.trim().toLowerCase())
+                                    : [];
+                                  const isChecked = selectedEducations.includes(edu.name.toLowerCase());
+                                  return (
+                                    <label
+                                      key={edu.id}
+                                      className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                    >
+                                      <Checkbox
+                                        checked={isChecked}
+                                        onCheckedChange={() => handleToggleEducation(edu.name)}
+                                      />
+                                      <span>{edu.name}</span>
+                                    </label>
+                                  );
+                                })
                             ) : (
-                              <p className="text-xs text-muted-foreground py-2 text-center">No educations found</p>
+                              <p className="text-xs text-muted-foreground py-2 text-center">No matching education found</p>
                             )}
                           </div>
                         </PopoverContent>
@@ -528,18 +558,71 @@ const CreateJobPage = () => {
                             + Add Category
                           </button>
                         </div>
-                        <Select value={category} onValueChange={setCategory}>
-                          <SelectTrigger id="category" className="h-10 border-input bg-background">
-                            <SelectValue placeholder="Select Category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categoriesList.map((cat) => (
-                              <SelectItem key={cat.id} value={cat.slug}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="category"
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            >
+                              <span className="truncate">
+                                {category
+                                  ? category
+                                    .split(",")
+                                    .map((c) => {
+                                      const cTrim = c.trim().toLowerCase();
+                                      const found = categoriesList.find(
+                                        (cat) => cat.slug.toLowerCase() === cTrim || cat.name.toLowerCase() === cTrim
+                                      );
+                                      return found ? found.name : (cTrim === "current-job" || cTrim === "latest-jobs" ? "All India Govt Jobs" : c.trim());
+                                    })
+                                    .join(", ")
+                                  : "All India Govt Jobs"}
+                              </span>
+                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                              Select Categories
+                            </div>
+                            <Input
+                              placeholder="Search category..."
+                              value={categorySearch}
+                              onChange={(e) => setCategorySearch(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                              {categoriesList.filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase())).length > 0 ? (
+                                categoriesList
+                                  .filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase()))
+                                  .map((cat) => {
+                                    const selectedCategories = category
+                                      ? category.split(",").map((c) => c.trim().toLowerCase())
+                                      : [];
+                                    const isChecked =
+                                      selectedCategories.includes(cat.slug.toLowerCase()) ||
+                                      selectedCategories.includes(cat.name.toLowerCase());
+                                    return (
+                                      <label
+                                        key={cat.id}
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                      >
+                                        <Checkbox
+                                          checked={isChecked}
+                                          onCheckedChange={() => handleToggleCategory(cat.slug)}
+                                        />
+                                        <span>{cat.name}</span>
+                                      </label>
+                                    );
+                                  })
+                              ) : (
+                                <p className="text-xs text-muted-foreground py-2 text-center">No matching category found</p>
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
 
                         {showAddCategoryInline && (
                           <div className="flex items-center gap-2 pt-2 border-t border-border/40">
@@ -573,18 +656,53 @@ const CreateJobPage = () => {
 
                       <div className="space-y-2">
                         <Label htmlFor="state">State *</Label>
-                        <Select value={stateName} onValueChange={setStateName}>
-                          <SelectTrigger id="state" className="h-10 border-input bg-background">
-                            <SelectValue placeholder="Select State" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {statesList.map((st) => (
-                              <SelectItem key={st.id} value={st.slug}>
-                                {st.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="state"
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            >
+                              <span className="truncate">
+                                {statesList.find(s => s.slug === stateName || s.name.toLowerCase() === stateName.toLowerCase())?.name || (stateName === 'all-india' ? 'All India' : stateName || "Select State")}
+                              </span>
+                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                              Select State
+                            </div>
+                            <Input
+                              placeholder="Search state..."
+                              value={stateSearch}
+                              onChange={(e) => setStateSearch(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                            <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
+                              {statesList.filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase())).length > 0 ? (
+                                statesList
+                                  .filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase()))
+                                  .map((st) => (
+                                    <button
+                                      key={st.id || st.slug}
+                                      type="button"
+                                      onClick={() => setStateName(st.slug)}
+                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
+                                        stateName === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
+                                      }`}
+                                    >
+                                      <span>{st.name}</span>
+                                      {stateName === st.slug && <span>✓</span>}
+                                    </button>
+                                  ))
+                              ) : (
+                                <p className="text-xs text-muted-foreground py-2 text-center">No matching state found</p>
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
 
@@ -625,31 +743,39 @@ const CreateJobPage = () => {
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-2 border-b">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
                               Select Designations
                             </div>
+                            <Input
+                              placeholder="Search designation..."
+                              value={designationSearch}
+                              onChange={(e) => setDesignationSearch(e.target.value)}
+                              className="h-8 text-xs"
+                            />
                             <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                              {designationsList.length > 0 ? (
-                                designationsList.map((desg) => {
-                                  const selectedList = designation
-                                    ? designation.split(",").map((d) => d.trim().toLowerCase())
-                                    : [];
-                                  const isChecked = selectedList.includes(desg.name.toLowerCase());
-                                  return (
-                                    <label
-                                      key={desg.id}
-                                      className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
-                                    >
-                                      <Checkbox
-                                        checked={isChecked}
-                                        onCheckedChange={() => handleToggleDesignation(desg.name)}
-                                      />
-                                      <span>{desg.name}</span>
-                                    </label>
-                                  );
-                                })
+                              {designationsList.filter(desg => desg.name.toLowerCase().includes(designationSearch.toLowerCase())).length > 0 ? (
+                                designationsList
+                                  .filter(desg => desg.name.toLowerCase().includes(designationSearch.toLowerCase()))
+                                  .map((desg) => {
+                                    const selectedList = designation
+                                      ? designation.split(",").map((d) => d.trim().toLowerCase())
+                                      : [];
+                                    const isChecked = selectedList.includes(desg.name.toLowerCase());
+                                    return (
+                                      <label
+                                        key={desg.id}
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                      >
+                                        <Checkbox
+                                          checked={isChecked}
+                                          onCheckedChange={() => handleToggleDesignation(desg.name)}
+                                        />
+                                        <span>{desg.name}</span>
+                                      </label>
+                                    );
+                                  })
                               ) : (
-                                <p className="text-xs text-muted-foreground py-2 text-center">No designations found</p>
+                                <p className="text-xs text-muted-foreground py-2 text-center">No matching designation found</p>
                               )}
                             </div>
                           </PopoverContent>
@@ -758,6 +884,7 @@ const CreateJobPage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -772,7 +899,7 @@ const CreateJobPage = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Label htmlFor="applyLink">Apply Online *</Label>
                       <Input
                         id="applyLink"
                         value={applyLink}

@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
+import { getFrontendUrl } from "@/lib/utils";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 
@@ -51,7 +52,7 @@ const CreateAdmissionPage = () => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [lastDate, setLastDate] = useState("");
   const [status, setStatus] = useState("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -126,6 +127,8 @@ const CreateAdmissionPage = () => {
   }, []);
 
   const [notificationPdf, setNotificationPdf] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [applicantLogin, setApplicantLogin] = useState("");
   const [admissionSchedule, setAdmissionSchedule] = useState("");
   const [guidelines, setGuidelines] = useState("");
@@ -196,6 +199,8 @@ const CreateAdmissionPage = () => {
           prospectus,
           dateExtendNotice,
           collegeInfo,
+          examCityDetails,
+          examDateNotice,
           customLinks,
           faqs: JSON.stringify(faqs),
           slug: slugify(slugField),
@@ -252,7 +257,7 @@ const CreateAdmissionPage = () => {
           <Button type="button" variant="outline" onClick={() => router.push("/admissions")} className="flex-1 sm:flex-initial">
             Cancel
           </Button>
-          
+
         </div>
       </div>
 
@@ -376,8 +381,8 @@ const CreateAdmissionPage = () => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={false}
@@ -434,6 +439,7 @@ const CreateAdmissionPage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -447,6 +453,24 @@ const CreateAdmissionPage = () => {
                     <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="examCityDetails">Exam City Notice</Label>
+                      <Input
+                        id="examCityDetails"
+                        value={examCityDetails}
+                        onChange={(e) => setExamCityDetails(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="applyLink">Apply Online Link</Label>
                       <Input

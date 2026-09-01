@@ -3393,7 +3393,7 @@ export const RichTextEditor = ({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
-                    onClick={() => window.open(activeImage.src, "_blank")}
+                    onClick={() => window.open(activeImage.src, "_blank", "noopener,noreferrer")}
                     title="View Full Size Image"
                   >
                     <Eye className="h-3.5 w-3.5" />

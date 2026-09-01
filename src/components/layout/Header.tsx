@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Sun, Moon, Plus, LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, Menu, User, Settings, LogOut, ChevronRight } from "lucide-react";
+import { Search, Sun, Moon, Plus, LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, Menu, User, Settings, LogOut, ChevronRight, RotateCw, MessageSquare, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -10,15 +10,41 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
+import { toast } from "sonner";
 
 export const Header = ({ toggleMobile }: { toggleMobile?: () => void }) => {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [isPurging, setIsPurging] = useState(false);
   const router = useRouter();
 
   const { data: session } = authClient.useSession();
   const user = session?.user;
+
+  const handlePurgeCache = async (target: "backend" | "frontend" | "all" = "all") => {
+    if (!user) {
+      toast.error("You must be logged in as an admin to refresh cache.");
+      return;
+    }
+    setIsPurging(true);
+    try {
+      const res = await fetch(`/api/purge-cache?target=${target}`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success(data.message || "Cache purged successfully!");
+      } else {
+        toast.error(data.message || "Failed to purge cache.");
+      }
+    } catch (err: any) {
+      console.error("Purge cache failed:", err);
+      toast.error("Could not send request to purge cache.");
+    } finally {
+      setIsPurging(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -127,15 +153,61 @@ export const Header = ({ toggleMobile }: { toggleMobile?: () => void }) => {
 
       {/* ── Right: Actions ───────────────────────────── */}
       <div className="flex items-center gap-2">
-        {/* Quick Action Button */}
-        <Button
-          size="sm"
-          className="hidden md:flex h-9 gap-2 text-[11px] font-black uppercase tracking-widest rounded-xl px-4 shadow-md bg-gradient-to-r from-primary to-orange-500 hover:from-primary/95 hover:to-orange-500/95 text-primary-foreground hover:shadow-lg hover:shadow-primary/15 active:scale-95 transition-all duration-200"
-          onClick={() => router.push("/jobs")}
-        >
-          <Plus className="h-4 w-4" />
-          Publish
-        </Button>
+        {/* Purge Cache Dropdown Menu (Only when logged in as admin) */}
+        {user && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPurging}
+                className="hidden sm:flex h-9 gap-1.5 text-[11px] font-bold uppercase tracking-wider rounded-xl px-3 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 active:scale-95 transition-all shadow-sm cursor-pointer"
+                title="Refresh Cache Options"
+              >
+                <RotateCw className={`h-3.5 w-3.5 ${isPurging ? "animate-spin text-amber-500" : ""}`} />
+                {isPurging ? "Refreshing..." : "Clear Cache ▾"}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5 border-border/60 bg-background/95 backdrop-blur-md shadow-xl">
+              <DropdownMenuItem onClick={() => handlePurgeCache("backend")} className="flex items-center gap-2 cursor-pointer py-2 px-2.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted">
+                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                Clear Backend Cache
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handlePurgeCache("frontend")} className="flex items-center gap-2 cursor-pointer py-2 px-2.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Clear Frontend Cache
+              </DropdownMenuItem>
+              <div className="my-1 h-px bg-border/40" />
+              <DropdownMenuItem onClick={() => handlePurgeCache("all")} className="flex items-center gap-2 cursor-pointer py-2 px-2.5 rounded-lg text-xs font-bold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Clear All Cache (Both)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+
+        {/* Contact Messages & Instant Indexing Icon Buttons */}
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all border border-transparent hover:border-border/40 shrink-0 cursor-pointer"
+            onClick={() => router.push("/contact-messages")}
+            title="Contact Messages"
+          >
+            <MessageSquare className="h-5 w-5 text-emerald-500 dark:text-emerald-400" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all border border-transparent hover:border-border/40 shrink-0 cursor-pointer"
+            onClick={() => router.push("/instant-indexing")}
+            title="Instant Indexing"
+          >
+            <Zap className="h-5 w-5 text-amber-500 dark:text-amber-400" />
+          </Button>
+        </div>
+
 
         {/* Divider */}
         <div className="mx-2 h-5 w-px bg-border/40 hidden sm:block" />

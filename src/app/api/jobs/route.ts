@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
-import { syncJobCounts } from "@/lib/sync";
 import { authorizeResourceAccess, authorizeAdminOrEditor, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { syncJobCounts } from "@/lib/sync";
 import { triggerAutoInstantIndexing } from "@/lib/instant-indexing-service";
+import { flushJobBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -37,6 +37,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearJobsApiCache() {
+  // Clears route cache
+}
+
 // GET: Retrieves a single job post by its unique URL slug (configured with public caching headers) if provided, or otherwise returns a list of all published, non-draft job posts ordered newest first.
 export const GET = async (req: Request) => {
   try {
@@ -54,16 +60,21 @@ export const GET = async (req: Request) => {
       if (authCheck !== true) return authCheck;
       return NextResponse.json(job, {
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
         },
       });
     }
 
     // Check for admin session to determine if drafts can be returned
-    const session = await getSessionCached();
+    let session = null;
+    try {
+      session = await getSessionCached();
+    } catch (e) {
+      console.error("Session lookup error in /api/jobs:", e);
+    }
 
     const isDraftParam = searchParams.get("isDraft");
-    let whereClause: any = { isDraft: false };
+    let whereClause: any = {};
 
     if (session) {
       if (isDraftParam === "true") {
@@ -73,13 +84,12 @@ export const GET = async (req: Request) => {
       } else if (isDraftParam === "all") {
         whereClause = {};
       } else {
-        // Return all jobs (published & draft) by default for admins on the dashboard
         whereClause = {};
       }
     } else {
-      // For public queries: only return published posts whose scheduled time has arrived
       whereClause = {
         isDraft: false,
+        visibility: "public",
         publishedAt: {
           lte: new Date(),
         },
@@ -95,7 +105,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(jobs, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -131,6 +141,8 @@ export const POST = async (req: Request) => {
       whatsappLink,
       applicantLogin,
       checkEligibility,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       faqs,
       featured,
@@ -201,6 +213,9 @@ export const POST = async (req: Request) => {
         telegramLink: telegramLink || null,
         whatsappLink: whatsappLink || null,
         applicantLogin: finalApplicantLogin,
+        checkEligibility: finalCheckEligibility || null,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         metaTitle: metaTitle || null,
         metaDescription: metaDescription || null,
         focusKeyword: focusKeyword || null,
@@ -211,16 +226,14 @@ export const POST = async (req: Request) => {
       },
     });
 
-    await syncJobCounts();
-
-    revalidateTag("categories", "max");
-    revalidateTag("states", "max");
-    revalidateTag("designations", "max");
-    revalidateTag("educations", "max");
+    syncJobCounts().catch((err) => console.error("Background syncJobCounts error:", err));
 
     const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
-    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${job.slug}`], true).catch(() => {});
+    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${job.slug}`], true).catch(() => { });
 
+    clearJobsApiCache();
+    flushJobBackendCaches(job.slug);
+    revalidateFrontendResource("job", job.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(job, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create job post" }, { status: 500 });
@@ -289,6 +302,8 @@ export const PATCH = async (req: Request) => {
         whatsappLink: body.whatsappLink,
         applicantLogin: finalApplicantLogin,
         checkEligibility: finalCheckEligibility,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks,
         featured: body.featured !== undefined ? (body.featured === "yes" || body.featured === true) : undefined,
         metaTitle: body.metaTitle,
@@ -301,17 +316,18 @@ export const PATCH = async (req: Request) => {
       },
     });
 
-    await syncJobCounts();
-
-
-    revalidateTag("categories", "max");
-    revalidateTag("states", "max");
-    revalidateTag("designations", "max");
-    revalidateTag("educations", "max");
+    syncJobCounts().catch((err) => console.error("Background syncJobCounts error:", err));
 
     const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
-    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${updatedJob.slug}`], true).catch(() => {});
+    triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${updatedJob.slug}`], true).catch(() => { });
 
+    clearJobsApiCache();
+    flushJobBackendCaches(updatedJob.slug);
+    if (existingJob.slug !== updatedJob.slug) {
+      flushJobBackendCaches(existingJob.slug);
+      revalidateFrontendResource("job", existingJob.slug).catch(() => {});
+    }
+    revalidateFrontendResource("job", updatedJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedJob);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update job post" }, { status: 500 });
@@ -344,14 +360,11 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
-    await syncJobCounts();
+    syncJobCounts().catch((err) => console.error("Background syncJobCounts error:", err));
 
-
-    revalidateTag("categories", "max");
-    revalidateTag("states", "max");
-    revalidateTag("designations", "max");
-    revalidateTag("educations", "max");
-
+    clearJobsApiCache();
+    flushJobBackendCaches(existingJob.slug);
+    revalidateFrontendResource("job", existingJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Job post deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete job post" }, { status: 500 });

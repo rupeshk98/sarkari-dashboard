@@ -2,48 +2,41 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeAdmin } from "@/lib/auth-guard";
+import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (_req: Request) => {
-  try {
-    const session = await getSessionCached();
+const statesAdminCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 86400000; // 24 hours
 
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+export function clearStatesAdminCache() {
+  statesAdminCache.clear();
+}
+
+export const GET = async (req: Request) => {
+  try {
+    const { searchParams } = new URL(req.url);
+    const cacheKey = req.url;
+    const now = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+    if (!forceRefresh && statesAdminCache.has(cacheKey)) {
+      const cached = statesAdminCache.get(cacheKey)!;
+      if (now - cached.timestamp < CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+        });
+      }
     }
 
-    const [states, jobCounts] = await Promise.all([
-      prisma.state.findMany({
-        orderBy: { name: "asc" },
-      }),
-      prisma.jobPost.groupBy({
-        by: ["state"],
-        _count: { id: true },
-      }),
-    ]);
-
-    const countsMap = new Map<string, number>();
-    jobCounts.forEach((item) => {
-      if (item.state) {
-        countsMap.set(item.state.toLowerCase(), item._count.id);
-      }
+    const states = await prisma.state.findMany({
+      orderBy: { name: "asc" },
     });
 
-    const data = states.map((st) => {
-      const count =
-        countsMap.get(st.name.toLowerCase()) ||
-        countsMap.get(st.slug.toLowerCase()) ||
-        0;
-      return {
-        ...st,
-        jobCount: count,
-      };
-    });
-
-    return NextResponse.json(data, {
+    return NextResponse.json(states, {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {
@@ -90,6 +83,9 @@ export const POST = async (req: Request) => {
       },
     });
 
+    clearStatesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(state, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create state" }, { status: 500 });
@@ -160,6 +156,9 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    clearStatesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({
       ...updatedState,
       jobCount: calculatedJobCount,
@@ -187,6 +186,9 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    clearStatesAdminCache();
+    flushAllBackendCaches();
+    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, message: "State deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete state" }, { status: 500 });

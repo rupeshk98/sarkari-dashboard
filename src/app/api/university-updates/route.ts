@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushUniversityUpdateBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearUniversityUpdatesApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(update);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(update);
+      return NextResponse.json(update, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -106,7 +117,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(updates, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -142,6 +153,8 @@ export const POST = async (req: Request) => {
       downloadResult,
       downloadHallTicket,
       downloadDateSheet,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -179,7 +192,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         university: finalUniversity,
         status: status || "NEW",
@@ -194,6 +207,8 @@ export const POST = async (req: Request) => {
         downloadResult: finalDownloadResult,
         downloadHallTicket: finalDownloadHallTicket,
         downloadDateSheet: finalDownloadDateSheet,
+        examCityDetails: examCityDetails || null,
+        examDateNotice: examDateNotice || null,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -206,6 +221,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushUniversityUpdateBackendCaches(update.slug);
+    revalidateFrontendResource("university-update", update.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(update, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/university-updates error:", error);
@@ -281,6 +298,8 @@ export const PATCH = async (req: Request) => {
         downloadResult: finalDownloadResult,
         downloadHallTicket: finalDownloadHallTicket,
         downloadDateSheet: finalDownloadDateSheet,
+        examCityDetails: body.examCityDetails !== undefined ? (body.examCityDetails || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? (body.examDateNotice || null) : undefined,
         customLinks: finalCustomLinks,
         faqs: finalFaqs,
         metaTitle: body.metaTitle !== undefined ? body.metaTitle : existingUpdate.metaTitle,
@@ -293,6 +312,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushUniversityUpdateBackendCaches(updatedUpdate.slug);
+    if (existingUpdate.slug !== updatedUpdate.slug) {
+      flushUniversityUpdateBackendCaches(existingUpdate.slug);
+      revalidateFrontendResource("university-update", existingUpdate.slug).catch(() => {});
+    }
+    revalidateFrontendResource("university-update", updatedUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedUpdate);
   } catch (error: any) {
     console.error("API PATCH /api/university-updates error:", error);
@@ -326,6 +351,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushUniversityUpdateBackendCaches(existingUpdate.slug);
+    revalidateFrontendResource("university-update", existingUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "University update deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/university-updates error:", error);

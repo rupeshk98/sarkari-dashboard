@@ -21,6 +21,128 @@ export interface SubmitUrlsResult {
 }
 
 /**
+ * Robustly parses and sanitizes Google Service Account JSON Key from raw input.
+ * Handles single/double-stringified JSON, smart quotes, BOMs, raw newlines, and escaped newlines.
+ */
+export function parseGoogleServiceAccountJson(input: any): any {
+  if (!input) return null;
+
+  // Helper to normalize private key PEM format
+  const cleanPrivateKey = (key: any): string => {
+    if (typeof key !== "string") return "";
+    let str = key.trim();
+    // Replace escaped \\n with real \n
+    str = str.replace(/\\n/g, "\n");
+    // Normalize Windows CRLF to LF
+    str = str.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    return str;
+  };
+
+  // Helper to validate and return object
+  const validateObj = (obj: any) => {
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+      const email = obj.client_email || obj.clientEmail;
+      const key = cleanPrivateKey(obj.private_key || obj.privateKey);
+      if (email && key) {
+        return {
+          ...obj,
+          client_email: String(email).trim(),
+          private_key: key,
+          project_id: obj.project_id || obj.projectId || "",
+        };
+      }
+    }
+    return null;
+  };
+
+  // If already a JS Object
+  if (typeof input === "object") {
+    const valid = validateObj(input);
+    if (valid) return valid;
+  }
+
+  if (typeof input !== "string") return null;
+
+  let raw = input.trim();
+  if (!raw) return null;
+
+  // Remove UTF-8 BOM
+  if (raw.charCodeAt(0) === 0xfeff) {
+    raw = raw.slice(1).trim();
+  }
+
+  // Replace smart/curly quotes with standard quotes
+  raw = raw
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\u00A0/g, " ");
+
+  // Handle double wrapping quotes (e.g. "\"{\\\"type\\\": ...}\"")
+  if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+    try {
+      const unwrapped = JSON.parse(raw);
+      if (typeof unwrapped === "string") {
+        raw = unwrapped.trim();
+      }
+    } catch {
+      // Continue
+    }
+  }
+
+  // Attempt 1: Standard JSON parse (including double stringified)
+  try {
+    let parsed = JSON.parse(raw);
+    if (typeof parsed === "string") {
+      parsed = JSON.parse(parsed);
+    }
+    const valid = validateObj(parsed);
+    if (valid) return valid;
+  } catch {
+    // Standard parse failed
+  }
+
+  // Attempt 2: Sanitize raw physical newlines inside JSON strings
+  try {
+    const sanitizedNewlines = raw.replace(/(?:\r\n|\r|\n)/g, "\\n");
+    let parsed = JSON.parse(sanitizedNewlines);
+    if (typeof parsed === "string") {
+      parsed = JSON.parse(parsed);
+    }
+    const valid = validateObj(parsed);
+    if (valid) return valid;
+  } catch {
+    // Newline sanitize failed
+  }
+
+  // Attempt 3: Regex extract client_email and private_key
+  try {
+    const emailMatch = raw.match(/"client_email"\s*:\s*"([^"]+)"/);
+    const keyMatch = raw.match(/"private_key"\s*:\s*"([\s\S]+?)"\s*[,}\n]/);
+    const projMatch = raw.match(/"project_id"\s*:\s*"([^"]+)"/);
+
+    if (emailMatch && keyMatch) {
+      const email = emailMatch[1].trim();
+      let keyStr = keyMatch[1].trim();
+      if (keyStr.endsWith('"')) keyStr = keyStr.slice(0, -1);
+      const key = cleanPrivateKey(keyStr);
+
+      if (email && key) {
+        return {
+          type: "service_account",
+          client_email: email,
+          private_key: key,
+          project_id: projMatch ? projMatch[1].trim() : "",
+        };
+      }
+    }
+  } catch {
+    // Regex extract failed
+  }
+
+  return null;
+}
+
+/**
  * Submit URL list to IndexNow API (Bing, Yandex, Seznam, Naver, etc.)
  */
 export async function submitToIndexNow(
@@ -82,11 +204,13 @@ export async function submitToIndexNow(
 /**
  * Generate Google OAuth2 Access Token from Service Account Key JSON (RS256 JWT)
  */
-async function getGoogleOAuth2Token(serviceAccountJson: any): Promise<string> {
-  const { client_email, private_key } = serviceAccountJson;
-  if (!client_email || !private_key) {
-    throw new Error("Invalid Service Account JSON: Missing client_email or private_key");
+async function getGoogleOAuth2Token(serviceAccountJsonRaw: any): Promise<string> {
+  const serviceAccountJson = parseGoogleServiceAccountJson(serviceAccountJsonRaw);
+  if (!serviceAccountJson || !serviceAccountJson.client_email || !serviceAccountJson.private_key) {
+    throw new Error("Invalid Google Service Account JSON: Missing client_email or private_key");
   }
+
+  const { client_email, private_key } = serviceAccountJson;
 
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
@@ -141,32 +265,28 @@ async function getGoogleOAuth2Token(serviceAccountJson: any): Promise<string> {
 export async function submitToGoogleIndexing(
   urls: string[],
   serviceAccountJsonRaw: string | object,
-  action: "URL_UPDATED" | "URL_DELETED" = "URL_UPDATED"
+  action: "URL_UPDATED" | "URL_DELETED" | "GET_STATUS" = "URL_UPDATED"
 ): Promise<{ success: boolean; code: number; message: string; results: any[] }> {
   if (!urls || urls.length === 0) {
     return { success: false, code: 400, message: "No URLs provided", results: [] };
   }
 
-  let serviceAccountJson: any = null;
-  try {
-    serviceAccountJson =
-      typeof serviceAccountJsonRaw === "string"
-        ? JSON.parse(serviceAccountJsonRaw)
-        : serviceAccountJsonRaw;
-  } catch {
+  const serviceAccountJson = parseGoogleServiceAccountJson(serviceAccountJsonRaw);
+
+  if (!serviceAccountJson) {
     return {
       success: false,
       code: 400,
-      message: "Invalid Google Service Account JSON formatting",
+      message: "Invalid Google Service Account JSON formatting. Please verify your Google Service Account JSON syntax.",
       results: [],
     };
   }
 
-  if (!serviceAccountJson || !serviceAccountJson.client_email) {
+  if (!serviceAccountJson.client_email || !serviceAccountJson.private_key) {
     return {
       success: false,
       code: 400,
-      message: "Google Service Account JSON key is missing or not configured in settings",
+      message: "Google Service Account JSON is missing required client_email or private_key fields.",
       results: [],
     };
   }
@@ -178,24 +298,60 @@ export async function submitToGoogleIndexing(
 
     for (const targetUrl of urls) {
       try {
-        const gRes = await fetch("https://indexing.googleapis.com/v3/urlNotifications:publish", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            url: targetUrl.trim(),
-            type: action,
-          }),
-        });
+        let gRes: Response;
+        if (action === "GET_STATUS") {
+          const metadataUrl = `https://indexing.googleapis.com/v3/urlNotifications/metadata?url=${encodeURIComponent(targetUrl.trim())}`;
+          gRes = await fetch(metadataUrl, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          });
+        } else {
+          gRes = await fetch("https://indexing.googleapis.com/v3/urlNotifications:publish", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify({
+              url: targetUrl.trim(),
+              type: action,
+            }),
+          });
+        }
 
         if (gRes.ok) {
           successCount++;
-          results.push({ url: targetUrl, status: "Success", code: gRes.status });
+          const dataObj = await gRes.json().catch(() => ({}));
+          let statusText = "Success";
+          if (action === "GET_STATUS") {
+            const updateTime = dataObj.latestUpdate?.notifyTime;
+            const removeTime = dataObj.latestRemove?.notifyTime;
+            statusText = updateTime
+              ? `Latest Update: ${new Date(updateTime).toLocaleString("en-US", { timeZone: "Asia/Kolkata" })}`
+              : (removeTime ? `Latest Removal: ${new Date(removeTime).toLocaleString("en-US", { timeZone: "Asia/Kolkata" })}` : "URL status checked successfully");
+          }
+          results.push({ url: targetUrl, status: "Success", code: gRes.status, data: dataObj, message: statusText });
         } else {
-          const errBody = await gRes.text().catch(() => "");
-          results.push({ url: targetUrl, status: "Error", code: gRes.status, message: errBody });
+          const errText = await gRes.text().catch(() => "");
+          let errDetail = errText;
+          try {
+            const parsed = JSON.parse(errText);
+            if (parsed.error?.message) {
+              errDetail = parsed.error.message;
+            }
+          } catch {
+            // raw text
+          }
+
+          if (gRes.status === 404 && action === "GET_STATUS") {
+            errDetail = "URL not found in Google Indexing API record (This URL has not been submitted via Google Indexing API yet. Use 'Google: Publish/update URL' first).";
+          } else if (gRes.status === 403) {
+            errDetail = `Permission Denied (${errDetail}). Please verify your Service Account email is added as an OWNER in Google Search Console.`;
+          }
+
+          results.push({ url: targetUrl, status: "Error", code: gRes.status, message: errDetail });
         }
       } catch (err: any) {
         results.push({ url: targetUrl, status: "Error", code: 500, message: err.message });
@@ -203,10 +359,16 @@ export async function submitToGoogleIndexing(
     }
 
     const overallSuccess = successCount > 0;
+    const actionLabel = action === "GET_STATUS" ? "Get URL Status" : action;
+    const firstResultMsg = results.length > 0 && results[0].message ? `: ${results[0].message}` : "";
+    const responseCode = overallSuccess ? 200 : (results[0]?.code || 400);
+
     return {
       success: overallSuccess,
-      code: overallSuccess ? 200 : 400,
-      message: `Submitted ${successCount}/${urls.length} URLs to Google Indexing API (${action}).`,
+      code: responseCode,
+      message: overallSuccess
+        ? `Completed '${actionLabel}' for ${successCount}/${urls.length} URLs via Google Indexing API.${firstResultMsg}`
+        : `Google Indexing API Request (${actionLabel}) Failed${firstResultMsg}`,
       results,
     };
   } catch (err: any) {
@@ -248,7 +410,7 @@ export async function triggerAutoInstantIndexing(urls: string[], isPost = true):
 
     // 2. Check Google Indexing API Auto Submit
     if (settings.googleIndexingAutoSubmit && settings.googleIndexingServiceAccountJson) {
-      const gRes = await submitToGoogleIndexing(urls, settings.googleIndexingServiceAccountJson, "URL_UPDATED");
+      const gRes = await submitToGoogleIndexing(urls, settings.googleIndexingAutoSubmit ? settings.googleIndexingServiceAccountJson : "", "URL_UPDATED");
       const nowStr = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       urls.forEach((u) => {
         newHistoryItems.push({

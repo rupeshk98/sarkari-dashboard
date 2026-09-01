@@ -35,7 +35,10 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Please enter at least one valid URL to submit." }, { status: 400 });
       }
 
-      const cleanUrls = urls.map((u: string) => u.trim()).filter(Boolean);
+      const cleanUrls = urls.flatMap((u: string) => {
+        const s = (u || "").trim();
+        return s ? [s] : [];
+      });
       const nowStr = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       const newHistoryItems: IndexingHistoryItem[] = [];
 
@@ -135,20 +138,21 @@ export async function POST(req: Request) {
 
     // 5. Check Key Location URL
     if (action === "check_key") {
-      const key = body.key || (settings as any).indexNowApiKey || "2463a9b61c8a4d09abc0dbf1ca7d0cc9";
+      const key = (body.key || (settings as any).indexNowApiKey || "2463a9b61c8a4d09abc0dbf1ca7d0cc9").trim();
       const keyUrl = `${siteUrl.replace(/\/$/, "")}/${key}.txt`;
       try {
-        const checkRes = await fetch(keyUrl);
+        const checkRes = await fetch(keyUrl, { cache: "no-store" });
         const text = await checkRes.text();
-        const isValid = checkRes.ok && text.trim() === key;
+        const cleanText = text.trim();
+        const isValid = checkRes.ok && (cleanText === key || cleanText.includes(key));
         return NextResponse.json({
           success: isValid,
           url: keyUrl,
           status: checkRes.status,
-          responseBody: text.slice(0, 100),
+          responseBody: cleanText.slice(0, 100),
           message: isValid
             ? "API Key is accessible and verified!"
-            : `Key file responded with status ${checkRes.status}. Output match: ${text.trim() === key ? "Yes" : "No"}`,
+            : `Key file responded with status ${checkRes.status}. Expected '${key}', got '${cleanText.slice(0, 40)}'`,
         });
       } catch (err: any) {
         return NextResponse.json({

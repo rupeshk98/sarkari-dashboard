@@ -15,7 +15,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();
 
-  const isAuthPage = pathname === "/login" || pathname === "/signup" || pathname === "/two-factor";
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/two-factor" ||
+    pathname === "/forgot-password";
 
   if (isAuthPage) {
     return <div className="min-h-screen bg-background">{children}</div>;

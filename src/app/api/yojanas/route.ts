@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
+import { flushYojanaBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -34,6 +35,12 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
+export const dynamic = "force-dynamic";
+
+export function clearYojanasApiCache() {
+  // Clears route cache
+}
+
 export const GET = async (req: Request) => {
   try {
     const { searchParams } = new URL(req.url);
@@ -48,7 +55,11 @@ export const GET = async (req: Request) => {
       }
       const authCheck = await authorizeResourceAccess(yojana);
       if (authCheck !== true) return authCheck;
-      return NextResponse.json(yojana);
+      return NextResponse.json(yojana, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0, must-revalidate",
+        },
+      });
     }
 
     // Check for admin session to determine if drafts can be returned
@@ -107,7 +118,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(yojanas, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {
@@ -137,6 +148,8 @@ export const POST = async (req: Request) => {
       telegramLink,
       whatsappLink,
       notificationPdf,
+      examCityDetails,
+      examDateNotice,
       customLinks,
       metaTitle,
       metaDescription,
@@ -175,7 +188,7 @@ export const POST = async (req: Request) => {
         publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
         title: finalTitle,
         slug,
-        category: category || "other",
+        category: category || "current-job",
         state: state || "all-india",
         authority: finalAuthority,
         status: status || "NEW",
@@ -185,6 +198,8 @@ export const POST = async (req: Request) => {
         telegramLink: telegramLink || "",
         whatsappLink: whatsappLink || "",
         notificationPdf: sanitizeLink(notificationPdf),
+        examCityDetails: (examCityDetails || "").trim() || null,
+        examDateNotice: (examDateNotice || "").trim() || null,
         customLinks: customLinksStr,
         faqs: finalFaqs,
         metaTitle: metaTitle || "",
@@ -197,6 +212,8 @@ export const POST = async (req: Request) => {
       },
     });
 
+    flushYojanaBackendCaches(yojana.slug);
+    revalidateFrontendResource("yojana", yojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(yojana, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/yojanas error:", error);
@@ -269,6 +286,8 @@ export const PATCH = async (req: Request) => {
         telegramLink: body.telegramLink !== undefined ? body.telegramLink : existingYojana.telegramLink,
         whatsappLink: body.whatsappLink !== undefined ? body.whatsappLink : existingYojana.whatsappLink,
         notificationPdf: sanitizeLink(body.notificationPdf),
+        examCityDetails: body.examCityDetails !== undefined ? ((body.examCityDetails || "").trim() || null) : undefined,
+        examDateNotice: body.examDateNotice !== undefined ? ((body.examDateNotice || "").trim() || null) : undefined,
         customLinks: customLinksStr !== undefined ? customLinksStr : existingYojana.customLinks,
         faqs: finalFaqs !== undefined ? finalFaqs : existingYojana.faqs,
         metaTitle: body.metaTitle !== undefined ? body.metaTitle : existingYojana.metaTitle,
@@ -281,6 +300,12 @@ export const PATCH = async (req: Request) => {
       },
     });
 
+    flushYojanaBackendCaches(updatedYojana.slug);
+    if (existingYojana.slug !== updatedYojana.slug) {
+      flushYojanaBackendCaches(existingYojana.slug);
+      revalidateFrontendResource("yojana", existingYojana.slug).catch(() => {});
+    }
+    revalidateFrontendResource("yojana", updatedYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedYojana);
   } catch (error: any) {
     console.error("API PATCH /api/yojanas error:", error);
@@ -314,6 +339,8 @@ export const DELETE = async (req: Request) => {
       where: { id },
     });
 
+    flushYojanaBackendCaches(existingYojana.slug);
+    revalidateFrontendResource("yojana", existingYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Sarkari Yojana deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/yojanas error:", error);

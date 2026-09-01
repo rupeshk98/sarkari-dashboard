@@ -8,13 +8,19 @@ export async function OPTIONS(req: Request) {
 
 export const dynamic = "force-dynamic";
 
-let cachedData: any = null;
-let cacheTime = 0;
-// 3 second
-const CACHE_TTL = 3 * 1000;
+const g = globalThis as any;
+const CACHE_TTL = 86400000; // 24 hours
+
+export function clearDesignationsCache() {
+  const g = globalThis as any;
+  g.__sarkari_designationsCache = null;
+  g.__sarkari_designationsCacheTime = 0;
+}
 
 export const GET = async (req: Request) => {
   try {
+    const { searchParams } = new URL(req.url);
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
     const now = Date.now();
     const fetchFreshData = async () => {
       try {
@@ -28,40 +34,37 @@ export const GET = async (req: Request) => {
             jobCount: true,
           },
         });
-        cachedData = designations.map((desg: any) => ({
+        g.__sarkari_designationsCache = designations.map((desg: any) => ({
           id: desg.id,
           name: desg.name,
           slug: desg.slug,
           jobCount: desg.jobCount || 0,
         }));
-        cacheTime = Date.now();
+        g.__sarkari_designationsCacheTime = Date.now();
       } catch {
-        if (!cachedData) cachedData = [];
+        if (!g.__sarkari_designationsCache) g.__sarkari_designationsCache = [];
       }
     };
 
-    if (cachedData && now - cacheTime < CACHE_TTL) {
-      return NextResponse.json(cachedData, {
+    if (!forceRefresh && g.__sarkari_designationsCache && now - (g.__sarkari_designationsCacheTime || 0) < CACHE_TTL) {
+      return NextResponse.json(g.__sarkari_designationsCache, {
         headers: {
           ...getCorsHeaders(req),
-          "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
         },
       });
     }
 
-    if (!cachedData) {
-      await Promise.race([
-        fetchFreshData(),
-        new Promise((resolve) => setTimeout(resolve, 1200)),
-      ]);
+    if (forceRefresh || !g.__sarkari_designationsCache) {
+      await fetchFreshData();
     } else {
       fetchFreshData(); // Refresh in background
     }
 
-    return NextResponse.json(cachedData || [], {
+    return NextResponse.json(g.__sarkari_designationsCache || [], {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {

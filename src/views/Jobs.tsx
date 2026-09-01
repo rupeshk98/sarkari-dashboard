@@ -1,8 +1,5 @@
 "use client";
 
-export const dynamic = 'force-static';
-export const revalidate = 3600;
-
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -79,7 +76,7 @@ const Jobs = () => {
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
 
-  const itemsPerPage = 5;
+  const itemsPerPage = 20;
 
   useEffect(() => {
     const fetchJobsAndLookups = async () => {

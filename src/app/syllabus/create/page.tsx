@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
+import { getFrontendUrl } from "@/lib/utils";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 
@@ -50,7 +51,7 @@ const CreateSyllabusPage = () => {
   const [slugField, setSlugField] = useState("");
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [examType, setExamType] = useState("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -104,6 +105,8 @@ const CreateSyllabusPage = () => {
   const [pdfLink, setPdfLink] = useState("");
   const [answerKey, setAnswerKey] = useState("");
   const [prospectus, setProspectus] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
 
@@ -191,6 +194,8 @@ const CreateSyllabusPage = () => {
           pdfLink,
           answerKey,
           prospectus,
+          examCityDetails,
+          examDateNotice,
           telegramLink,
           whatsappLink,
           customLinks,
@@ -387,8 +392,8 @@ const CreateSyllabusPage = () => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={false}
@@ -417,6 +422,7 @@ const CreateSyllabusPage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -431,38 +437,30 @@ const CreateSyllabusPage = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="answerKey">Download Answer Key</Label>
+                      <Label htmlFor="pdfLink">Download Syllabus (PDF) *</Label>
                       <Input
-                        id="answerKey"
-                        value={answerKey}
-                        onChange={(e) => setAnswerKey(e.target.value)}
+                        id="pdfLink"
+                        value={pdfLink}
+                        onChange={(e) => setPdfLink(e.target.value)}
+                        placeholder="https://..."
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Download Exam Pattern / Scheme</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Label htmlFor="prospectus">Download Notification / Information Brochure</Label>
                       <Input
-                        id="applyLink"
-                        value={applyLink}
-                        onChange={(e) => setApplyLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="applicantLogin">Applicant Login</Label>
-                      <Input
-                        id="applicantLogin"
-                        value={applicantLogin}
-                        onChange={(e) => setApplicantLogin(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Notification Link</Label>
-                      <Input
-                        id="notificationLink"
-                        value={notificationLink}
-                        onChange={(e) => setNotificationLink(e.target.value)}
+                        id="prospectus"
+                        value={prospectus}
+                        onChange={(e) => setProspectus(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
@@ -472,24 +470,6 @@ const CreateSyllabusPage = () => {
                         id="officialWebsiteLink"
                         value={officialWebsiteLink}
                         onChange={(e) => setOfficialWebsiteLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="prospectus">Download Prospectus</Label>
-                      <Input
-                        id="prospectus"
-                        value={prospectus}
-                        onChange={(e) => setProspectus(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="pdfLink">Download Syllabus</Label>
-                      <Input
-                        id="pdfLink"
-                        value={pdfLink}
-                        onChange={(e) => setPdfLink(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>

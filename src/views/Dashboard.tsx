@@ -1,8 +1,5 @@
 "use client";
 
-export const dynamic = 'force-static';
-export const revalidate = 60;
-
 import { useRouter } from "next/navigation";
 import {
   Briefcase,
@@ -201,15 +198,6 @@ const Dashboard = () => {
       iconClass: "stat-icon-rose",
       path: "/answer-keys",
     },
-    {
-      title: "Subscribers",
-      value: stats.totalSubscribers,
-      icon: Users,
-      trend: "+24%",
-      trendUp: true,
-      iconClass: "stat-icon-cyan",
-      path: "/subscribers",
-    },
   ];
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -286,7 +274,7 @@ const Dashboard = () => {
       </div>
 
       {/* ── Stats Cards Grid ─────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {dynamicStatsCards.map((stat) => {
           const Icon = stat.icon;
           return (

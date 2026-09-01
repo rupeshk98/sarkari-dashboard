@@ -60,6 +60,7 @@ const TwoFactorPage = () => {
       }
     } catch (err: any) {
       toast.error(err.message || "An error occurred during verification");
+    } finally {
       setLoading(false);
     }
   };

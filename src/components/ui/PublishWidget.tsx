@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { getFrontendUrl } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface PublishWidgetProps {
@@ -54,10 +55,7 @@ export const PublishWidget = ({
       return;
     }
 
-    const frontendUrl =
-      process.env.NEXT_PUBLIC_FRONTEND_URL ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      "http://localhost:3000";
+    const frontendUrl = getFrontendUrl();
 
     let activeSlug = slug;
     if (!activeSlug && typeof window !== "undefined") {
@@ -72,7 +70,7 @@ export const PublishWidget = ({
       (activeSlug ? `${frontendUrl}/post/${activeSlug}?preview=true` : undefined);
 
     if (targetUrl) {
-      window.open(targetUrl, "_blank");
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
     } else {
       toast.error("Please enter a title or URL slug before previewing.");
     }

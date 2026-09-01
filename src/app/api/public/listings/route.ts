@@ -1,12 +1,27 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+import { sortJobsByLastDateDesc } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
 }
 
 export const dynamic = "force-dynamic";
+
+const g = globalThis as any;
+if (!g.__sarkari_listingsCache) {
+  g.__sarkari_listingsCache = new Map<string, { data: any; timestamp: number }>();
+}
+const listingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_listingsCache;
+const LISTINGS_CACHE_TTL = 86400000; // 24 hours
+
+export function clearListingsCache() {
+  const g = globalThis as any;
+  if (g.__sarkari_listingsCache) {
+    g.__sarkari_listingsCache.clear();
+  }
+}
 
 function getEducationConditions(educationStr: string) {
   const input = educationStr.trim().toLowerCase();
@@ -18,6 +33,29 @@ function getEducationConditions(educationStr: string) {
     spaceInput,
     cleanPass,
   ]);
+
+  if (input.includes("12th") || input === "intermediate" || input === "10+2" || input === "inter" || input === "hsc") {
+    terms.add("12th");
+    terms.add("10+2");
+    terms.add("intermediate");
+    terms.add("inter");
+    terms.add("hsc");
+    terms.add("senior secondary");
+  }
+  if (input.includes("10th") || input === "matric" || input === "matriculation" || input === "ssc" || input === "high-school") {
+    terms.add("10th");
+    terms.add("matric");
+    terms.add("matriculation");
+    terms.add("high school");
+  }
+  if (input.includes("8th")) {
+    terms.add("8th");
+    terms.add("middle");
+  }
+  if (input.includes("5th")) {
+    terms.add("5th");
+    terms.add("primary");
+  }
 
   if (input === "bcom" || input === "b-com" || input === "b.com") {
     terms.add("b.com");
@@ -82,31 +120,28 @@ function getEducationConditions(educationStr: string) {
     .map((term) => ({ education: { contains: term, mode: "insensitive" } }));
 }
 
-const listingsCache = new Map<string, { data: any; timestamp: number }>();
-const LISTINGS_CACHE_TTL = 300000; // 5 minutes
-
 /**
  * Public GET /api/public/listings
  * No auth required – used by the frontend to fetch job listings.
  */
 export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
     const cacheKey = req.url;
     const now = Date.now();
 
-    if (listingsCache.has(cacheKey)) {
+    if (!forceRefresh && listingsCache.has(cacheKey)) {
       const cached = listingsCache.get(cacheKey)!;
       if (now - cached.timestamp < LISTINGS_CACHE_TTL) {
         return NextResponse.json(cached.data, {
           headers: {
-            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
             ...getCorsHeaders(req),
           },
         });
       }
     }
-
-    const { searchParams } = new URL(req.url);
 
     const category = searchParams.get("category") ?? undefined;
     const education = searchParams.get("education") ?? undefined;
@@ -115,7 +150,7 @@ export async function GET(req: Request) {
     const search = searchParams.get("search") ?? undefined;
     const featured = searchParams.get("featured") === "true" ? true : undefined;
     const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10);
-    const limit = Math.min(isNaN(limitRaw) ? 50 : limitRaw, 20);
+    const limit = isNaN(limitRaw) || limitRaw < 1 ? 50 : Math.min(limitRaw, 100);
     const pageRaw = parseInt(searchParams.get("page") ?? "1", 10);
     const page = isNaN(pageRaw) || pageRaw < 1 ? 1 : pageRaw;
 
@@ -141,13 +176,32 @@ export async function GET(req: Request) {
         publishedAt: { lte: currentDate },
       };
       if (state) {
-        const stateSearch = state.replace(/-/g, " ");
-        const stateHyphen = state.replace(/\s+/g, "-");
-        where.OR = [
-          { state: { equals: state, mode: "insensitive" } },
-          { state: { equals: stateSearch, mode: "insensitive" } },
-          { state: { equals: stateHyphen, mode: "insensitive" } },
-        ];
+        const normalizedState = state.toLowerCase();
+        const isAllIndia =
+          normalizedState === "all-india" ||
+          normalizedState === "all" ||
+          normalizedState === "all india" ||
+          normalizedState === "india" ||
+          normalizedState === "central";
+
+        if (isAllIndia) {
+          where.OR = [
+            { state: { equals: "all-india", mode: "insensitive" } },
+            { state: { equals: "all india", mode: "insensitive" } },
+            { state: { equals: "all", mode: "insensitive" } },
+            { state: { equals: "india", mode: "insensitive" } },
+            { state: { equals: "central", mode: "insensitive" } },
+            { state: { equals: "", mode: "insensitive" } },
+          ];
+        } else {
+          const stateSearch = state.replace(/-/g, " ");
+          const stateHyphen = state.replace(/\s+/g, "-");
+          where.OR = [
+            { state: { contains: state, mode: "insensitive" } },
+            { state: { contains: stateSearch, mode: "insensitive" } },
+            { state: { contains: stateHyphen, mode: "insensitive" } },
+          ];
+        }
       }
       if (search) where.title = { contains: search, mode: "insensitive" };      const runQuery = async (whereFilter: any): Promise<[number, any[]]> => {
         let items: any[] = [];
@@ -252,7 +306,7 @@ export async function GET(req: Request) {
         responsePayload,
         {
           headers: {
-            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
             ...getCorsHeaders(req),
           },
         }
@@ -283,15 +337,36 @@ export async function GET(req: Request) {
     }
 
     if (state) {
-      const stateSearch = state.replace(/-/g, " ");
-      const stateHyphen = state.replace(/\s+/g, "-");
-      andConditions.push({
-        OR: [
-          { state: { equals: state, mode: "insensitive" } },
-          { state: { equals: stateSearch, mode: "insensitive" } },
-          { state: { equals: stateHyphen, mode: "insensitive" } },
-        ],
-      });
+      const normalizedState = state.toLowerCase();
+      const isAllIndia =
+        normalizedState === "all-india" ||
+        normalizedState === "all" ||
+        normalizedState === "all india" ||
+        normalizedState === "india" ||
+        normalizedState === "central";
+
+      if (isAllIndia) {
+        andConditions.push({
+          OR: [
+            { state: { equals: "all-india", mode: "insensitive" } },
+            { state: { equals: "all india", mode: "insensitive" } },
+            { state: { equals: "all", mode: "insensitive" } },
+            { state: { equals: "india", mode: "insensitive" } },
+            { state: { equals: "central", mode: "insensitive" } },
+            { state: { equals: "", mode: "insensitive" } },
+          ],
+        });
+      } else {
+        const stateSearch = state.replace(/-/g, " ");
+        const stateHyphen = state.replace(/\s+/g, "-");
+        andConditions.push({
+          OR: [
+            { state: { contains: state, mode: "insensitive" } },
+            { state: { contains: stateSearch, mode: "insensitive" } },
+            { state: { contains: stateHyphen, mode: "insensitive" } },
+          ],
+        });
+      }
     }
 
     if (education) {
@@ -327,7 +402,7 @@ export async function GET(req: Request) {
     let jobs: any[] = [];
 
     try {
-      jobs = await prisma.jobPost.findMany({
+      const rawJobs = await prisma.jobPost.findMany({
         where,
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
@@ -348,6 +423,7 @@ export async function GET(req: Request) {
           createdAt: true,
         },
       });
+      jobs = sortJobsByLastDateDesc(rawJobs);
       total = jobs.length;
     } catch {
       jobs = [];
@@ -361,7 +437,7 @@ export async function GET(req: Request) {
       responsePayload,
       {
         headers: {
-          "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
           ...getCorsHeaders(req),
         },
       }

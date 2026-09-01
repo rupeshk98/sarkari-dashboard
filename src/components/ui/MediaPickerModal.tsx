@@ -6,6 +6,7 @@ import { X, Search, Upload, Loader2, Image as ImageIcon, Check, Copy, Trash2, Re
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { uploadToImageKit } from "@/lib/imagekit-upload";
+import { getImageKitThumbnail, getImageSizePresets } from "@/lib/imagekit";
 import Image from "next/image";
 
 interface MediaFile {
@@ -268,22 +269,20 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 transition-colors ${
-                viewMode === "grid"
+              className={`p-1.5 transition-colors ${viewMode === "grid"
                   ? "bg-primary text-primary-foreground"
                   : "hover:bg-muted"
-              }`}
+                }`}
             >
               <Grid3X3 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`p-1.5 transition-colors ${
-                viewMode === "list"
+              className={`p-1.5 transition-colors ${viewMode === "list"
                   ? "bg-primary text-primary-foreground"
                   : "hover:bg-muted"
-              }`}
+                }`}
             >
               <LayoutList className="h-3.5 w-3.5" />
             </button>
@@ -350,7 +349,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
                   >
                     <div className="relative aspect-square bg-muted/50">
                       <Image
-                        src={file.thumbnailUrl || file.url}
+                        src={getImageKitThumbnail(file.url, 300)}
                         alt={file.name}
                         fill
                         unoptimized
@@ -358,6 +357,11 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
                         className="object-cover"
                         sizes="120px"
                       />
+                      <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between pointer-events-none z-10">
+                        <span className="px-1.5 py-0.5 rounded bg-black/80 text-[9.5px] font-bold text-white shadow-xs">
+                          {formatBytes(file.size)}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Selected indicator */}
@@ -421,7 +425,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
                   >
                     <div className="relative h-10 w-10 rounded overflow-hidden bg-muted shrink-0">
                       <Image
-                        src={file.thumbnailUrl || file.url}
+                        src={getImageKitThumbnail(file.url, 100)}
                         alt={file.name}
                         fill
                         className="object-cover"
@@ -465,45 +469,68 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
 
           {/* Right Panel — selected file details */}
           {selectedFile && (
-            <div className="w-56 border-l border-border/60 flex flex-col shrink-0 overflow-y-auto">
-              <div className="p-3 border-b border-border/40">
-                <p className="text-xs font-bold text-foreground">File Details</p>
+            <div className="w-72 border-l border-border/60 flex flex-col shrink-0 overflow-y-auto bg-muted/10">
+              <div className="p-3 border-b border-border/40 bg-muted/20">
+                <p className="text-xs font-bold text-foreground">File Details &amp; Sizes</p>
               </div>
               <div className="p-3 space-y-3 flex-1">
-                <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted">
+                <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted border border-border/40">
                   <Image
-                    src={selectedFile.url}
+                    src={getImageKitThumbnail(selectedFile.url, 450)}
                     alt={selectedFile.name}
                     fill
                     className="object-cover"
                     sizes="224px"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Name</p>
-                  <p className="text-xs text-foreground break-all">{selectedFile.name}</p>
-                </div>
-                <div className="space-y-1.5">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Size</p>
-                  <p className="text-xs text-foreground">{formatBytes(selectedFile.size)}</p>
-                </div>
-                {selectedFile.width && selectedFile.height && (
-                  <div className="space-y-1.5">
-                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Dimensions</p>
-                    <p className="text-xs text-foreground">{selectedFile.width} × {selectedFile.height}px</p>
+                <div className="space-y-1 bg-background/60 p-2.5 rounded-lg border border-border/40">
+                  <div>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Name</p>
+                    <p className="text-xs font-semibold text-foreground break-all">{selectedFile.name}</p>
                   </div>
-                )}
+                  <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-border/30 mt-1">
+                    <div>
+                      <p className="text-[9.5px] font-bold text-muted-foreground uppercase tracking-wider">Size</p>
+                      <p className="text-xs font-extrabold text-foreground">{formatBytes(selectedFile.size)}</p>
+                    </div>
+                    {selectedFile.width && selectedFile.height && (
+                      <div>
+                        <p className="text-[9.5px] font-bold text-muted-foreground uppercase tracking-wider">Dimensions</p>
+                        <p className="text-xs font-mono font-semibold text-foreground">{selectedFile.width}×{selectedFile.height}px</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Size Presets for insertion & copying */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">URL</p>
-                  <div className="flex gap-1">
-                    <p className="text-[10px] text-muted-foreground break-all flex-1">{selectedFile.url}</p>
-                    <button
-                      type="button"
-                      onClick={(e) => handleCopyUrl(selectedFile.url, e)}
-                      className="shrink-0"
-                    >
-                      <Copy className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                    </button>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+                    <span>Sizes &amp; Transforms</span>
+                    <span className="text-[9px] text-emerald-500 font-semibold">AI Auto</span>
+                  </p>
+                  <div className="space-y-1">
+                    {getImageSizePresets(selectedFile.url).slice(0, 4).map((preset) => (
+                      <div
+                        key={preset.key}
+                        className="p-1.5 rounded-md bg-background border border-border/40 flex items-center justify-between gap-1 text-[11px]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground truncate text-[11px]">{preset.name}</p>
+                          <span className="text-[9px] text-muted-foreground font-mono">{preset.tag}</span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-1.5 text-[10px] font-semibold hover:bg-primary hover:text-primary-foreground"
+                          onClick={() => {
+                            onSelect(preset.url);
+                          }}
+                        >
+                          Use
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -523,7 +550,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
             <Button
               type="button"
               size="sm"
-              className="h-8 text-xs gap-1.5"
+              className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground font-semibold"
               disabled={!selected}
               onClick={() => {
                 if (selectedFile) onSelect(selectedFile.url);
@@ -668,7 +695,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
                     </button>
                   </div>
                 )}
-                
+
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"

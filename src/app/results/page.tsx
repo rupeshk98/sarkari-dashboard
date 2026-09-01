@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Results from "@/pages/Results";
+import Results from "@/views/Results";
 
 const ResultsPage = () => {
   return (

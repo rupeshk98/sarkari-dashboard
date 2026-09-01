@@ -6,8 +6,18 @@ import path from "path";
 
 const IMAGEKIT_API_BASE = "https://api.imagekit.io/v1";
 
+const mediaApiCache = new Map<string, { data: any; timestamp: number }>();
+const MEDIA_CACHE_TTL = 86400000; // 24 hours (86400000 ms)
+
+export function clearMediaApiCache() {
+  mediaApiCache.clear();
+}
+
 function getBasicAuth() {
-  const privateKey = process.env.IMAGEKIT_PRIVATE_KEY || "";
+  const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+  if (!privateKey) {
+    throw new Error("IMAGEKIT_PRIVATE_KEY environment variable is not configured");
+  }
   return "Basic " + Buffer.from(privateKey + ":").toString("base64");
 }
 
@@ -21,9 +31,25 @@ export const GET = async (req: Request) => {
     }
 
     const { searchParams } = new URL(req.url);
+    const cacheKey = req.url;
+    const now = Date.now();
+    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
+
+    if (!forceRefresh && mediaApiCache.has(cacheKey)) {
+      const cached = mediaApiCache.get(cacheKey)!;
+      if (now - cached.timestamp < MEDIA_CACHE_TTL) {
+        return NextResponse.json(cached.data, {
+          headers: {
+            "Cache-Control": "private, max-age=300",
+          },
+        });
+      }
+    }
+
     const path = searchParams.get("path") || "/sarkariresult";
     const skip = searchParams.get("skip") || "0";
-    const limit = searchParams.get("limit") || "50";
+    const requestedLimit = parseInt(searchParams.get("limit") || "50", 10) || 50;
+    const limit = String(Math.min(Math.max(requestedLimit, 1), 100));
     const search = searchParams.get("search") || "";
 
     const params = new URLSearchParams({
@@ -39,10 +65,11 @@ export const GET = async (req: Request) => {
         Authorization: getBasicAuth(),
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(10000),
     });
 
     if (!response.ok) {
-      const err = await response.json();
+      const err = await response.json().catch(() => ({}));
       return NextResponse.json(
         { error: err.message || "Failed to fetch files" },
         { status: response.status }
@@ -50,7 +77,11 @@ export const GET = async (req: Request) => {
     }
 
     const files = await response.json();
-    return NextResponse.json(files);
+    return NextResponse.json(files, {
+      headers: {
+        "Cache-Control": "private, max-age=300",
+      },
+    });
   } catch (error: any) {
     return NextResponse.json(
       { error: error.message || "Failed to fetch media files" },
@@ -90,6 +121,7 @@ export const DELETE = async (req: Request) => {
       );
     }
 
+    clearMediaApiCache();
     return NextResponse.json({ success: true, message: "File deleted successfully" });
   } catch (error: any) {
     return NextResponse.json(
@@ -151,33 +183,21 @@ async function syncUrlInDatabase(cleanOldUrl: string, fullOldUrl: string, newUrl
             fs.writeFileSync(filePath, content, "utf8");
           }
         }
-      } catch {}
+      } catch { }
     }
 
     // 3. Replace occurrences across post tables in database
-    const tables = [
-      "JobPost",
-      "AdmitCard",
-      "Result",
-      "Syllabus",
-      "AnswerKey",
-      "Admission",
-      "UniversityUpdate",
-      "Scholarship",
-      "SarkariYojana",
-      "BlogPost",
-    ];
-
-    for (const table of tables) {
-      try {
-        await prisma.$executeRawUnsafe(
-          `UPDATE "${table}" SET "description" = REPLACE("description", $1, $2) WHERE "description" LIKE $3`,
-          cleanOldUrl,
-          newUrl,
-          `%${cleanOldUrl}%`
-        );
-      } catch {}
-    }
+    const likePattern = `%${cleanOldUrl}%`;
+    try { await prisma.$executeRaw`UPDATE "JobPost" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "AdmitCard" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "Result" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "Syllabus" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "AnswerKey" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "Admission" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "UniversityUpdate" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "Scholarship" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "SarkariYojana" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
+    try { await prisma.$executeRaw`UPDATE "BlogPost" SET "description" = REPLACE("description", ${cleanOldUrl}, ${newUrl}) WHERE "description" LIKE ${likePattern}`; } catch { }
   } catch (err) {
     console.error("syncUrlInDatabase error:", err);
   }

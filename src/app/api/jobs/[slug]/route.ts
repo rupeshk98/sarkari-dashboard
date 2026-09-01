@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getCorsHeaders } from "@/lib/cors";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Returns a single JobPost record by its unique URL slug.
  */
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -28,8 +29,8 @@ export async function GET(
 
     return NextResponse.json(job, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
-        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        ...getCorsHeaders(req),
       },
     });
   } catch (error: any) {

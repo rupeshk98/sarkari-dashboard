@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, ArrowUpDown, X, Scroll } from 'lucide-react';
+import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, ArrowUpDown, X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -21,11 +21,12 @@ import {
   type PublishStatus,
 } from "@/components/ui/PublishStatusFilter";
 
-interface SarkariYojana {
+interface Scholarship {
   id: string;
   title: string;
   slug: string;
-  authority: string;
+  provider: string;
+  lastDate: string;
   status: string;
   applyLink: string;
   views: number;
@@ -44,7 +45,7 @@ interface SarkariYojana {
   updatedAt: string;
 }
 
-const Yojanas = () => {
+const Scholarships = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams ? searchParams.get('search') || '' : '';
@@ -54,7 +55,7 @@ const Yojanas = () => {
     setSearch(searchParams ? searchParams.get('search') || '' : '');
   }, [searchParams]);
 
-  const [items, setItems] = useState<SarkariYojana[]>([]);
+  const [items, setItems] = useState<Scholarship[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
@@ -64,29 +65,29 @@ const Yojanas = () => {
   const [publishStatusFilter, setPublishStatusFilter] = useState<PublishStatus>('all');
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
-  const [sortField, setSortField] = useState<keyof SarkariYojana>('createdAt');
+  const [sortField, setSortField] = useState<keyof Scholarship>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedItem, setSelectedItem] = useState<SarkariYojana | null>(null);
+  const [selectedItem, setSelectedItem] = useState<Scholarship | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const itemsPerPage = 8;
+  const itemsPerPage = 20;
 
   useEffect(() => {
-    const fetchYojanasAndLookups = async () => {
+    const fetchScholarshipsAndLookups = async () => {
       try {
-        const [yojRes, catRes, stateRes] = await Promise.all([
-          fetch('/api/yojanas'),
+        const [schRes, catRes, stateRes] = await Promise.all([
+          fetch('/api/scholarships'),
           fetch('/api/categories'),
           fetch('/api/states'),
         ]);
 
-        if (yojRes.ok) {
-          const data = await yojRes.json();
+        if (schRes.ok) {
+          const data = await schRes.json();
           setItems(data);
         } else {
-          throw new Error('Failed to fetch Sarkari Yojanas');
+          throw new Error('Failed to fetch scholarships');
         }
 
         if (catRes.ok) {
@@ -99,41 +100,41 @@ const Yojanas = () => {
           setStatesList(stateData);
         }
       } catch (err: any) {
-        toast.error(err.message || 'Failed to load Sarkari Yojanas');
+        toast.error(err.message || 'Failed to load scholarships');
       } finally {
         setLoading(false);
       }
     };
-    fetchYojanasAndLookups();
+    fetchScholarshipsAndLookups();
   }, []);
 
-  const handleDeleteYojana = async () => {
+  const handleDeleteScholarship = async () => {
     if (!selectedItem) return;
     setDeleting(true);
     try {
-      const response = await fetch(`/api/yojanas?id=${selectedItem.id}`, {
+      const response = await fetch(`/api/scholarships?id=${selectedItem.id}`, {
         method: "DELETE",
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Failed to delete Yojana");
+        throw new Error(data.error || "Failed to delete scholarship post");
       }
-      toast.success("Sarkari Yojana deleted successfully");
+      toast.success("Scholarship post deleted successfully");
       setItems(items.filter(i => i.id !== selectedItem.id));
       setDeleteDialogOpen(false);
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete Yojana");
+      toast.error(err.message || "Failed to delete scholarship post");
     } finally {
       setDeleting(false);
     }
   };
 
   const handleOpenAdd = () => {
-    router.push('/yojanas/create');
+    router.push('/scholarships/create');
   };
 
-  const handleOpenEdit = (item: SarkariYojana) => {
-    router.push(`/yojanas/${item.slug}/edit`);
+  const handleOpenEdit = (item: Scholarship) => {
+    router.push(`/scholarships/${item.slug}/edit`);
   };
 
   const counts = getPublishStateCounts(items);
@@ -142,7 +143,7 @@ const Yojanas = () => {
     .filter((item) => {
       const matchSearch = search === '' || 
         item.title.toLowerCase().includes(search.toLowerCase()) || 
-        item.authority.toLowerCase().includes(search.toLowerCase());
+        item.provider.toLowerCase().includes(search.toLowerCase());
       const matchStatus = statusFilter === 'all' || item.status.toUpperCase() === statusFilter.toUpperCase();
       const matchCategory = categoryFilter === 'all' || item.category === categoryFilter;
       const matchState = stateFilter === 'all' || item.state === stateFilter;
@@ -159,7 +160,7 @@ const Yojanas = () => {
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const paginatedItems = filteredItems.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  const toggleSort = (field: keyof SarkariYojana) => {
+  const toggleSort = (field: keyof Scholarship) => {
     if (sortField === field) { 
       setSortDir(sortDir === 'asc' ? 'desc' : 'asc'); 
     } else { 
@@ -183,12 +184,12 @@ const Yojanas = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Scroll className="h-6 w-6 text-sky-500" /> Sarkari Yojanas
+            <Sparkles className="h-6 w-6 text-sky-500" /> Scholarships
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Create, update, and manage government social welfare schemes and yojanas</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Create, update, and manage national, state, and institutional scholarship schemes</p>
         </div>
         <Button onClick={handleOpenAdd} className="h-9 gap-2">
-          <Plus className="h-4 w-4" /> Add Yojana
+          <Plus className="h-4 w-4" /> Add Scholarship
         </Button>
       </div>
 
@@ -204,7 +205,7 @@ const Yojanas = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input 
-                placeholder="Search by title or authority..." 
+                placeholder="Search by title or provider..." 
                 value={search} 
                 onChange={(e) => setSearch(e.target.value)} 
                 className="pl-10 h-9" 
@@ -225,7 +226,7 @@ const Yojanas = () => {
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="NEW">New</SelectItem>
                   <SelectItem value="OUT">Out / Released</SelectItem>
-                  <SelectItem value="UPDATE">Update</SelectItem>
+                  <SelectItem value="SOON">Soon / Upcoming</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -277,13 +278,13 @@ const Yojanas = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  <th className="text-left font-semibold text-foreground py-3 px-4">Yojana Details</th>
+                  <th className="text-left font-semibold text-foreground py-3 px-4">Scholarship Details</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">Publish State</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">Category</th>
                   <th className="text-left font-semibold text-foreground py-3 px-2">State</th>
-                  <th className="text-left font-semibold text-foreground py-3 px-2">Authority</th>
-                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('createdAt')}>
-                    <div className="flex items-center gap-1">Date Created <ArrowUpDown className="h-3 w-3" /></div>
+                  <th className="text-left font-semibold text-foreground py-3 px-2">Provider</th>
+                  <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('lastDate')}>
+                    <div className="flex items-center gap-1">Last Date <ArrowUpDown className="h-3 w-3" /></div>
                   </th>
                   <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('status')}>
                     <div className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></div>
@@ -300,7 +301,7 @@ const Yojanas = () => {
                     <td colSpan={9} className="py-12 text-center text-muted-foreground">
                       <div className="flex items-center justify-center gap-2">
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                        Loading yojanas...
+                        Loading scholarships...
                       </div>
                     </td>
                   </tr>
@@ -310,7 +311,7 @@ const Yojanas = () => {
                       <td className="py-3 px-4" onClick={() => handleOpenEdit(item)}>
                         <div className="max-w-[260px]">
                           <p className="font-medium text-foreground truncate">{item.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">/yojana/{item.slug}</p>
+                          <p className="text-xs text-muted-foreground truncate">/scholarship/{item.slug}</p>
                         </div>
                       </td>
                       <td className="py-3 px-2">
@@ -324,11 +325,11 @@ const Yojanas = () => {
                       </td>
                       <td className="py-3 px-2" onClick={() => handleOpenEdit(item)}>
                         <Badge variant="outline" className="bg-secondary/45 border-border/40 text-foreground/80 font-medium text-[11px] px-2.5 py-1 rounded-lg group-hover:border-primary/20 group-hover:bg-secondary/60 transition-all">
-                          {item.authority}
+                          {item.provider}
                         </Badge>
                       </td>
-                      <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
-                        {new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      <td className="py-3 px-2 text-muted-foreground text-xs font-semibold" onClick={() => handleOpenEdit(item)}>
+                        {item.lastDate}
                       </td>
                       <td className="py-3 px-2" onClick={() => handleOpenEdit(item)}>
                         <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-current/10 shadow-sm', statusColors[item.status?.toUpperCase() || 'NEW'])}>
@@ -357,7 +358,7 @@ const Yojanas = () => {
                 )}
                 {!loading && paginatedItems.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-muted-foreground">No Sarkari Yojanas found</td>
+                    <td colSpan={8} className="py-12 text-center text-muted-foreground">No scholarships found</td>
                   </tr>
                 )}
               </tbody>
@@ -389,7 +390,9 @@ const Yojanas = () => {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">{selectedItem?.title}</DialogTitle>
             <div className="flex flex-wrap gap-2 items-center mt-1 text-xs text-muted-foreground">
-              <span className="px-2 py-0.5 rounded bg-muted font-semibold">{selectedItem?.authority}</span>
+              <span className="px-2 py-0.5 rounded bg-muted font-semibold">{selectedItem?.provider}</span>
+              <span>•</span>
+              <span>Last Date: {selectedItem?.lastDate}</span>
               <span>•</span>
               <span>{selectedItem && new Date(selectedItem.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
               <span>•</span>
@@ -399,7 +402,7 @@ const Yojanas = () => {
           <div className="mt-4 border-t border-border pt-4 space-y-4">
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div>
-                <p className="font-semibold text-muted-foreground">Apply Online Link</p>
+                <p className="font-semibold text-muted-foreground">Apply Link</p>
                 <a href={selectedItem?.applyLink || "#"} target="_blank" rel="noopener noreferrer" className="text-sky-500 hover:underline break-all">{selectedItem?.applyLink || "N/A"}</a>
               </div>
               <div>
@@ -430,14 +433,14 @@ const Yojanas = () => {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete Sarkari Yojana</DialogTitle>
+            <DialogTitle>Delete Scholarship Post</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete "{selectedItem?.title}"? This action cannot be undone and will delete the post permanently from the website.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteYojana} disabled={deleting}>
+            <Button variant="destructive" onClick={handleDeleteScholarship} disabled={deleting}>
               {deleting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
@@ -447,4 +450,4 @@ const Yojanas = () => {
   );
 }
 
-export default Yojanas;
+export default Scholarships;

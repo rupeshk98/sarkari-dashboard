@@ -15,7 +15,14 @@ export const GET = async () => {
     const settings = await getSettings();
     const allowUserRegistration = typeof settings.allowUserRegistration === "boolean" ? settings.allowUserRegistration : true;
 
-    return NextResponse.json({ enabled: allowUserRegistration, isInitialSetup: false });
+    return NextResponse.json(
+      { enabled: allowUserRegistration, isInitialSetup: false },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        },
+      }
+    );
   } catch (error: any) {
     return NextResponse.json({ enabled: true, isInitialSetup: false }, { status: 500 });
   }

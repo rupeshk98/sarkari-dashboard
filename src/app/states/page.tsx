@@ -1,4 +1,4 @@
-import States from "@/pages/States";
+import States from "@/views/States";
 
 const StatesPage = () => {
   return <States />;

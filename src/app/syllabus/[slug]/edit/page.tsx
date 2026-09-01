@@ -16,6 +16,7 @@ import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 
 interface EditSyllabusPageProps {
   params: Promise<{
@@ -64,7 +65,7 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [examType, setExamType] = useState("");
   const [status, setStatus] = useState<"PDF" | "">("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("current-job");
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
@@ -117,6 +118,8 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
   const [pdfLink, setPdfLink] = useState("");
   const [answerKey, setAnswerKey] = useState("");
   const [prospectus, setProspectus] = useState("");
+  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examDateNotice, setExamDateNotice] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
@@ -165,7 +168,11 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
         setIsSlugManual(true);
         setExamType(data.examType || "");
         setStatus((data.status || "") as any);
-        setCategory(data.category || "other");
+        const rawCats = (data.category || "")
+          .split(",")
+          .map((c: string) => c.trim())
+          .filter((c: string) => Boolean(c) && c.toLowerCase() !== "other");
+        setCategory(rawCats.length > 0 ? rawCats.join(", ") : "current-job");
         setState(data.state || "all-india");
         setApplyLink(data.applyLink || "");
         setApplicantLogin(data.applicantLogin || "");
@@ -174,6 +181,8 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
         setPdfLink(data.pdfLink || "");
         setAnswerKey(data.answerKey || "");
         setProspectus(data.prospectus || "");
+        setExamCityDetails(data.examCityDetails || "");
+        setExamDateNotice(data.examDateNotice || "");
         setTelegramLink(data.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "");
         setWhatsappLink(data.whatsappLink || (typeof window !== 'undefined' ? localStorage.getItem('whatsappLink') : null) || "");
         setMetaTitle(data.metaTitle || "");
@@ -294,6 +303,8 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
           pdfLink,
           answerKey,
           prospectus,
+          examCityDetails,
+          examDateNotice,
           telegramLink,
           whatsappLink,
           customLinks,
@@ -519,8 +530,8 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slug}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={true}
@@ -550,6 +561,7 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
@@ -564,38 +576,30 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="answerKey">Download Answer Key</Label>
+                      <Label htmlFor="pdfLink">Download Syllabus (PDF) *</Label>
                       <Input
-                        id="answerKey"
-                        value={answerKey}
-                        onChange={(e) => setAnswerKey(e.target.value)}
+                        id="pdfLink"
+                        value={pdfLink}
+                        onChange={(e) => setPdfLink(e.target.value)}
+                        placeholder="https://..."
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="examDateNotice">Download Exam Pattern / Scheme</Label>
+                      <Input
+                        id="examDateNotice"
+                        value={examDateNotice}
+                        onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
+                      <Label htmlFor="prospectus">Download Notification / Information Brochure</Label>
                       <Input
-                        id="applyLink"
-                        value={applyLink}
-                        onChange={(e) => setApplyLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="applicantLogin">Applicant Login</Label>
-                      <Input
-                        id="applicantLogin"
-                        value={applicantLogin}
-                        onChange={(e) => setApplicantLogin(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Notification Link</Label>
-                      <Input
-                        id="notificationLink"
-                        value={notificationLink}
-                        onChange={(e) => setNotificationLink(e.target.value)}
+                        id="prospectus"
+                        value={prospectus}
+                        onChange={(e) => setProspectus(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>
@@ -605,24 +609,6 @@ const EditSyllabusPage = ({ params }: EditSyllabusPageProps) => {
                         id="officialWebsiteLink"
                         value={officialWebsiteLink}
                         onChange={(e) => setOfficialWebsiteLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="prospectus">Download Prospectus</Label>
-                      <Input
-                        id="prospectus"
-                        value={prospectus}
-                        onChange={(e) => setProspectus(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="pdfLink">Download Syllabus</Label>
-                      <Input
-                        id="pdfLink"
-                        value={pdfLink}
-                        onChange={(e) => setPdfLink(e.target.value)}
                         placeholder="https://..."
                       />
                     </div>

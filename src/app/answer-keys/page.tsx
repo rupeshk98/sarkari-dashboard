@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import AnswerKeys from "@/pages/AnswerKeys";
+import AnswerKeys from "@/views/AnswerKeys";
 
 const AnswerKeysPage = () => {
   return (

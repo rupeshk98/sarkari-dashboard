@@ -2,8 +2,28 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { uploadToImageKit } from "@/lib/imagekit-upload";
+import { getImageKitThumbnail, getImageSizePresets, type ImageSizePreset } from "@/lib/imagekit";
 import { toast } from "sonner";
-import { Image as ImageIcon, Upload, Search, Trash2, Copy, Loader2, Grid3X3, LayoutList, RefreshCw, X, Check, Info, Expand, ChevronLeft, ChevronRight, ExternalLink, Edit2 } from "lucide-react";
+import {
+  Image as ImageIcon,
+  Upload,
+  Search,
+  Trash2,
+  Copy,
+  Loader2,
+  Grid3X3,
+  LayoutList,
+  RefreshCw,
+  X,
+  Check,
+  Info,
+  Expand,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Edit2,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +66,7 @@ export default function MediaPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [gridSize, setGridSize] = useState<"sm" | "md" | "lg">("md");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isDragging, setIsDragging] = useState(false);
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
@@ -57,6 +78,7 @@ export default function MediaPage() {
   const [isEditingNameOpen, setIsEditingNameOpen] = useState(false);
   const [lightboxEditingName, setLightboxEditingName] = useState("");
   const [isLightboxEditingOpen, setIsLightboxEditingOpen] = useState(false);
+  const [showLightboxPresets, setShowLightboxPresets] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchFiles = useCallback(async (q = "") => {
@@ -97,105 +119,105 @@ export default function MediaPage() {
       const data = await res.json();
       toast.success("File renamed and database references updated!");
 
-      const newUrl = data.file?.url || oldUrl;
-      const newPath = data.file?.filePath || targetFile?.filePath;
-      const trimmedName = newName.trim();
-
       setFiles((prev) =>
-        prev.map((f) => (f.fileId === fileId ? { ...f, name: trimmedName, url: newUrl, filePath: newPath } : f))
+        prev.map((f) =>
+          f.fileId === fileId
+            ? { ...f, name: newName.trim(), url: data.file?.url || f.url, filePath: data.file?.filePath || f.filePath }
+            : f
+        )
       );
+
       if (detailFile && detailFile.fileId === fileId) {
-        setDetailFile((prev) => (prev ? { ...prev, name: trimmedName, url: newUrl, filePath: newPath } : null));
+        setDetailFile((prev) =>
+          prev
+            ? { ...prev, name: newName.trim(), url: data.file?.url || prev.url, filePath: data.file?.filePath || prev.filePath }
+            : null
+        );
       }
       setIsEditingNameOpen(false);
     } catch (err: any) {
-      toast.error(err.message || "Failed to rename file");
+      console.error(err);
+      toast.error(err.message || "Rename failed");
     } finally {
       setIsRenaming(false);
     }
   };
 
-  const isMountedRef = useRef(false);
-
   useEffect(() => {
-    if (!isMountedRef.current) {
-      isMountedRef.current = true;
-      fetchFiles();
+    fetchFiles();
+  }, [fetchFiles]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchFiles(search);
+  };
+
+  const handleUpload = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Only image files are allowed");
       return;
     }
-    const timer = setTimeout(() => fetchFiles(search), 400);
-    return () => clearTimeout(timer);
-  }, [search, fetchFiles]);
-
-  const handleUploadFiles = async (fileList: FileList | File[]) => {
-    const validFiles = Array.from(fileList).filter((f) => {
-      if (!f.type.startsWith("image/")) {
-        toast.error(`${f.name}: Only images are allowed`);
-        return false;
-      }
-      if (f.size > 5 * 1024 * 1024) {
-        toast.error(`${f.name}: File too large (max 5MB)`);
-        return false;
-      }
-      return true;
-    });
-
-    if (validFiles.length === 0) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File size must be less than 5MB");
+      return;
+    }
 
     setIsUploading(true);
     setUploadProgress(0);
-
-    let uploaded = 0;
-    const total = validFiles.length;
-
-    for (let i = 0; i < total; i++) {
-      const file = validFiles[i];
-      try {
-        await uploadToImageKit(file, "/sarkariresult", (p) => {
-          const currentTotalProgress = Math.round(((i + p / 100) / total) * 100);
-          setUploadProgress(currentTotalProgress);
-        });
-        uploaded++;
-      } catch (err: any) {
-        toast.error(`${file.name}: ${err.message || "Upload failed"}`);
-      }
-    }
-
-    if (uploaded > 0) {
-      toast.success(`${uploaded} file${uploaded > 1 ? "s" : ""} uploaded!`);
+    try {
+      await uploadToImageKit(file, "/sarkariresult", (p) => {
+        setUploadProgress(p);
+      });
+      toast.success("File uploaded successfully!");
       fetchFiles(search);
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
     }
-    setIsUploading(false);
-    setUploadProgress(0);
   };
 
   const handleDelete = async (fileIds: string[]) => {
+    if (!confirm(`Are you sure you want to delete ${fileIds.length} file(s)?`)) return;
+
     setDeletingIds(new Set(fileIds));
-    let deleted = 0;
-    for (const fileId of fileIds) {
-      try {
-        const res = await fetch(`/api/media?fileId=${fileId}`, { method: "DELETE" });
-        if (!res.ok) {
-          const d = await res.json();
-          throw new Error(d.error || "Delete failed");
-        }
-        deleted++;
-      } catch (err: any) {
-        toast.error(err.message || "Delete failed");
+    try {
+      for (const id of fileIds) {
+        const res = await fetch(`/api/media?fileId=${id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Delete failed");
       }
-    }
-    if (deleted > 0) {
-      toast.success(`${deleted} file${deleted > 1 ? "s" : ""} deleted`);
+      toast.success(`${fileIds.length} file(s) deleted`);
       setFiles((prev) => prev.filter((f) => !fileIds.includes(f.fileId)));
-      setSelected(new Set());
-      if (detailFile && fileIds.includes(detailFile.fileId)) setDetailFile(null);
+      setSelected((prev) => {
+        const next = new Set(prev);
+        fileIds.forEach((id) => next.delete(id));
+        return next;
+      });
+      if (detailFile && fileIds.includes(detailFile.fileId)) {
+        setDetailFile(null);
+      }
+      if (lightboxFile && fileIds.includes(lightboxFile.fileId)) {
+        setLightboxFile(null);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Delete failed");
+    } finally {
+      setDeletingIds(new Set());
     }
-    setDeletingIds(new Set());
   };
 
-  const handleCopyUrl = (url: string) => {
+  const handleCopyUrl = (url: string, label?: string) => {
     navigator.clipboard.writeText(url);
-    toast.success("URL copied to clipboard!");
+    toast.success(label ? `${label} copied!` : "Image URL copied to clipboard!");
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const droppedFiles = Array.from(e.dataTransfer.files);
+    droppedFiles.forEach((file) => handleUpload(file));
   };
 
   const toggleSelect = (fileId: string) => {
@@ -207,105 +229,139 @@ export default function MediaPage() {
     });
   };
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    handleUploadFiles(e.dataTransfer.files);
+  const selectAll = () => {
+    if (selected.size === files.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(files.map((f) => f.fileId)));
+    }
   };
 
-  // Lightbox keyboard navigation
+  // Keyboard navigation for lightbox
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (!lightboxFile) return;
-      if (e.key === "Escape") { setLightboxFile(null); return; }
-      const idx = files.findIndex(f => f.fileId === lightboxFile.fileId);
-      if (e.key === "ArrowRight" && idx < files.length - 1) setLightboxFile(files[idx + 1]);
-      if (e.key === "ArrowLeft" && idx > 0) setLightboxFile(files[idx - 1]);
+    if (!lightboxFile) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isLightboxEditingOpen) return;
+      if (e.key === "Escape") setLightboxFile(null);
+      if (e.key === "ArrowLeft") {
+        const idx = files.findIndex((f) => f.fileId === lightboxFile.fileId);
+        if (idx > 0) setLightboxFile(files[idx - 1]);
+      }
+      if (e.key === "ArrowRight") {
+        const idx = files.findIndex((f) => f.fileId === lightboxFile.fileId);
+        if (idx < files.length - 1) setLightboxFile(files[idx + 1]);
+      }
     };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [lightboxFile, files]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxFile, files, isLightboxEditingOpen]);
+
+  const gridClass =
+    gridSize === "sm"
+      ? "grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2.5"
+      : gridSize === "lg"
+      ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+      : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] -m-6">
-      <input
-        ref={fileInputRef}
-        type="file"
-        className="hidden"
-        accept="image/*"
-        multiple
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleUploadFiles(e.target.files);
-            e.target.value = "";
-          }
-        }}
-      />
-      {/* Page Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border/60 shrink-0 bg-background/95 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/25">
-            <ImageIcon className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">Media Library</h1>
-            <p className="text-xs text-muted-foreground">
-              Powered by ImageKit · {files.length} files
-            </p>
-          </div>
+    <div className="flex flex-col h-[calc(100vh-4rem)] p-4 sm:p-6 gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-orange-500 flex items-center justify-center shadow-md shadow-primary/20">
+              <ImageIcon className="h-4 w-4 text-white" />
+            </div>
+            Media Library
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Powered by ImageKit AI · {files.length} files
+          </p>
         </div>
+
         <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 text-xs gap-1.5"
             onClick={() => fetchFiles(search)}
             disabled={isLoading}
+            className="gap-1.5 h-9"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
+
           <Button
             type="button"
             size="sm"
-            className="h-8 text-xs gap-1.5 bg-gradient-to-r from-primary to-orange-500 hover:from-primary/95 hover:to-orange-500/95 text-white border-0 shadow-md shadow-orange-500/10 hover:shadow-lg"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
+            className="gap-2 bg-gradient-to-r from-primary to-orange-500 hover:from-primary/95 hover:to-orange-500/95 text-white border-0 shadow-md shadow-primary/20 h-9"
           >
             {isUploading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Uploading {uploadProgress}%</span>
+              </>
             ) : (
-              <Upload className="h-3.5 w-3.5" />
+              <>
+                <Upload className="h-4 w-4" />
+                <span>Upload New</span>
+              </>
             )}
-            {isUploading ? `Uploading ${uploadProgress}%` : "Upload Images"}
           </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const selectedFiles = Array.from(e.target.files || []);
+              selectedFiles.forEach((file) => handleUpload(file));
+              e.target.value = "";
+            }}
+          />
         </div>
       </div>
 
+      {/* Progress Bar */}
+      {isUploading && (
+        <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden shrink-0">
+          <div
+            className="bg-primary h-full transition-all duration-200"
+            style={{ width: `${uploadProgress}%` }}
+          />
+        </div>
+      )}
+
       {/* Toolbar */}
-      <div className="flex items-center gap-3 px-6 py-3 border-b border-border/40 bg-muted/20 shrink-0">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 bg-muted/20 p-2 rounded-xl border border-border/60">
+        <form onSubmit={handleSearch} className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            id="media-search"
-            placeholder="Search files..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-8 text-sm bg-background"
+            placeholder="Search files..."
+            className="pl-9 h-8 text-xs bg-background"
           />
           {search && (
             <button
-              onClick={() => setSearch("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2"
+              type="button"
+              onClick={() => {
+                setSearch("");
+                fetchFiles("");
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
-              <X className="h-3.5 w-3.5 text-muted-foreground" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
-        </div>
+        </form>
 
         {selected.size > 0 && (
-          <div className="flex items-center gap-2 ml-2">
+          <div className="flex items-center gap-2">
             <Badge variant="secondary" className="h-7 text-xs px-2.5">
               {selected.size} selected
             </Badge>
@@ -337,23 +393,69 @@ export default function MediaPage() {
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground hidden sm:block">
-            {files.length} files
-          </span>
-          <div className="flex items-center border rounded-lg overflow-hidden">
+          {/* Image Size Controls for Grid */}
+          {viewMode === "grid" && (
+            <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1.5 hidden sm:inline">
+                Image Size:
+              </span>
+              <button
+                type="button"
+                onClick={() => setGridSize("sm")}
+                title="Small Thumbnails"
+                className={`px-2 py-0.5 rounded text-xs font-bold transition-all ${
+                  gridSize === "sm"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                S
+              </button>
+              <button
+                type="button"
+                onClick={() => setGridSize("md")}
+                title="Medium Size (Balanced)"
+                className={`px-2 py-0.5 rounded text-xs font-bold transition-all ${
+                  gridSize === "md"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                M
+              </button>
+              <button
+                type="button"
+                onClick={() => setGridSize("lg")}
+                title="Large Cards"
+                className={`px-2 py-0.5 rounded text-xs font-bold transition-all ${
+                  gridSize === "lg"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                L
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center border rounded-lg overflow-hidden bg-background">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 transition-colors ${viewMode === "grid" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                }`}
+              title="Grid View"
+              className={`p-1.5 transition-colors ${
+                viewMode === "grid" ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+              }`}
             >
               <Grid3X3 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`p-1.5 transition-colors ${viewMode === "list" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                }`}
+              title="List View"
+              className={`p-1.5 transition-colors ${
+                viewMode === "list" ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+              }`}
             >
               <LayoutList className="h-3.5 w-3.5" />
             </button>
@@ -361,13 +463,16 @@ export default function MediaPage() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden min-h-0">
+      {/* Main Content Area */}
+      <div className="flex flex-1 overflow-hidden min-h-0 rounded-2xl border border-border/60 bg-background shadow-xs">
         {/* File area with drag & drop */}
         <div
-          className="flex-1 overflow-y-auto relative"
+          className="flex-1 overflow-y-auto relative p-3 sm:p-4"
           onDrop={handleDrop}
-          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragging(false);
           }}
@@ -385,7 +490,7 @@ export default function MediaPage() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-full gap-3">
               <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
-              <p className="text-sm text-muted-foreground">Loading media...</p>
+              <p className="text-sm text-muted-foreground">Loading media library...</p>
             </div>
           ) : files.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4">
@@ -415,38 +520,67 @@ export default function MediaPage() {
               )}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="p-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2">
+            <div className={gridClass}>
               {files.map((file) => {
                 const isSelected = selected.has(file.fileId);
                 const isDeleting = deletingIds.has(file.fileId);
+                const isCurrentDetail = detailFile?.fileId === file.fileId;
                 return (
                   <div
                     key={file.fileId}
                     className={`
-                      relative group rounded-xl overflow-hidden border-2 cursor-pointer
-                      transition-all duration-150
-                      ${isSelected
-                        ? "border-primary shadow-lg shadow-primary/20"
-                        : "border-transparent hover:border-border"
+                      relative group rounded-xl overflow-hidden border-2 cursor-pointer flex flex-col
+                      transition-all duration-150 bg-card
+                      ${
+                        isSelected
+                          ? "border-primary ring-2 ring-primary/20 shadow-md"
+                          : isCurrentDetail
+                          ? "border-primary/70 shadow-sm"
+                          : "border-border/50 hover:border-border hover:shadow-md"
                       }
                       ${isDeleting ? "opacity-40 pointer-events-none" : ""}
                     `}
                     onClick={() => {
                       setDetailFile(file);
-                      setLightboxFile(file);
                     }}
                   >
-                    <div className="relative aspect-square bg-muted/50">
+                    {/* Image Area */}
+                    <div className="relative aspect-video w-full bg-muted/30 overflow-hidden flex items-center justify-center">
                       <Image
-                        src={file.thumbnailUrl || file.url}
+                        src={getImageKitThumbnail(file.url, gridSize === "lg" ? 800 : 500)}
                         alt={file.name}
                         fill
                         unoptimized
                         priority
-                        className="object-cover"
-                        sizes="150px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        sizes="(max-width: 768px) 50vw, 300px"
                       />
+
+                      {/* File Size & Dimensions Badge on Bottom of Image */}
+                      <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none z-10 gap-1">
+                        <span className="px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-xs text-[10px] font-extrabold text-white tracking-wide shadow-xs">
+                          {formatBytes(file.size)}
+                        </span>
+                        {file.width && file.height && (
+                          <span className="px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-xs text-[9.5px] font-semibold text-white/90 font-mono shadow-xs truncate">
+                            {file.width}×{file.height}
+                          </span>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Card Title & Info for Medium & Large modes */}
+                    {gridSize !== "sm" && (
+                      <div className="p-2 border-t border-border/40 bg-muted/10">
+                        <p className="text-xs font-semibold text-foreground truncate" title={file.name}>
+                          {file.name}
+                        </p>
+                        <p className="text-[10.5px] text-muted-foreground truncate mt-0.5 flex items-center justify-between">
+                          <span>{formatDate(file.createdAt)}</span>
+                          <span className="text-primary font-bold">{formatBytes(file.size)}</span>
+                        </p>
+                      </div>
+                    )}
 
                     {/* Checkbox */}
                     <div
@@ -456,46 +590,56 @@ export default function MediaPage() {
                       }}
                       className={`
                         absolute top-1.5 left-1.5 h-5 w-5 rounded-md border-2 border-white/80
-                        flex items-center justify-center transition-all z-10 cursor-pointer
-                        ${isSelected ? "bg-primary border-primary" : "bg-black/30 opacity-0 group-hover:opacity-100"}
+                        flex items-center justify-center transition-all z-10 cursor-pointer shadow-xs
+                        ${isSelected ? "bg-primary border-primary" : "bg-black/40 opacity-0 group-hover:opacity-100"}
                       `}
                     >
                       {isSelected && <Check className="h-3 w-3 text-white" />}
                     </div>
 
-                    {/* Hover overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="absolute top-1 right-1">
+                    {/* Hover Overlay with Quick Actions */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-20 flex flex-col justify-between p-2 pointer-events-none">
+                      <div className="flex justify-end">
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); setLightboxFile(file); }}
-                          className="h-6 w-6 rounded bg-black/40 hover:bg-black/60 flex items-center justify-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLightboxFile(file);
+                          }}
+                          className="h-7 w-7 rounded-lg bg-black/60 hover:bg-black/90 text-white flex items-center justify-center pointer-events-auto transition-colors"
                           title="View Full Size"
                         >
-                          <Expand className="h-3 w-3 text-white" />
+                          <Expand className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="absolute bottom-1 left-1 right-1 flex gap-1">
+                      <div className="flex gap-1.5 pointer-events-auto">
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); handleCopyUrl(file.url); }}
-                          className="flex-1 h-6 rounded text-[10px] font-medium text-white bg-white/20 hover:bg-white/30 flex items-center justify-center gap-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopyUrl(file.url);
+                          }}
+                          className="flex-1 h-7 rounded-lg text-xs font-semibold text-white bg-white/20 hover:bg-white/30 backdrop-blur-xs flex items-center justify-center gap-1 transition-colors"
                         >
                           <Copy className="h-3 w-3" />
-                          Copy
+                          Copy URL
                         </button>
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); handleDelete([file.fileId]); }}
-                          className="h-6 w-6 rounded bg-red-500/80 hover:bg-red-600 flex items-center justify-center shrink-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete([file.fileId]);
+                          }}
+                          className="h-7 w-7 rounded-lg bg-red-500/80 hover:bg-red-600 text-white flex items-center justify-center shrink-0 transition-colors"
+                          title="Delete"
                         >
-                          <Trash2 className="h-3 w-3 text-white" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
 
                     {isDeleting && (
-                      <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-black/60 z-30 flex items-center justify-center">
                         <Loader2 className="h-5 w-5 text-white animate-spin" />
                       </div>
                     )}
@@ -505,21 +649,27 @@ export default function MediaPage() {
             </div>
           ) : (
             /* List View */
-            <div className="p-4 space-y-1">
+            <div className="space-y-1.5">
               {files.map((file) => {
                 const isSelected = selected.has(file.fileId);
                 const isDeleting = deletingIds.has(file.fileId);
+                const isCurrentDetail = detailFile?.fileId === file.fileId;
                 return (
                   <div
                     key={file.fileId}
                     onClick={() => {
                       setDetailFile(file);
-                      setLightboxFile(file);
                     }}
                     className={`
                       flex items-center gap-3 p-2.5 rounded-xl cursor-pointer border
                       transition-all duration-150
-                      ${isSelected ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"}
+                      ${
+                        isSelected
+                          ? "border-primary bg-primary/5"
+                          : isCurrentDetail
+                          ? "border-primary/50 bg-muted/40"
+                          : "border-border/40 hover:bg-muted/50"
+                      }
                       ${isDeleting ? "opacity-40 pointer-events-none" : ""}
                     `}
                   >
@@ -535,37 +685,63 @@ export default function MediaPage() {
                     >
                       {isSelected && <Check className="h-3 w-3 text-white" />}
                     </div>
-                    <div className="relative h-10 w-10 rounded-lg overflow-hidden bg-muted shrink-0">
+
+                    <div className="relative h-12 w-16 rounded-lg overflow-hidden bg-muted shrink-0 border border-border/40">
                       <Image
-                        src={file.thumbnailUrl || file.url}
+                        src={getImageKitThumbnail(file.url, 200)}
                         alt={file.name}
                         fill
                         className="object-cover"
-                        sizes="40px"
+                        sizes="64px"
                       />
                     </div>
+
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatBytes(file.size)}
-                        {file.width && ` · ${file.width}×${file.height}px`}
-                        {" · "}
-                        {formatDate(file.createdAt)}
+                      <p className="text-sm font-semibold text-foreground truncate">{file.name}</p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                        <span className="font-bold text-primary bg-primary/10 px-1.5 py-0.2 rounded text-[10.5px]">
+                          {formatBytes(file.size)}
+                        </span>
+                        {file.width && file.height && (
+                          <span className="font-mono text-[11px]">{file.width}×{file.height}px</span>
+                        )}
+                        <span>· {formatDate(file.createdAt)}</span>
                       </p>
                     </div>
+
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); handleCopyUrl(file.url); }}
-                      className="h-7 w-7 rounded-lg hover:bg-muted flex items-center justify-center shrink-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLightboxFile(file);
+                      }}
+                      className="h-8 w-8 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground"
+                      title="Preview"
+                    >
+                      <Expand className="h-4 w-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyUrl(file.url);
+                      }}
+                      className="h-8 px-2.5 rounded-lg hover:bg-muted flex items-center gap-1.5 shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground"
                       title="Copy URL"
                     >
-                      <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy</span>
                     </button>
+
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); handleDelete([file.fileId]); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete([file.fileId]);
+                      }}
                       disabled={isDeleting}
-                      className="h-7 w-7 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center shrink-0"
+                      className="h-8 w-8 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center shrink-0"
                       title="Delete"
                     >
                       {isDeleting ? (
@@ -581,45 +757,46 @@ export default function MediaPage() {
           )}
         </div>
 
-        {/* Detail Panel */}
+        {/* File Detail Sidebar (Expanded & Non-Truncating) */}
         {detailFile && (
-          <div className="w-64 border-l border-border/60 flex flex-col shrink-0 bg-muted/10">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+          <div className="w-80 md:w-96 min-w-[300px] border-l border-border/60 flex flex-col shrink-0 bg-muted/10 overflow-y-auto">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border/40 bg-muted/20">
               <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 text-muted-foreground" />
-                File Details
+                <Info className="h-3.5 w-3.5 text-primary" />
+                File Details &amp; Sizes
               </p>
               <button
                 type="button"
-                onClick={() => { setDetailFile(null); setSelected(new Set()); }}
-                className="h-6 w-6 rounded hover:bg-muted flex items-center justify-center"
+                onClick={() => setDetailFile(null)}
+                className="h-6 w-6 rounded hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5 text-muted-foreground" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {/* Preview — click to open lightbox */}
+
+            <div className="p-4 space-y-4 flex-1">
+              {/* Preview Box */}
               <div
-                className="relative aspect-video w-full rounded-xl overflow-hidden bg-muted border border-border/40 cursor-zoom-in group"
+                className="relative aspect-video w-full rounded-xl overflow-hidden bg-muted/40 border border-border/40 cursor-zoom-in group shadow-xs"
                 onClick={() => setLightboxFile(detailFile)}
                 title="Click to view full size"
               >
                 <Image
-                  src={detailFile.url}
+                  src={getImageKitThumbnail(detailFile.url, 600)}
                   alt={detailFile.name}
                   fill
                   className="object-contain"
-                  sizes="256px"
+                  sizes="320px"
                 />
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
-                  <div className="h-8 w-8 rounded-full bg-black/50 flex items-center justify-center">
-                    <Expand className="h-4 w-4 text-white" />
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+                  <div className="h-9 w-9 rounded-full bg-black/60 flex items-center justify-center text-white shadow-md">
+                    <Expand className="h-4 w-4" />
                   </div>
                 </div>
               </div>
 
-              {/* Details */}
-              <div className="space-y-3">
+              {/* Basic Information */}
+              <div className="space-y-3 bg-background/60 p-3 rounded-xl border border-border/40">
                 {/* Name & Rename */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -633,7 +810,7 @@ export default function MediaPage() {
                           setEditingName(detailFile.name);
                           setIsEditingNameOpen(true);
                         }}
-                        className="text-[11px] font-semibold text-brand hover:underline flex items-center gap-1"
+                        className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
                       >
                         <Edit2 className="h-3 w-3" />
                         Rename
@@ -664,263 +841,296 @@ export default function MediaPage() {
                         <Button
                           type="button"
                           size="sm"
-                          className="h-7 text-xs px-3 bg-brand text-white hover:bg-brand/90"
+                          className="h-7 text-xs px-3 bg-primary text-primary-foreground hover:bg-primary/90"
                           onClick={() => handleRename(detailFile.fileId, editingName)}
                           disabled={isRenaming}
                         >
-                          {isRenaming ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            "Save"
-                          )}
+                          {isRenaming ? <Loader2 className="h-3 w-3 animate-spin" /> : "Save"}
                         </Button>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs text-foreground font-medium break-all">{detailFile.name}</p>
+                    <p className="text-xs text-foreground font-semibold break-all leading-snug">{detailFile.name}</p>
                   )}
                 </div>
 
-                {[
-                  { label: "Size", value: formatBytes(detailFile.size) },
-                  detailFile.width && detailFile.height
-                    ? { label: "Dimensions", value: `${detailFile.width} × ${detailFile.height}px` }
-                    : null,
-                  { label: "Uploaded", value: formatDate(detailFile.createdAt) },
-                  { label: "Type", value: detailFile.fileType || "image" },
-                ]
-                  .filter(Boolean)
-                  .map((item) => (
-                    <div key={item!.label} className="space-y-0.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {item!.label}
-                      </p>
-                      <p className="text-xs text-foreground break-all">{item!.value}</p>
-                    </div>
-                  ))}
-
-                {/* URL with copy */}
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Image URL
-                  </p>
-                  <div className="flex gap-1 items-start">
-                    <p className="text-[10px] text-muted-foreground break-all flex-1 leading-relaxed">
-                      {detailFile.url}
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/30">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      File Size
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyUrl(detailFile.url)}
-                      className="shrink-0 mt-0.5 h-5 w-5 rounded hover:bg-muted flex items-center justify-center"
-                    >
-                      <Copy className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                    </button>
+                    <p className="text-xs font-extrabold text-foreground">{formatBytes(detailFile.size)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Dimensions
+                    </p>
+                    <p className="text-xs font-mono font-semibold text-foreground">
+                      {detailFile.width && detailFile.height ? `${detailFile.width} × ${detailFile.height}px` : "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Uploaded
+                    </p>
+                    <p className="text-xs text-foreground">{formatDate(detailFile.createdAt)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Format
+                    </p>
+                    <p className="text-xs text-foreground uppercase">{detailFile.fileType || "image"}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Actions */}
-              <div className="space-y-2 pt-2 border-t border-border/40">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full h-8 text-xs gap-1.5"
-                  onClick={() => setLightboxFile(detailFile)}
-                >
-                  <Expand className="h-3.5 w-3.5" />
-                  View Full Size
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full h-8 text-xs gap-1.5"
-                  onClick={() => handleCopyUrl(detailFile.url)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy URL
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full h-8 text-xs gap-1.5 text-red-500 hover:text-red-600 hover:border-red-300"
-                  onClick={() => handleDelete([detailFile.fileId])}
-                  disabled={deletingIds.has(detailFile.fileId)}
-                >
-                  {deletingIds.has(detailFile.fileId) ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                  Delete File
-                </Button>
+              {/* Image Sizes & Transforms Section */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                    Image Size Presets
+                  </p>
+                  <span className="text-[9.5px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                    ImageKit AI
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {getImageSizePresets(detailFile.url).map((preset) => (
+                    <div
+                      key={preset.key}
+                      className="p-2.5 rounded-xl bg-card border border-border/60 hover:border-primary/50 transition-all flex items-center justify-between gap-2 shadow-2xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-bold text-foreground truncate">{preset.name}</p>
+                          <span className="text-[9px] font-bold bg-primary/10 text-primary px-1.5 py-0.2 rounded shrink-0">
+                            {preset.tag}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground truncate mt-0.5">{preset.description}</p>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyUrl(preset.url, preset.name)}
+                          className="h-7 px-2.5 rounded-lg bg-muted hover:bg-primary hover:text-primary-foreground text-xs font-semibold transition-colors flex items-center gap-1"
+                          title={`Copy ${preset.name} URL`}
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </button>
+                        <a
+                          href={preset.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-7 w-7 rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
+                          title="Open URL"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files) handleUploadFiles(e.target.files);
-          e.target.value = "";
-        }}
-      />
-
-      {/* Lightbox */}
-      {lightboxFile && (() => {
-        const idx = files.findIndex(f => f.fileId === lightboxFile.fileId);
-        return (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center"
+      {/* Fullscreen Lightbox Modal */}
+      {lightboxFile && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setLightboxFile(null)}
+        >
+          {/* Close button */}
+          <button
+            type="button"
             onClick={() => setLightboxFile(null)}
+            className="absolute top-4 right-4 z-20 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
           >
-            {/* Backdrop */}
-            <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
+            <X className="h-5 w-5" />
+          </button>
 
-            {/* Close */}
-            <button
-              type="button"
-              onClick={() => setLightboxFile(null)}
-              className="absolute top-4 right-4 z-10 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-            >
-              <X className="h-5 w-5 text-white" />
-            </button>
-
-            {/* Prev */}
-            {idx > 0 && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setLightboxFile(files[idx - 1]); }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-              >
-                <ChevronLeft className="h-5 w-5 text-white" />
-              </button>
-            )}
-
-            {/* Next */}
-            {idx < files.length - 1 && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setLightboxFile(files[idx + 1]); }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-              >
-                <ChevronRight className="h-5 w-5 text-white" />
-              </button>
-            )}
-
-            {/* Image */}
-            <div
-              className="relative z-10 flex flex-col items-center gap-4 px-16 max-w-[90vw] max-h-[90vh]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative flex items-center justify-center" style={{ maxWidth: "85vw", maxHeight: "80vh" }}>
-                <Image
-                  src={lightboxFile.url}
-                  alt={lightboxFile.name}
-                  width={lightboxFile.width || 1200}
-                  height={lightboxFile.height || 800}
-                  className="object-contain rounded-xl shadow-2xl"
-                  style={{ maxWidth: "85vw", maxHeight: "80vh", width: "auto", height: "auto" }}
-                />
-              </div>
-
-              {/* Caption bar */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-black/80 border border-white/10 backdrop-blur-md rounded-xl p-3 sm:px-4 sm:py-2.5 w-full">
-                {isLightboxEditingOpen ? (
-                  <div className="flex items-center gap-2 flex-1">
-                    <Input
-                      value={lightboxEditingName}
-                      onChange={(e) => setLightboxEditingName(e.target.value)}
-                      className="h-8 text-xs bg-white/10 border-white/20 text-white placeholder:text-white/40"
-                      placeholder="Enter new file name..."
-                      disabled={isRenaming}
-                      autoFocus
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-8 text-xs px-3 bg-brand text-white hover:bg-brand/90 shrink-0 font-medium"
-                      onClick={async () => {
-                        await handleRename(lightboxFile.fileId, lightboxEditingName);
-                        setLightboxFile((prev) => (prev ? { ...prev, name: lightboxEditingName.trim() } : null));
-                        setIsLightboxEditingOpen(false);
-                      }}
-                      disabled={isRenaming}
-                    >
-                      {isRenaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 text-xs px-2 text-white/70 hover:text-white hover:bg-white/10 shrink-0"
-                      onClick={() => setIsLightboxEditingOpen(false)}
-                      disabled={isRenaming}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
-                    <div className="min-w-0 max-w-full">
-                      <p className="text-sm font-semibold text-white truncate" title={lightboxFile.name}>
-                        {lightboxFile.name}
-                      </p>
-                      <p className="text-[11px] text-white/60">
-                        {formatBytes(lightboxFile.size)}
-                        {lightboxFile.width && ` · ${lightboxFile.width}×${lightboxFile.height}px`}
-                        {` · ${idx + 1} of ${files.length}`}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLightboxEditingName(lightboxFile.name);
-                        setIsLightboxEditingOpen(true);
-                      }}
-                      className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-brand hover:text-white text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 transition-colors ml-1"
-                      title="Rename image"
-                    >
-                      <Edit2 className="h-3.5 w-3.5 text-amber-400" />
-                      Rename
-                    </button>
-                  </div>
-                )}
-                
-                <div className="flex items-center gap-2 shrink-0">
+          {/* Prev */}
+          {(() => {
+            const idx = files.findIndex((f) => f.fileId === lightboxFile.fileId);
+            return (
+              <>
+                {idx > 0 && (
                   <button
                     type="button"
-                    onClick={() => handleCopyUrl(lightboxFile.url)}
-                    className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxFile(files[idx - 1]);
+                    }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
                   >
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy URL
+                    <ChevronLeft className="h-6 w-6" />
                   </button>
-                  <a
-                    href={lightboxFile.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 shrink-0 transition-colors"
-                    onClick={(e) => e.stopPropagation()}
+                )}
+                {idx < files.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxFile(files[idx + 1]);
+                    }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Open
-                  </a>
+                    <ChevronRight className="h-6 w-6" />
+                  </button>
+                )}
+
+                {/* Content Box */}
+                <div
+                  className="relative z-10 flex flex-col items-center gap-3 max-w-[95vw] max-h-[92vh] w-full"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div
+                    className="relative flex items-center justify-center w-full"
+                    style={{ maxHeight: "72vh" }}
+                  >
+                    <Image
+                      src={lightboxFile.url}
+                      alt={lightboxFile.name}
+                      width={lightboxFile.width || 1200}
+                      height={lightboxFile.height || 800}
+                      className="object-contain rounded-xl shadow-2xl"
+                      style={{ maxHeight: "72vh", maxWidth: "90vw", width: "auto", height: "auto" }}
+                    />
+                  </div>
+
+                  {/* Caption & Actions Bar */}
+                  <div className="flex flex-col gap-2 bg-black/85 border border-white/15 backdrop-blur-lg rounded-2xl p-3 sm:px-5 sm:py-3 w-full max-w-4xl shadow-xl">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                      {isLightboxEditingOpen ? (
+                        <div className="flex items-center gap-2 flex-1">
+                          <Input
+                            value={lightboxEditingName}
+                            onChange={(e) => setLightboxEditingName(e.target.value)}
+                            className="h-8 text-xs bg-white/10 border-white/20 text-white placeholder:text-white/40"
+                            placeholder="Enter new file name..."
+                            disabled={isRenaming}
+                            autoFocus
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-8 text-xs px-3 bg-primary text-primary-foreground font-medium"
+                            onClick={async () => {
+                              await handleRename(lightboxFile.fileId, lightboxEditingName);
+                              setLightboxFile((prev) =>
+                                prev ? { ...prev, name: lightboxEditingName.trim() } : null
+                              );
+                              setIsLightboxEditingOpen(false);
+                            }}
+                            disabled={isRenaming}
+                          >
+                            {isRenaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs px-2 text-white/70 hover:text-white hover:bg-white/10"
+                            onClick={() => setIsLightboxEditingOpen(false)}
+                            disabled={isRenaming}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                          <div className="min-w-0 max-w-full">
+                            <p className="text-sm font-bold text-white truncate" title={lightboxFile.name}>
+                              {lightboxFile.name}
+                            </p>
+                            <p className="text-[11.5px] text-white/70 flex items-center gap-2 mt-0.5">
+                              <span className="text-emerald-400 font-extrabold">{formatBytes(lightboxFile.size)}</span>
+                              {lightboxFile.width && ` · ${lightboxFile.width}×${lightboxFile.height}px`}
+                              {` · ${idx + 1} of ${files.length}`}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLightboxEditingName(lightboxFile.name);
+                              setIsLightboxEditingOpen(true);
+                            }}
+                            className="px-2 py-1 rounded-md bg-white/15 hover:bg-primary hover:text-primary-foreground text-xs font-semibold text-white flex items-center gap-1 transition-colors"
+                            title="Rename image"
+                          >
+                            <Edit2 className="h-3 w-3 text-amber-400" />
+                            Rename
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowLightboxPresets(!showLightboxPresets)}
+                          className="h-8 px-3 rounded-lg bg-primary/20 hover:bg-primary/30 border border-primary/40 text-xs text-primary font-semibold flex items-center gap-1.5 transition-colors"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {showLightboxPresets ? "Hide Sizes" : "Image Sizes"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyUrl(lightboxFile.url, "Original URL")}
+                          className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 transition-colors"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy URL
+                        </button>
+                        <a
+                          href={lightboxFile.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium flex items-center gap-1.5 transition-colors"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Open
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Expandable Image Sizes in Lightbox */}
+                    {showLightboxPresets && (
+                      <div className="pt-2 border-t border-white/15 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {getImageSizePresets(lightboxFile.url).map((preset) => (
+                          <div
+                            key={preset.key}
+                            className="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-bold text-white truncate">{preset.name}</p>
+                              <span className="text-[9px] text-white/60 font-mono">{preset.tag}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyUrl(preset.url, preset.name)}
+                              className="h-6 px-2 rounded bg-white/15 hover:bg-primary hover:text-primary-foreground text-[10px] font-semibold text-white transition-colors flex items-center gap-1 shrink-0"
+                            >
+                              <Copy className="h-2.5 w-2.5" />
+                              Copy
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+              </>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }

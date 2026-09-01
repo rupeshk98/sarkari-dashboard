@@ -40,3 +40,5 @@ next-env.d.ts
 
 /src/generated/prisma
 scratch/
+settings.json
+data/

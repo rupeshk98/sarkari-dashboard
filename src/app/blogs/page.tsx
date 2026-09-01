@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Blogs from "@/pages/Blogs";
+import Blogs from "@/views/Blogs";
 
 const BlogsPage = () => {
   return (

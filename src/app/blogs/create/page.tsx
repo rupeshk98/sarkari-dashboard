@@ -6,6 +6,8 @@ import { ArrowLeft, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublishWidget } from "@/components/ui/PublishWidget";
 import { SeoSettings } from "@/components/ui/SeoSettings";
+import { authClient } from "@/lib/auth-client";
+import { getFrontendUrl } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -312,8 +314,8 @@ const CreateBlogPostPage = () => {
                   onSaveDraft={() => handleSubmit(undefined, true)}
                   onPublish={() => handleSubmit(undefined, undefined)}
                   onPreview={() => {
-                    const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank");
+                    const frontendUrl = getFrontendUrl();
+                    window.open(`${frontendUrl}/post/${slugField || (title ? slugify(title) : "")}?preview=true`, "_blank", "noopener,noreferrer");
                   }}
                   isSubmitting={isSubmitting}
                   isEditMode={false}
@@ -342,6 +344,7 @@ const CreateBlogPostPage = () => {
                   title={title}
                   slug={slugField}
                   content={description}
+                  faqs={faqs}
                 />
               ),
             },
