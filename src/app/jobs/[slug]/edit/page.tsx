@@ -258,7 +258,7 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
         setNotificationLink(data.notificationPdf || "");
         setOfficialWebsiteLink(data.officialWebsite || "");
 
-        const isCustomTelegramValid = data.telegramLink && !data.telegramLink.includes("/...") && data.telegramLink.trim() !== "" && data.telegramLink !== "https://t.me/rupeshk";
+        const isCustomTelegramValid = data.telegramLink && !data.telegramLink.includes("/...") && data.telegramLink.trim() !== "" && data.telegramLink !== "https://t.me/fastsarkarialert";
         const isCustomWhatsappValid = data.whatsappLink && !data.whatsappLink.includes("/...") && data.whatsappLink.trim() !== "" && data.whatsappLink !== "https://chat.whatsapp.com/rupeshk";
 
         const sysTelegram = settingsData.telegramLink || (typeof window !== 'undefined' ? localStorage.getItem('telegramLink') : null) || "";
@@ -758,15 +758,15 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
                               <span className="truncate">
                                 {category
                                   ? category
-                                      .split(",")
-                                      .map((c) => {
-                                        const cTrim = c.trim().toLowerCase();
-                                        const found = categoriesList.find(
-                                          (cat) => cat.slug.toLowerCase() === cTrim || cat.name.toLowerCase() === cTrim
-                                        );
-                                        return found ? found.name : (cTrim === "current-job" || cTrim === "latest-jobs" ? "All India Govt Jobs" : c.trim());
-                                      })
-                                      .join(", ")
+                                    .split(",")
+                                    .map((c) => {
+                                      const cTrim = c.trim().toLowerCase();
+                                      const found = categoriesList.find(
+                                        (cat) => cat.slug.toLowerCase() === cTrim || cat.name.toLowerCase() === cTrim
+                                      );
+                                      return found ? found.name : (cTrim === "current-job" || cTrim === "latest-jobs" ? "All India Govt Jobs" : c.trim());
+                                    })
+                                    .join(", ")
                                   : "All India Govt Jobs"}
                               </span>
                               <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
@@ -878,9 +878,8 @@ const EditJobPage = ({ params }: EditJobPageProps) => {
                                       key={st.id || st.slug}
                                       type="button"
                                       onClick={() => setStateName(st.slug)}
-                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
-                                        stateName === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
-                                      }`}
+                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${stateName === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
+                                        }`}
                                     >
                                       <span>{st.name}</span>
                                       {stateName === st.slug && <span>✓</span>}

@@ -31,7 +31,7 @@ export const defaultSettings = {
   allowUserRegistration: true,
   siteDescription: "Your trusted source for government job notifications, admit cards, results, and more.",
   contactEmail: "fastsarkarialert@gmail.com",
-  telegramLink: "https://t.me/rupeshk",
+  telegramLink: "https://t.me/fastsarkarialert",
   whatsappLink: "https://chat.whatsapp.com/...",
   facebookLink: "https://www.facebook.com/Fastsarkarialert",
   instagramLink: "https://www.instagram.com/Fastsarkarialert",

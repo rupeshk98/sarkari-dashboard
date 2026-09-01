@@ -677,7 +677,7 @@ export const SeoSettings = ({
         "url": siteUrl,
         "logo": `${siteUrl}/logo.png`,
         "sameAs": [
-          "https://t.me/rupeshk",
+          "https://t.me/fastsarkarialert",
           "https://www.facebook.com/Fastsarkarialert",
           "https://www.instagram.com/Fastsarkarialert"
         ]
