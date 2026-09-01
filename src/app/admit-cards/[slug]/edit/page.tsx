@@ -718,15 +718,6 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link</Label>
-                      <Input
-                        id="applyLink"
-                        value={applyLink}
-                        onChange={(e) => setApplyLink(e.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2">
                       <Label htmlFor="applicantLogin">Applicant Login Link</Label>
                       <Input
                         id="applicantLogin"
