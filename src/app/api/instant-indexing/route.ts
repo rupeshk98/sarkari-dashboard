@@ -3,11 +3,11 @@ import crypto from "crypto";
 import { getSettings, saveSettings } from "@/lib/settings-db";
 import { submitToIndexNow, submitToGoogleIndexing, IndexingHistoryItem } from "@/lib/instant-indexing-service";
 
-export async function GET() {
+export const GET = async () => {
   try {
     const settings = await getSettings();
     return NextResponse.json({
-      siteUrl: process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com",
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000",
       indexNowApiKey: (settings as any).indexNowApiKey || "2463a9b61c8a4d09abc0dbf1ca7d0cc9",
       indexNowAutoSubmitPosts: Boolean((settings as any).indexNowAutoSubmitPosts ?? true),
       indexNowAutoSubmitPages: Boolean((settings as any).indexNowAutoSubmitPages ?? true),
@@ -19,14 +19,14 @@ export async function GET() {
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Failed to load Instant Indexing settings" }, { status: 500 });
   }
-}
+};
 
-export async function POST(req: Request) {
+export const POST = async (req: Request) => {
   try {
     const body = await req.json();
     const { action } = body;
     const settings = await getSettings();
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
 
     // 1. Submit URLs manually from Console tab
     if (action === "submit_urls") {
@@ -167,4 +167,4 @@ export async function POST(req: Request) {
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "An error occurred" }, { status: 500 });
   }
-}
+};

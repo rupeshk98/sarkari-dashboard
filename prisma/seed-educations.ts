@@ -68,12 +68,24 @@ const defaultEducations = [
   { name: "8th Pass", slug: "8th-pass" },
   { name: "10th Pass", slug: "10th-pass" },
   { name: "12th Pass", slug: "12th-pass" },
-  { name: "Diploma", slug: "diploma" },
   { name: "ITI", slug: "iti" },
+  { name: "Diploma", slug: "diploma" },
+  { name: "Graduate", slug: "graduate" },
+  { name: "Any Graduate", slug: "any-graduate" },
   { name: "B.Tech/B.E", slug: "btech-be" },
   { name: "B.Com", slug: "bcom" },
-  { name: "Any Graduate", slug: "any-graduate" },
-  { name: "Post Graduate", slug: "post-graduate" }
+  { name: "B.Sc", slug: "bsc" },
+  { name: "BA", slug: "ba" },
+  { name: "BCA", slug: "bca" },
+  { name: "B.Ed", slug: "bed" },
+  { name: "Post Graduate", slug: "post-graduate" },
+  { name: "MCA", slug: "mca" },
+  { name: "MBBS", slug: "mbbs" },
+  { name: "Nursing", slug: "nursing" },
+  { name: "Pharmacy", slug: "pharmacy" },
+  { name: "LLB", slug: "llb" },
+  { name: "CA / ICWA", slug: "ca-icwa" },
+  { name: "Ph.D", slug: "phd" }
 ];
 
 const main = async () => {

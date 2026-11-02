@@ -9,7 +9,7 @@ const GEMINI_MODELS = [
   "gemini-2.0-flash",
 ];
 
-async function callGeminiApi(apiKey: string, prompt: string): Promise<string> {
+const callGeminiApi = async (apiKey: string, prompt: string): Promise<string> => {
   let lastError: any = null;
 
   for (const model of GEMINI_MODELS) {
@@ -48,9 +48,9 @@ async function callGeminiApi(apiKey: string, prompt: string): Promise<string> {
   }
 
   throw lastError || new Error("Failed to generate content with Gemini AI models.");
-}
+};
 
-export async function POST(req: Request) {
+export const POST = async (req: Request) => {
   try {
     const body = await req.json();
     const { title, slug, description, content, state, selectedSchemas, faqs } = body;
@@ -65,8 +65,8 @@ export async function POST(req: Request) {
 
     const effectiveTitle = title || "Government Job Recruitment 2026";
     const effectiveSlug = slug || "job-recruitment-2026";
-    const siteUrl = "https://www.fastsarkarialert.com";
-    const postUrl = `${siteUrl}/post/${effectiveSlug}`;
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.FRONTEND_URL || "http://localhost:3000";
+    const postUrl = `${siteUrl.replace(/\/$/, "")}/post/${effectiveSlug}`;
     const schemasList = Array.isArray(selectedSchemas) && selectedSchemas.length > 0
       ? selectedSchemas
       : ["JobPosting", "Article", "FAQPage", "BreadcrumbList", "Organization"];
@@ -181,4 +181,4 @@ Return ONLY clean, valid JSON formatted as a multi-schema graph:
       { status: 500 }
     );
   }
-}
+};

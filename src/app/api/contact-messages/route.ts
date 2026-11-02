@@ -8,7 +8,7 @@ import crypto from "crypto";
 // ── Local File System Fallback Storage ───────────────────────────────────────
 const DATA_FILE = path.join(process.cwd(), "data", "contact-messages.json");
 
-function ensureFileExists() {
+const ensureFileExists = () => {
   try {
     const dir = path.dirname(DATA_FILE);
     if (!fs.existsSync(dir)) {
@@ -20,9 +20,9 @@ function ensureFileExists() {
   } catch (err) {
     console.error("Error ensuring data file exists:", err);
   }
-}
+};
 
-function readLocalMessages(): any[] {
+const readLocalMessages = (): any[] => {
   try {
     ensureFileExists();
     if (!fs.existsSync(DATA_FILE)) return [];
@@ -32,27 +32,27 @@ function readLocalMessages(): any[] {
     console.error("Error reading local contact messages:", err);
     return [];
   }
-}
+};
 
-function writeLocalMessages(messages: any[]) {
+const writeLocalMessages = (messages: any[]) => {
   try {
     ensureFileExists();
     fs.writeFileSync(DATA_FILE, JSON.stringify(messages, null, 2), "utf-8");
   } catch (err) {
     console.error("Error writing local contact messages:", err);
   }
-}
+};
 
 // ── In-memory cache ──────────────────────────────────────────────────────────
 const contactMessagesCache = new Map<string, { data: unknown; ts: number }>();
 const CACHE_TTL = 30 * 1000; // 30 seconds
 
-export function clearContactMessagesCache() {
+export const clearContactMessagesCache = () => {
   contactMessagesCache.clear();
-}
+};
 
 // ── GET — list all messages (admin only) ─────────────────────────────────────
-export const GET = async (req: Request) => {
+export const GET = async (_req: Request) => {
   try {
     const session = await getSessionCached();
     if (!session || (session.user as any).role !== "admin") {
@@ -67,14 +67,18 @@ export const GET = async (req: Request) => {
       });
     }
 
-    // 1. Fetch DB messages
+    // 1. Fetch DB messages (with 1.5s timeout to prevent hanging)
     let dbMessages: any[] = [];
     try {
-      dbMessages = await (prisma as any).contactMessage.findMany({
-        orderBy: { createdAt: "desc" },
-      });
-    } catch (err: any) {
-      // Table doesn't exist yet or DB temporarily unreachable
+      if ((prisma as any)?.contactMessage?.findMany) {
+        dbMessages = await Promise.race([
+          (prisma as any).contactMessage.findMany({
+            orderBy: { createdAt: "desc" },
+          }),
+          new Promise<any[]>((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 1500)),
+        ]);
+      }
+    } catch {
       dbMessages = [];
     }
 
@@ -129,13 +133,20 @@ export const POST = async (req: NextRequest) => {
     localMsgs.unshift(newMsg);
     writeLocalMessages(localMsgs);
 
-    // 2. Try DB insertion if available
+    // 2. Try DB insertion in background without blocking response
     try {
-      await (prisma as any).contactMessage.create({
-        data: { id, name, email, subject, title: title || null, message, isRead: false },
-      });
-    } catch (dbErr: any) {
-      // Saved to local JSON storage. DB sync will happen once table exists.
+      if ((prisma as any)?.contactMessage?.create) {
+        Promise.race([
+          (prisma as any).contactMessage.create({
+            data: { id, name, email, subject, title: title || null, message, isRead: false },
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 1500)),
+        ]).catch(() => {
+          // Handled: message is already safely stored in local JSON
+        });
+      }
+    } catch {
+      // Ignored: already saved in local JSON storage
     }
 
     clearContactMessagesCache();

@@ -14,7 +14,6 @@ import {
   RotateCcw,
   LayoutGrid,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 export interface MetaBoxItem {
@@ -32,10 +31,10 @@ interface WordPressDragDropContainerProps {
   boxes: MetaBoxItem[];
 }
 
-export function WordPressDragDropContainer({
+export const WordPressDragDropContainer = ({
   storageKey,
   boxes,
-}: WordPressDragDropContainerProps) {
+}: WordPressDragDropContainerProps) => {
   const [mounted, setMounted] = useState(false);
   const [mainBoxIds, setMainBoxIds] = useState<string[]>([]);
   const [sidebarBoxIds, setSidebarBoxIds] = useState<string[]>([]);
@@ -203,9 +202,11 @@ export function WordPressDragDropContainer({
   return (
     <div className="space-y-4">
       {/* Screen Options Reset Bar */}
-      <div className="flex items-center justify-between bg-card/60 backdrop-blur border border-border/60 rounded-lg px-4 py-2 text-xs text-muted-foreground shadow-xs">
-        <span className="flex items-center gap-1.5 font-medium">
-          <LayoutGrid className="h-3.5 w-3.5 text-primary" />
+      <div className="flex items-center justify-between bg-card/70 backdrop-blur-xl border border-border/60 rounded-2xl px-4 py-2.5 text-xs text-muted-foreground shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
+        <span className="flex items-center gap-2 font-semibold text-foreground/85">
+          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <LayoutGrid className="h-3.5 w-3.5" />
+          </div>
           WordPress Meta Box Layout: Drag handles or use arrows to reorder sections.
         </span>
         <Button
@@ -213,9 +214,9 @@ export function WordPressDragDropContainer({
           variant="ghost"
           size="sm"
           onClick={handleResetLayout}
-          className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
+          className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
         >
-          <RotateCcw className="h-3 w-3" />
+          <RotateCcw className="h-3.5 w-3.5" />
           Reset Layout
         </Button>
       </div>
@@ -228,7 +229,7 @@ export function WordPressDragDropContainer({
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
-                className={`lg:col-span-3 space-y-6 transition-colors duration-200 rounded-xl p-1 ${
+                className={`lg:col-span-3 space-y-6 transition-colors duration-200 rounded-2xl p-1 ${
                   snapshot.isDraggingOver ? "bg-primary/5 border border-dashed border-primary/30" : ""
                 }`}
               >
@@ -331,7 +332,7 @@ export function WordPressDragDropContainer({
       </DragDropContext>
     </div>
   );
-}
+};
 
 interface MetaBoxWrapperProps {
   box: MetaBoxItem;
@@ -344,7 +345,7 @@ interface MetaBoxWrapperProps {
   dragHandleProps?: any;
 }
 
-function MetaBoxWrapper({
+const MetaBoxWrapper = ({
   box,
   isCollapsed,
   onToggleCollapse,
@@ -353,16 +354,16 @@ function MetaBoxWrapper({
   canMoveUp,
   canMoveDown,
   dragHandleProps,
-}: MetaBoxWrapperProps) {
+}: MetaBoxWrapperProps) => {
   return (
     <div className="relative group">
       {/* Handle Header bar overlay if component has internal card header */}
-      <div className="flex items-center justify-between bg-muted/40 hover:bg-muted/70 border border-border/60 border-b-0 rounded-t-lg px-3 py-1.5 transition-colors">
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground select-none cursor-grab active:cursor-grabbing" {...dragHandleProps}>
-          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/70 group-hover:text-primary transition-colors" />
-          <span>{box.title}</span>
+      <div className="flex items-center justify-between bg-muted/40 hover:bg-muted/70 border border-border/60 border-b-0 rounded-t-2xl px-4 py-2 transition-all duration-200">
+        <div className="flex items-center gap-2 text-xs font-bold text-foreground/80 select-none cursor-grab active:cursor-grabbing" {...dragHandleProps}>
+          <GripVertical className="h-4 w-4 text-muted-foreground/60 group-hover:text-primary transition-colors" />
+          <span className="tracking-tight">{box.title}</span>
         </div>
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
@@ -370,7 +371,7 @@ function MetaBoxWrapper({
             onClick={onMoveUp}
             disabled={!canMoveUp}
             title="Move Up"
-            className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-30"
+            className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background/80 disabled:opacity-25"
           >
             <ChevronUp className="h-3.5 w-3.5" />
           </Button>
@@ -381,7 +382,7 @@ function MetaBoxWrapper({
             onClick={onMoveDown}
             disabled={!canMoveDown}
             title="Move Down"
-            className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-30"
+            className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background/80 disabled:opacity-25"
           >
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
@@ -392,7 +393,7 @@ function MetaBoxWrapper({
               size="icon"
               onClick={onToggleCollapse}
               title={isCollapsed ? "Expand Section" : "Collapse Section"}
-              className="h-6 w-6 text-muted-foreground hover:text-foreground ml-1"
+              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background/80 ml-0.5"
             >
               {isCollapsed ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -405,9 +406,9 @@ function MetaBoxWrapper({
       </div>
 
       {/* Main Content Body */}
-      <div className={`transition-all duration-200 overflow-hidden ${isCollapsed ? "max-h-0 opacity-0" : "max-h-[5000px] opacity-100"}`}>
+      <div className={`transition-all duration-200 overflow-hidden ${isCollapsed ? "max-h-0 opacity-0" : "max-h-[5000px] opacity-100"} [&>div]:rounded-t-none [&>div]:border-t-0`}>
         {box.component}
       </div>
     </div>
   );
-}
+};

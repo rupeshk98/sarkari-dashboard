@@ -11,7 +11,7 @@ export interface JobPost {
   applicationFee: string;
   salary: string;
   lastDate: string;
-  status: 'NEW' | 'OUT' | 'PDF' | 'DATE' | 'ALERT' | 'SOON' | 'STARTED';
+  status: 'Apply Online' | 'Closing Soon' | 'NEW' | 'OUT' | 'PDF' | 'DATE' | 'ALERT' | 'SOON' | 'STARTED' | (string & {});
   notificationDate: string;
   onlineFormStart: string;
   admitCard: string;
@@ -886,16 +886,32 @@ export const answerKeys: AnswerKey[] = [
 ];
 
 export const categories: Category[] = [
-  { id: '1', name: 'All India Govt Jobs', slug: 'current-job', icon: 'Briefcase', jobCount: 0, description: 'All India Government Jobs', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '2', name: 'Bank Jobs', slug: 'bank', icon: 'Landmark', jobCount: 0, description: 'Banking sector recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '3', name: 'Teaching Jobs', slug: 'teaching', icon: 'GraduationCap', jobCount: 0, description: 'Teaching and faculty positions', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '4', name: 'Railway Jobs', slug: 'railway', icon: 'Train', jobCount: 0, description: 'Indian Railways recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '5', name: 'Police/Defence Jobs', slug: 'police-defence', icon: 'Shield', jobCount: 0, description: 'Police and Defence forces recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '6', name: 'Engineering Jobs', slug: 'engineering', icon: 'Wrench', jobCount: 0, description: 'Engineering and technical positions', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '7', name: 'Medical Jobs', slug: 'medical', icon: 'Heart', jobCount: 0, description: 'Medical and healthcare positions', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '8', name: 'SSC Jobs', slug: 'ssc', icon: 'FileText', jobCount: 0, description: 'SSC examinations and recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '9', name: 'UPSC Jobs', slug: 'upsc', icon: 'Building2', jobCount: 0, description: 'UPSC examinations and recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
-  { id: '10', name: 'Education', slug: 'education', icon: 'BookOpen', jobCount: 0, description: 'Education department jobs', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '1', name: 'Latest Jobs', slug: 'latest-jobs', icon: 'Building2', jobCount: 0, description: 'All India Central and State government recruitment notifications', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '2', name: 'Bank Jobs', slug: 'bank', icon: 'Landmark', jobCount: 0, description: 'Banking and financial sector recruitment (IBPS, SBI, RBI, NABARD)', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '3', name: 'Teaching Jobs', slug: 'teaching', icon: 'BookOpen', jobCount: 0, description: 'Teaching faculty, professor, lecturer, and TET vacancies', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '4', name: 'Railway Jobs', slug: 'railway', icon: 'Train', jobCount: 0, description: 'Indian Railways RRB & RRC recruitment notifications', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '5', name: 'Police & Defence Jobs', slug: 'police-defence', icon: 'Shield', jobCount: 0, description: 'Police and Defence forces recruitment across India', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '6', name: 'Defence Jobs', slug: 'defence', icon: 'Shield', jobCount: 0, description: 'Indian Army, Navy, Air Force, and Coast Guard recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '7', name: 'Post Office (GDS)', slug: 'post-office', icon: 'Mail', jobCount: 0, description: 'India Post Gramin Dak Sevak (GDS) and Postal Department vacancies', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '8', name: 'Insurance Jobs', slug: 'insurance', icon: 'Coins', jobCount: 0, description: 'LIC, NIACL, GIC, UIIC, and general insurance recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '9', name: 'PSU Jobs', slug: 'psu', icon: 'Building2', jobCount: 0, description: 'Maharatna & Navratna Public Sector Undertakings recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '10', name: 'Apprentice Jobs', slug: 'apprentice', icon: 'Wrench', jobCount: 0, description: 'Trade Apprentice, Graduate Apprentice, and ITI/Diploma training', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '11', name: 'Engineering Jobs', slug: 'engineering', icon: 'Briefcase', jobCount: 0, description: 'Engineering and technical government vacancies', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '12', name: 'Medical Jobs', slug: 'medical', icon: 'Stethoscope', jobCount: 0, description: 'Medical officer, doctor, and healthcare professional jobs', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '13', name: 'Nursing Jobs', slug: 'nursing', icon: 'HeartPulse', jobCount: 0, description: 'Staff Nurse, Nursing Officer, CHO, ANM, and GNM positions', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '14', name: 'SSC Jobs', slug: 'ssc', icon: 'FileText', jobCount: 0, description: 'Staff Selection Commission examinations and recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '15', name: 'UPSC Jobs', slug: 'upsc', icon: 'Globe', jobCount: 0, description: 'UPSC Civil Services, Engineering, and central recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '16', name: 'Court Jobs', slug: 'court', icon: 'Scale', jobCount: 0, description: 'Supreme Court, High Court, and District Court recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '17', name: 'Clerk & Steno Jobs', slug: 'clerk', icon: 'FileText', jobCount: 0, description: 'LDC, UDC, Office Assistant, DEO, and Stenographer recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '18', name: 'Forest Jobs', slug: 'forest', icon: 'Trees', jobCount: 0, description: 'Van Vibhag recruitment for Forest Guard, Forester, and Ranger', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '19', name: 'Agriculture Jobs', slug: 'agriculture', icon: 'Sprout', jobCount: 0, description: 'Krishi Vibhag, ADO, ICAR, and Agriculture Officer vacancies', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '20', name: 'Finance & Accounts', slug: 'finance', icon: 'Coins', jobCount: 0, description: 'Income Tax, GST Inspector, CAG Auditor, and Treasury Officer jobs', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '21', name: 'State PSC Jobs', slug: 'state-psc', icon: 'Landmark', jobCount: 0, description: 'State Public Service Commission exams across 28 states', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '22', name: 'Education', slug: 'education', icon: 'GraduationCap', jobCount: 0, description: 'Education department notifications and entrance exams', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '23', name: 'Indian Army', slug: 'army', icon: 'Award', jobCount: 0, description: 'Indian Army Agniveer Rally and Officer entries', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '24', name: 'Indian Navy', slug: 'navy', icon: 'Anchor', jobCount: 0, description: 'Indian Navy Agniveer and Officer entries', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '25', name: 'Indian Air Force', slug: 'air-force', icon: 'Plane', jobCount: 0, description: 'Indian Air Force Agniveer Vayu and AFCAT recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
+  { id: '26', name: 'Paramilitary Forces', slug: 'paramilitary', icon: 'Shield', jobCount: 0, description: 'CRPF, BSF, CISF, ITBP, SSB Constable GD and Sub-Inspector recruitment', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-05-13T00:00:00Z' },
 ];
 
 export const states: State[] = [

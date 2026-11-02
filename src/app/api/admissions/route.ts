@@ -37,9 +37,9 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
 
 export const dynamic = "force-dynamic";
 
-export function clearAdmissionsApiCache() {
+export const clearAdmissionsApiCache = () => {
   // Clears route cache
-}
+};
 
 export const GET = async (req: Request) => {
   try {
@@ -199,7 +199,7 @@ export const POST = async (req: Request) => {
         slug,
         category: category || "current-job",
         state: state || "all-india",
-        lastDate,
+        lastDate: finalLastDate,
         status: status !== undefined ? status : "NEW",
         applyLink: finalApplyLink,
         description: description || "",

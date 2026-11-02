@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+import { computeAutoJobStatus } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
@@ -17,7 +18,7 @@ const notFoundCache: Map<string, number> = g.__sarkari_notFoundCache;
 const CACHE_TTL = 86400000; // 24 hours
 const NOT_FOUND_TTL = 60000; // 60 seconds negative cache
 
-export function clearPostCache(slug?: string) {
+export const clearPostCache = (slug?: string) => {
   const g = globalThis as any;
   if (g.__sarkari_postCache) {
     if (slug) g.__sarkari_postCache.delete(slug);
@@ -27,14 +28,15 @@ export function clearPostCache(slug?: string) {
     if (slug) g.__sarkari_notFoundCache.delete(slug);
     else g.__sarkari_notFoundCache.clear();
   }
-}
+};
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    const { slug } = await params;
+    const { slug: rawSlug } = await params;
+    const slug = rawSlug ? decodeURIComponent(rawSlug) : "";
 
     if (!slug) {
       return NextResponse.json({ error: "Slug is required" }, { status: 400 });
@@ -138,7 +140,7 @@ export async function GET(
       slug: post.slug,
       isDraft: isDraft,
       isPreview: isDraft || isPrivate,
-      category: post.category && post.category !== "other" ? post.category : (type || "current-job"),
+      category: post.category && post.category !== "other" ? post.category : (type || "latest-jobs"),
       education: post.education || "",
       state: post.state || "all-india",
       totalPosts: post.totalPosts || 0,
@@ -147,7 +149,7 @@ export async function GET(
       applicationFee: post.applicationFee || "",
       salary: post.salary || "",
       lastDate: post.lastDate || post.examDate || post.resultDate || "",
-      status: post.status || "NEW",
+      status: type === "job" ? computeAutoJobStatus(post) : (post.status || "NEW"),
       notificationDate: post.notificationDate || "",
       onlineFormStart: post.onlineFormStart || "",
       admitCard: post.admitCard || post.downloadLink || post.admitCardLink || "",
@@ -231,4 +233,4 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+};

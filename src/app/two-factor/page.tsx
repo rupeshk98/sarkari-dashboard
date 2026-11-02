@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, KeyRound, ArrowRight, RefreshCw } from "lucide-react";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { KeyRound, ArrowRight, RefreshCw, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
 const TwoFactorPage = () => {
@@ -18,145 +19,137 @@ const TwoFactorPage = () => {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code) {
-      toast.error("Please enter the verification code");
+    const cleanCode = code.trim();
+    if (!cleanCode) {
+      toast.error("Please enter your verification code.");
       return;
     }
 
     setLoading(true);
     try {
       if (isBackup) {
-        // Verify Backup Code
         await authClient.twoFactor.verifyBackupCode(
-          { code: code.trim() },
+          { code: cleanCode },
           {
             onSuccess: () => {
-              toast.success("Successfully logged in using backup code!");
+              toast.success("Successfully authenticated with backup recovery code!");
               router.push("/");
               router.refresh();
             },
             onError: (ctx) => {
-              toast.error(ctx.error.message || "Invalid backup code");
+              toast.error(ctx.error.message || "Invalid backup recovery code.");
               setLoading(false);
             },
           }
         );
       } else {
-        // Verify TOTP Code
         await authClient.twoFactor.verifyTotp(
-          { code: code.trim() },
+          { code: cleanCode },
           {
             onSuccess: () => {
-              toast.success("Code verified! Welcome back.");
+              toast.success("Two-factor code verified! Welcome back.");
               router.push("/");
               router.refresh();
             },
             onError: (ctx) => {
-              toast.error(ctx.error.message || "Invalid verification code");
+              toast.error(ctx.error.message || "Invalid authenticator code. Check clock sync or re-enter.");
               setLoading(false);
             },
           }
         );
       }
     } catch (err: any) {
-      toast.error(err.message || "An error occurred during verification");
+      toast.error(err.message || "An unexpected error occurred during two-factor verification.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-12">
-      {/* ── Abstract Background Glows ─────────────────────── */}
-      <div className="absolute top-1/4 left-1/2 -z-10 h-[350px] w-[350px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-[130px]" />
-      <div className="absolute bottom-1/4 left-1/3 -z-10 h-[280px] w-[280px] rounded-full bg-indigo-500/10 blur-[100px]" />
-
-      <div className="w-full max-w-[440px] space-y-6">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2 animate-fade-in">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-primary to-indigo-500 shadow-lg shadow-primary/25 animate-float">
-            <ShieldCheck className="h-6 w-6 text-white" />
+    <AuthShell
+      title={isBackup ? "Backup Recovery Code" : "Two-Factor Verification"}
+      subtitle={
+        isBackup
+          ? "Enter one of your emergency recovery codes to regain console access"
+          : "Enter the 6-digit dynamic code from your authenticator application"
+      }
+      currentTab="two-factor"
+      badge={{
+        text: "Two-Factor Authenticator",
+        variant: "default",
+      }}
+    >
+      <form onSubmit={handleVerify} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="code" className="text-xs font-bold text-foreground/90">
+            {isBackup ? "8-Character Recovery Code" : "6-Digit Authenticator Code"}
+          </Label>
+          <div className="relative group">
+            <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60 transition-colors group-focus-within:text-primary" />
+            <Input
+              id="code"
+              type="text"
+              autoComplete="one-time-code"
+              placeholder={isBackup ? "XXXX-XXXX" : "000 000"}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="h-12 pl-10.5 border-border/70 bg-background/60 backdrop-blur-sm text-center font-mono tracking-widest text-lg focus-visible:ring-primary/25 rounded-xl transition-all"
+              maxLength={isBackup ? 20 : 7}
+              required
+              autoFocus
+            />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Fast Sarkari Alert
-          </h2>
-          <p className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
-            Two-Factor Authentication
+          <p className="text-[11px] text-muted-foreground text-center pt-1">
+            {isBackup
+              ? "Each backup code can only be used once."
+              : "Codes refresh every 30 seconds on your device."}
           </p>
         </div>
 
-        {/* 2FA Card */}
-        <Card className="sch-card relative overflow-hidden border-border/50 bg-card/65 backdrop-blur-xl shadow-2xl">
-          <CardHeader className="space-y-1 pb-6">
-            <CardTitle className="text-xl font-bold text-foreground">
-              {isBackup ? "Verify Backup Code" : "Security Verification"}
-            </CardTitle>
-            <CardDescription className="text-sm font-medium">
-              {isBackup
-                ? "Enter one of your 8-character backup recovery codes to log in"
-                : "Enter the 6-digit code from your authenticator app (Authy, Google Authenticator, etc.)"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleVerify} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="code" className="text-xs font-bold text-foreground/80">
-                  {isBackup ? "Backup Recovery Code" : "Verification Code"}
-                </Label>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-                  <Input
-                    id="code"
-                    type="text"
-                    placeholder={isBackup ? "XXXX-XXXX" : "000000"}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    className="h-11 pl-10 border-border/60 bg-background/50 focus-visible:ring-primary/30 text-center font-mono tracking-widest text-lg"
-                    maxLength={isBackup ? 20 : 6}
-                    required
-                    autoFocus
-                  />
-                </div>
-              </div>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/25 mt-4 cursor-pointer relative overflow-hidden group"
+        >
+          {loading ? (
+            <span className="flex items-center gap-2 justify-center">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Verifying Security Token...
+            </span>
+          ) : (
+            <span className="flex items-center justify-center gap-2">
+              <span>Verify & Continue</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          )}
+        </Button>
+      </form>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="btn-primary-glow w-full h-11 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 mt-6 cursor-pointer"
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2 justify-center">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Verifying...
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-1.5">
-                    Confirm Verification <ArrowRight className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-            </form>
+      {/* Switch Method & Back to Login */}
+      <div className="mt-6 pt-5 border-t border-border/40 space-y-3 text-center text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            setIsBackup(!isBackup);
+            setCode("");
+          }}
+          className="inline-flex items-center gap-1.5 font-bold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline cursor-pointer"
+        >
+          <RefreshCw className="h-3 w-3" />
+          <span>{isBackup ? "Use Authenticator App (TOTP)" : "Use Backup Recovery Code"}</span>
+        </button>
 
-            <div className="mt-6 text-center text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsBackup(!isBackup);
-                  setCode("");
-                }}
-                className="flex items-center gap-1.5 mx-auto font-bold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline cursor-pointer"
-              >
-                <RefreshCw className="h-3 w-3" />
-                {isBackup ? "Use Authenticator App" : "Use Backup Recovery Code"}
-              </button>
-            </div>
-          </CardContent>
-
-          {/* Bottom decorative bar */}
-          <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-primary via-orange-400 to-indigo-500" />
-        </Card>
+        <div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors font-medium"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            <span>Return to Sign In</span>
+          </Link>
+        </div>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 

@@ -15,7 +15,7 @@ if (typeof window !== "undefined" && !(window as any)[Symbol.for("fetch-cached")
   (window as any)[Symbol.for("original-fetch")] = originalFetch;
   (window as any)[Symbol.for("fetch-cached")] = true;
 
-  window.fetch = async function (input: RequestInfo | URL, init?: RequestInit) {
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
     
     // Determine request method

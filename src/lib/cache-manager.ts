@@ -27,95 +27,95 @@ import { clearContactMessagesCache } from "@/app/api/contact-messages/route";
 
 // ── Granular Backend Cache Flushers ─────────────────────────────
 
-export function flushJobBackendCaches(slug?: string) {
+export const flushJobBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearJobsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushAdmitCardBackendCaches(slug?: string) {
+export const flushAdmitCardBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearAdmitCardsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushResultBackendCaches(slug?: string) {
+export const flushResultBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearResultsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushAnswerKeyBackendCaches(slug?: string) {
+export const flushAnswerKeyBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearAnswerKeysApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushSyllabusBackendCaches(slug?: string) {
+export const flushSyllabusBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearSyllabusApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushAdmissionBackendCaches(slug?: string) {
+export const flushAdmissionBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearAdmissionsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushYojanaBackendCaches(slug?: string) {
+export const flushYojanaBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearYojanasApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushScholarshipBackendCaches(slug?: string) {
+export const flushScholarshipBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearScholarshipsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushUniversityUpdateBackendCaches(slug?: string) {
+export const flushUniversityUpdateBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearListingsCache(); } catch {}
   try { clearStateListingsCache(); } catch {}
   try { clearUniversityUpdatesApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushBlogBackendCaches(slug?: string) {
+export const flushBlogBackendCaches = (slug?: string) => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(slug); } catch {}
   try { clearBlogsApiCache(); } catch {}
   try { clearStatsAdminCache(); } catch {}
-}
+};
 
-export function flushTaxonomyBackendCaches() {
+export const flushTaxonomyBackendCaches = () => {
   try { clearCategoriesCache(); } catch {}
   try { clearStatesCache(); } catch {}
   try { clearEducationsCache(); } catch {}
@@ -125,9 +125,9 @@ export function flushTaxonomyBackendCaches() {
   try { clearStatesAdminCache(); } catch {}
   try { clearEducationsAdminCache(); } catch {}
   try { clearDesignationsAdminCache(); } catch {}
-}
+};
 
-export function flushAllBackendCaches() {
+export const flushAllBackendCaches = () => {
   try { clearHomepageCache(); } catch {}
   try { clearPostCache(); } catch {}
   try { clearCategoriesCache(); } catch {}
@@ -154,7 +154,7 @@ export function flushAllBackendCaches() {
   try { clearYojanasApiCache(); } catch {}
   try { clearMediaApiCache(); } catch {}
   try { clearContactMessagesCache(); } catch {}
-}
+};
 
 // ── Granular Frontend Cache Revalidation ────────────────────────
 
@@ -176,15 +176,13 @@ export type ResourceType =
   | "settings"
   | "all";
 
-export async function revalidateFrontendResource(type: ResourceType, slug?: string): Promise<boolean> {
+export const revalidateFrontendResource = async (type: ResourceType, slug?: string): Promise<boolean> => {
   const secret = process.env.REVALIDATE_SECRET || "sarkari_cache_secret_2026";
 
-  const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+  const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const slugParam = slug ? `&slug=${encodeURIComponent(slug)}` : "";
   const targets = [
     `${frontendUrl.replace(/\/$/, "")}/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-    `https://www.fastsarkarialert.com/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-    `https://fastsarkarialert.com/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
     `http://localhost:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
     `http://127.0.0.1:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
   ];
@@ -207,8 +205,8 @@ export async function revalidateFrontendResource(type: ResourceType, slug?: stri
 
   const results = await Promise.allSettled(promises);
   return results.some((r) => r.status === "fulfilled" && r.value === true);
-}
+};
 
-export async function revalidateFrontendAll(): Promise<boolean> {
+export const revalidateFrontendAll = async (): Promise<boolean> => {
   return revalidateFrontendResource("all");
-}
+};

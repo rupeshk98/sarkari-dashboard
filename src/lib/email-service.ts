@@ -11,12 +11,12 @@ export interface SendEmailOptions {
 /**
  * Get active SMTP configuration from environment variables or settings
  */
-async function getSmtpConfig() {
+const getSmtpConfig = async () => {
   const host = process.env.SMTP_HOST || process.env.EMAIL_SERVER_HOST;
   const port = parseInt(process.env.SMTP_PORT || process.env.EMAIL_SERVER_PORT || "587", 10);
   const user = process.env.SMTP_USER || process.env.SMTP_EMAIL || process.env.EMAIL_SERVER_USER;
   const pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || process.env.EMAIL_SERVER_PASSWORD;
-  const from = process.env.SMTP_FROM || process.env.EMAIL_FROM || "Fast Sarkari Alert <no-reply@fastsarkarialert.com>";
+  const from = process.env.SMTP_FROM || process.env.EMAIL_FROM || "Fast Sarkari Alert <no-reply@example.com>";
   const secure = process.env.SMTP_SECURE === "true" || port === 465;
 
   if (host && user && pass) {
@@ -51,12 +51,12 @@ async function getSmtpConfig() {
   }
 
   return null;
-}
+};
 
 /**
  * Send an email using SMTP transporter, or log to console if SMTP is not configured
  */
-export async function sendEmail(options: SendEmailOptions): Promise<{ success: boolean; simulated?: boolean; messageId?: string }> {
+export const sendEmail = async (options: SendEmailOptions): Promise<{ success: boolean; simulated?: boolean; messageId?: string }> => {
   const config = await getSmtpConfig();
 
   if (!config) {
@@ -91,12 +91,12 @@ export async function sendEmail(options: SendEmailOptions): Promise<{ success: b
     console.error("[EmailService] Failed to send email via SMTP:", error?.message || error);
     throw new Error(`Failed to deliver email: ${error?.message || "SMTP error"}`);
   }
-}
+};
 
 /**
  * Send a 6-digit OTP email for password reset with modern, premium styling
  */
-export async function sendPasswordResetOtpEmail(toEmail: string, otpCode: string, userName?: string): Promise<{ success: boolean; simulated?: boolean }> {
+export const sendPasswordResetOtpEmail = async (toEmail: string, otpCode: string, userName?: string): Promise<{ success: boolean; simulated?: boolean }> => {
   const recipientName = userName || "Administrator";
   const subject = `Your Password Reset Code: ${otpCode} - Fast Sarkari Alert`;
   const logoUrl = "https://ik.imagekit.io/ju7t0vyvd/sarkariresult/logo.webp?updatedAt=1785274075146";
@@ -241,4 +241,4 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otpCode: string
     html,
     text,
   });
-}
+};

@@ -77,15 +77,15 @@ export const PublishWidget = ({
   };
 
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-border/40 py-3 px-4">
-        <CardTitle className="text-sm font-semibold text-foreground">Publish</CardTitle>
+    <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+      <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-border/40 py-3 px-4 bg-muted/20">
+        <CardTitle className="text-sm font-bold tracking-tight text-foreground">Publish</CardTitle>
         <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-muted-foreground hover:text-foreground"
+            className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground"
             onClick={() => setIsCollapsed(!isCollapsed)}
           >
             {isCollapsed ? (
@@ -98,7 +98,7 @@ export const PublishWidget = ({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-muted-foreground hover:text-foreground"
+            className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground"
           >
             <Pin className="h-3.5 w-3.5 rotate-45" />
           </Button>
@@ -108,14 +108,14 @@ export const PublishWidget = ({
       {!isCollapsed && (
         <CardContent className="p-4 space-y-4">
           {/* Top action buttons */}
-          <div className="flex justify-between items-center gap-3">
+          <div className="flex justify-between items-center gap-2.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={onSaveDraft}
               disabled={isSubmitting}
-              className="text-primary hover:text-primary-foreground hover:bg-primary border-primary/40 text-xs px-4"
+              className="flex-1 rounded-xl h-8.5 font-bold text-xs border-border/70 hover:border-primary/50 hover:bg-primary/5 transition-all"
             >
               Save Draft
             </Button>
@@ -124,7 +124,7 @@ export const PublishWidget = ({
               variant="outline"
               size="sm"
               onClick={handlePreview}
-              className="text-primary hover:text-primary-foreground hover:bg-primary border-primary/40 text-xs px-4"
+              className="flex-1 rounded-xl h-8.5 font-bold text-xs border-border/70 hover:border-primary/50 hover:bg-primary/5 transition-all"
             >
               Preview
             </Button>
@@ -349,12 +349,12 @@ export const PublishWidget = ({
           </div>
 
           {/* Footer action */}
-          <div className="border-t border-border/40 pt-3 flex justify-between items-center bg-muted/5 -mx-4 -mb-4 p-4 rounded-b-lg">
+          <div className="border-t border-border/40 pt-3 flex justify-between items-center bg-muted/20 -mx-4 -mb-4 p-4 rounded-b-2xl">
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="text-red-500 hover:text-red-600 hover:bg-red-50/50 text-xs"
+              className="text-destructive/80 hover:text-destructive hover:bg-destructive/10 text-xs font-semibold rounded-xl h-8"
               onClick={() => {
                 if (onDelete) {
                   onDelete();
@@ -369,7 +369,7 @@ export const PublishWidget = ({
               type="button"
               onClick={onPublish}
               disabled={isSubmitting}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-5 h-8 font-medium"
+              className="btn-primary-glow text-primary-foreground text-xs px-5 h-9 font-bold rounded-xl shadow-md shadow-primary/25"
             >
               {isSubmitting
                 ? "Saving..."

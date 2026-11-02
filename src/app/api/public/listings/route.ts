@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
-import { sortJobsByLastDateDesc } from "@/lib/date-sorter";
+import { sortJobsByLastDateDesc, computeAutoJobStatus } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
@@ -16,14 +16,14 @@ if (!g.__sarkari_listingsCache) {
 const listingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_listingsCache;
 const LISTINGS_CACHE_TTL = 86400000; // 24 hours
 
-export function clearListingsCache() {
+export const clearListingsCache = () => {
   const g = globalThis as any;
   if (g.__sarkari_listingsCache) {
     g.__sarkari_listingsCache.clear();
   }
-}
+};
 
-function getEducationConditions(educationStr: string) {
+const getEducationConditions = (educationStr: string) => {
   const input = educationStr.trim().toLowerCase();
   const spaceInput = input.replace(/-/g, " ");
   const cleanPass = spaceInput.replace(/\bpass\b/gi, "").trim();
@@ -118,7 +118,7 @@ function getEducationConditions(educationStr: string) {
   return Array.from(terms)
     .filter(Boolean)
     .map((term) => ({ education: { contains: term, mode: "insensitive" } }));
-}
+};
 
 /**
  * Public GET /api/public/listings
@@ -423,7 +423,11 @@ export async function GET(req: Request) {
           createdAt: true,
         },
       });
-      jobs = sortJobsByLastDateDesc(rawJobs);
+      const mappedJobs = rawJobs.map((j) => ({
+        ...j,
+        status: computeAutoJobStatus(j),
+      }));
+      jobs = sortJobsByLastDateDesc(mappedJobs);
       total = jobs.length;
     } catch {
       jobs = [];
@@ -448,4 +452,4 @@ export async function GET(req: Request) {
       { status: 500 }
     );
   }
-}
+};

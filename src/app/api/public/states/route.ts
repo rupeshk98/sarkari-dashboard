@@ -11,13 +11,13 @@ export const dynamic = "force-dynamic";
 const g = globalThis as any;
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearStatesCache() {
+export const clearStatesCache = () => {
   const g = globalThis as any;
   g.__sarkari_statesCache = null;
   g.__sarkari_statesCacheTime = 0;
-}
+};
 
-export const GET = async (req: Request) => {
+export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");

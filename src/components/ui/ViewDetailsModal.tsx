@@ -56,14 +56,14 @@ const typeLabels: Record<string, string> = {
   yojana: "Sarkari Yojana",
 };
 
-export function ViewDetailsModal({
+export const ViewDetailsModal = ({
   open,
   onOpenChange,
   item,
   type,
   editPath,
   isOwnerOrStaff = true,
-}: ViewDetailsModalProps) {
+}: ViewDetailsModalProps) => {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -462,4 +462,4 @@ export function ViewDetailsModal({
       </DialogContent>
     </Dialog>
   );
-}
+};

@@ -38,13 +38,13 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
 const blogsCache = new Map<string, { data: any; ts: number }>();
 const BLOGS_CACHE_TTL = 86400000; // 24 hours
 
-export function clearBlogsApiCache(slug?: string) {
+export const clearBlogsApiCache = (slug?: string) => {
   if (slug) {
     blogsCache.delete(`slug_${slug.toLowerCase()}`);
   } else {
     blogsCache.clear();
   }
-}
+};
 
 export const GET = async (req: Request) => {
   try {

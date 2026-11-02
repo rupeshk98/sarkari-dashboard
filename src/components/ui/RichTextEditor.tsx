@@ -349,7 +349,7 @@ export const RichTextEditor = ({
   // Image Resizer States
   const [activeImage, setActiveImage] = useState<HTMLImageElement | null>(null);
   const [overlayRect, setOverlayRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
-  const [imageResizing, setImageResizing] = useState(false);
+  const [, setImageResizing] = useState(false);
 
   // Helper to update the overlay position relative to scroll container
   const updateOverlayPosition = (img: HTMLImageElement | null = activeImage) => {
@@ -1480,29 +1480,29 @@ export const RichTextEditor = ({
   return (
     <div
       className={cn(
-        "flex flex-col border border-border/80 rounded-xl bg-card transition-all duration-300 shadow-sm",
+        "flex flex-col border border-border/70 rounded-2xl bg-card transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden",
         isFullscreen ? "fixed inset-0 z-50 h-screen w-screen bg-background overflow-hidden" : "min-h-[420px] overflow-visible"
       )}
     >
       {/* Sticky Toolbar Wrapper */}
       <div
         className={cn(
-          "sticky z-20 bg-card rounded-t-xl transition-all duration-200",
+          "sticky z-20 bg-card/95 backdrop-blur-md rounded-t-2xl transition-all duration-200",
           isFullscreen ? "top-0" : "top-16"
         )}
       >
         {/* Editor Header / Tab Switcher */}
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/20 rounded-t-xl gap-2">
-          <div className="flex items-center gap-1 sm:gap-1.5 bg-muted/50 p-1 rounded-lg border border-border overflow-x-auto scrollbar-none">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border/50 bg-muted/20 rounded-t-2xl gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 bg-muted/60 p-1 rounded-xl border border-border/60 overflow-x-auto scrollbar-none">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => setActiveTab("visual")}
               className={cn(
-                "h-7 text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 font-semibold shrink-0",
+                "h-7 text-xs gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 font-semibold shrink-0 rounded-lg",
                 activeTab === "visual"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -1520,9 +1520,9 @@ export const RichTextEditor = ({
                 setActiveTab("html");
               }}
               className={cn(
-                "h-7 text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 font-semibold shrink-0",
+                "h-7 text-xs gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 font-semibold shrink-0 rounded-lg",
                 activeTab === "html"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -1535,9 +1535,9 @@ export const RichTextEditor = ({
               size="sm"
               onClick={() => setActiveTab("preview")}
               className={cn(
-                "h-7 text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 font-semibold shrink-0",
+                "h-7 text-xs gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 font-semibold shrink-0 rounded-lg",
                 activeTab === "preview"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -3466,14 +3466,14 @@ export const RichTextEditor = ({
       </div>
 
       {/* Editor Footer (Status bar / stats) */}
-      <div className="flex items-center justify-between px-4 py-1.5 border-t border-border bg-muted/10 text-[11px] text-muted-foreground select-none">
+      <div className="flex items-center justify-between px-4 py-2 border-t border-border/50 bg-muted/15 text-[11px] text-muted-foreground select-none rounded-b-2xl">
         <div className="flex items-center gap-1.5 font-medium">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
           {activeTab === "visual" ? "Visual Editor" : activeTab === "html" ? "HTML Source Editor" : "Live Preview"}
         </div>
         <div className="flex items-center gap-4">
-          <span>Words: <strong className="text-foreground">{wordCount}</strong></span>
-          <span>Characters: <strong className="text-foreground">{charCount}</strong></span>
+          <span>Words: <strong className="text-foreground font-semibold">{wordCount}</strong></span>
+          <span>Characters: <strong className="text-foreground font-semibold">{charCount}</strong></span>
         </div>
       </div>
     </div>

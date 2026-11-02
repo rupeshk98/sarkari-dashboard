@@ -24,7 +24,7 @@ export interface SubmitUrlsResult {
  * Robustly parses and sanitizes Google Service Account JSON Key from raw input.
  * Handles single/double-stringified JSON, smart quotes, BOMs, raw newlines, and escaped newlines.
  */
-export function parseGoogleServiceAccountJson(input: any): any {
+export const parseGoogleServiceAccountJson = (input: any): any => {
   if (!input) return null;
 
   // Helper to normalize private key PEM format
@@ -140,22 +140,22 @@ export function parseGoogleServiceAccountJson(input: any): any {
   }
 
   return null;
-}
+};
 
 /**
  * Submit URL list to IndexNow API (Bing, Yandex, Seznam, Naver, etc.)
  */
-export async function submitToIndexNow(
+export const submitToIndexNow = async (
   urls: string[],
   apiKey: string,
   siteUrl?: string
-): Promise<{ success: boolean; code: number; message: string }> {
+): Promise<{ success: boolean; code: number; message: string }> => {
   if (!urls || urls.length === 0) {
     return { success: false, code: 400, message: "No URLs provided" };
   }
 
-  const base = siteUrl || process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
-  let host = "www.fastsarkarialert.com";
+  const base = siteUrl || process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000";
+  let host = "localhost";
   try {
     host = new URL(base).hostname;
   } catch {
@@ -199,12 +199,12 @@ export async function submitToIndexNow(
       message: `Failed to connect to IndexNow API: ${err.message || String(err)}`,
     };
   }
-}
+};
 
 /**
  * Generate Google OAuth2 Access Token from Service Account Key JSON (RS256 JWT)
  */
-async function getGoogleOAuth2Token(serviceAccountJsonRaw: any): Promise<string> {
+const getGoogleOAuth2Token = async (serviceAccountJsonRaw: any): Promise<string> => {
   const serviceAccountJson = parseGoogleServiceAccountJson(serviceAccountJsonRaw);
   if (!serviceAccountJson || !serviceAccountJson.client_email || !serviceAccountJson.private_key) {
     throw new Error("Invalid Google Service Account JSON: Missing client_email or private_key");
@@ -257,16 +257,16 @@ async function getGoogleOAuth2Token(serviceAccountJsonRaw: any): Promise<string>
 
   const tokenData = await tokenRes.json();
   return tokenData.access_token;
-}
+};
 
 /**
  * Submit URL to Google Indexing API
  */
-export async function submitToGoogleIndexing(
+export const submitToGoogleIndexing = async (
   urls: string[],
   serviceAccountJsonRaw: string | object,
   action: "URL_UPDATED" | "URL_DELETED" | "GET_STATUS" = "URL_UPDATED"
-): Promise<{ success: boolean; code: number; message: string; results: any[] }> {
+): Promise<{ success: boolean; code: number; message: string; results: any[] }> => {
   if (!urls || urls.length === 0) {
     return { success: false, code: 400, message: "No URLs provided", results: [] };
   }
@@ -379,12 +379,12 @@ export async function submitToGoogleIndexing(
       results: [],
     };
   }
-}
+};
 
 /**
  * Automatic Instant Indexing trigger when a post/page is published or edited
  */
-export async function triggerAutoInstantIndexing(urls: string[], isPost = true): Promise<void> {
+export const triggerAutoInstantIndexing = async (urls: string[], isPost = true): Promise<void> => {
   try {
     const settings = await getSettings();
     const newHistoryItems: IndexingHistoryItem[] = [];
@@ -434,4 +434,4 @@ export async function triggerAutoInstantIndexing(urls: string[], isPost = true):
   } catch (err) {
     console.error("Auto Instant Indexing trigger failed:", err);
   }
-}
+};

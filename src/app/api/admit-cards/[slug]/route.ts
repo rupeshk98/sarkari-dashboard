@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
  * GET /api/admit-cards/[slug]
  * Returns a single Admit card record by its unique URL slug.
  */
-export async function GET(
+export const GET = async (
   _req: Request,
   { params }: { params: Promise<{ slug: string }> }
-) {
+) => {
   try {
     const { slug } = await params;
 
@@ -39,4 +39,4 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+};

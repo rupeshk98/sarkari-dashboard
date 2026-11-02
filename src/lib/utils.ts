@@ -23,21 +23,17 @@ export const getFrontendUrl = (): string => {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
 
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return "http://localhost:3000";
-    }
-
-    if (hostname.includes("sarkari-dashboard.vercel.app")) {
-      return "https://sarkari-career.vercel.app";
-    }
-
     if (hostname.startsWith("admin.") || hostname.startsWith("dashboard.")) {
       const mainDomain = hostname.replace(/^(admin\.|dashboard\.)/, "");
       return `${protocol}//${mainDomain}`;
     }
 
-    return "https://www.fastsarkarialert.com";
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return "http://localhost:3000";
+    }
+
+    return `${protocol}//${hostname}`;
   }
 
-  return "https://www.fastsarkarialert.com";
+  return "http://localhost:3000";
 };

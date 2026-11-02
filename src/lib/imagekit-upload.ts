@@ -1,9 +1,9 @@
 // Utility helper for media upload via same-origin proxy with real-time progress tracking
-export async function uploadToImageKit(
+export const uploadToImageKit = async (
   file: File,
   folder = "/sarkariresult",
   onProgress?: (progress: number) => void
-): Promise<{ url: string; fileId: string; name: string; size: number }> {
+): Promise<{ url: string; fileId: string; name: string; size: number }> => {
   const fileName = file.name.replace(/\s+/g, "-");
 
   const formData = new FormData();
@@ -47,4 +47,4 @@ export async function uploadToImageKit(
 
     xhr.send(formData);
   });
-}
+};

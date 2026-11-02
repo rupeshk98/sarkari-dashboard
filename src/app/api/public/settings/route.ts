@@ -4,7 +4,7 @@ import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (req: Request) => {
+export async function GET(req: Request) {
   try {
     const settings = await getSettings();
     const publicSettings = {
@@ -50,6 +50,6 @@ export const GET = async (req: Request) => {
   }
 };
 
-export const OPTIONS = async (req: Request) => {
+export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
-};
+}

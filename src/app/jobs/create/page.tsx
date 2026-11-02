@@ -3,20 +3,19 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Plus, X } from "lucide-react";
+import { ArrowLeft, Briefcase, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublishWidget } from "@/components/ui/PublishWidget";
 import { SeoSettings } from "@/components/ui/SeoSettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FaqBuilder, type FaqItem } from "@/components/ui/FaqBuilder";
 import { getFrontendUrl } from "@/lib/utils";
-import { WordPressDragDropContainer, type MetaBoxItem } from "@/components/ui/WordPressDragDropContainer";
+import { WordPressDragDropContainer } from "@/components/ui/WordPressDragDropContainer";
 
 const slugify = (text: string) => {
   return text
@@ -51,16 +50,16 @@ const CreateJobPage = () => {
   const [slugField, setSlugField] = useState("");
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [education, setEducation] = useState("graduate");
-  const [category, setCategory] = useState("current-job");
+  const [category, setCategory] = useState("latest-jobs");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [stateName, setStateName] = useState("all-india");
   const [statesList, setStatesList] = useState<any[]>([]);
-  const [status, setStatus] = useState("NEW");
-  const [totalPosts, setTotalPosts] = useState("0");
-  const [ageLimit, setAgeLimit] = useState("");
-  const [qualification, setQualification] = useState("");
-  const [applicationFee, setApplicationFee] = useState("");
-  const [salary, setSalary] = useState("");
+  const [status, setStatus] = useState("Apply Online");
+  const [totalPosts] = useState("0");
+  const [ageLimit] = useState("");
+  const [qualification] = useState("");
+  const [applicationFee] = useState("");
+  const [salary] = useState("");
   const [lastDate, setLastDate] = useState("As per Rules");
   const [designation, setDesignation] = useState("");
   const [educationsList, setEducationsList] = useState<any[]>([]);
@@ -84,17 +83,17 @@ const CreateJobPage = () => {
   const [showAddDesignationInline, setShowAddDesignationInline] = useState(false);
   const [newDesignationName, setNewDesignationName] = useState("");
   const [isCreatingDesignationInline, setIsCreatingDesignationInline] = useState(false);
-  const [notificationDate, setNotificationDate] = useState("");
-  const [onlineFormStart, setOnlineFormStart] = useState("");
-  const [admitCardDate, setAdmitCardDate] = useState("");
-  const [examDate, setExamDate] = useState("");
-  const [resultDate, setResultDate] = useState("");
-  const [selectionProcess, setSelectionProcess] = useState("");
-  const [howToApply, setHowToApply] = useState("");
+  const [notificationDate] = useState("");
+  const [onlineFormStart] = useState("");
+  const [admitCardDate] = useState("");
+  const [examDate] = useState("");
+  const [resultDate] = useState("");
+  const [selectionProcess] = useState("");
+  const [howToApply] = useState("");
   const [applyLink, setApplyLink] = useState("");
   const [applicantLogin, setApplicantLogin] = useState("");
   const [notificationLink, setNotificationLink] = useState("");
-  const [notificationPdf, setNotificationPdf] = useState("");
+  const [notificationPdf] = useState("");
   const [officialWebsite, setOfficialWebsite] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
@@ -392,16 +391,27 @@ const CreateJobPage = () => {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-sky-500/10 blur-3xl" />
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push("/jobs")}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => router.push("/jobs")}
+            className="h-10 w-10 rounded-2xl border border-border/60 bg-background/80 hover:bg-muted shadow-sm shrink-0"
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/20 to-blue-500/10 text-sky-500 ring-1 ring-sky-500/25 shadow-md">
+            <Briefcase className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Briefcase className="h-6 w-6 text-sky-500" /> Add New Job Post
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+              Add New Job Post
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5">
               Create a new recruitment vacancy notification with Rank Math SEO optimization
             </p>
           </div>
@@ -417,14 +427,17 @@ const CreateJobPage = () => {
               title: "Basic Details",
               defaultColumn: "main",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-sky-500 shadow-sm" />
+                      Basic Details
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 pt-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Job Title *</Label>
+                        <Label htmlFor="title" className="text-xs font-semibold">Job Title *</Label>
                         <Input
                           id="title"
                           value={title}
@@ -434,11 +447,12 @@ const CreateJobPage = () => {
                             if (!isSlugManual) setSlugField(slugify(val));
                           }}
                           placeholder="e.g. UP Police Constable Recruitment 2026"
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="slug">URL Slug *</Label>
+                        <Label htmlFor="slug" className="text-xs font-semibold">URL Slug *</Label>
                         <Input
                           id="slug"
                           value={slugField}
@@ -447,6 +461,7 @@ const CreateJobPage = () => {
                             setIsSlugManual(true);
                           }}
                           placeholder="up-police-constable-recruitment-2026"
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 font-mono text-xs focus:bg-background transition-all shadow-xs"
                           required
                         />
                       </div>
@@ -454,11 +469,11 @@ const CreateJobPage = () => {
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="education">Education *</Label>
+                        <Label htmlFor="education" className="text-xs font-semibold">Education *</Label>
                         <button
                           type="button"
                           onClick={() => setShowAddEducationInline(!showAddEducationInline)}
-                          className="text-xs text-primary hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
                         >
                           + Add Education
                         </button>
@@ -469,25 +484,25 @@ const CreateJobPage = () => {
                             id="education"
                             type="button"
                             variant="outline"
-                            className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                            className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                           >
                             <span className="truncate">
                               {education || "Select Education(s)"}
                             </span>
-                            <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                            <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                          <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                        <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                          <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                             Select Educations
                           </div>
                           <Input
                             placeholder="Search education..."
                             value={educationSearch}
                             onChange={(e) => setEducationSearch(e.target.value)}
-                            className="h-8 text-xs"
+                            className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                           />
-                          <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                          <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                             {educationsList.filter(edu => edu.name.toLowerCase().includes(educationSearch.toLowerCase())).length > 0 ? (
                               educationsList
                                 .filter(edu => edu.name.toLowerCase().includes(educationSearch.toLowerCase()))
@@ -499,7 +514,7 @@ const CreateJobPage = () => {
                                   return (
                                     <label
                                       key={edu.id}
-                                      className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                      className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-primary/10 hover:text-primary p-2 rounded-lg transition-colors select-none"
                                     >
                                       <Checkbox
                                         checked={isChecked}
@@ -517,19 +532,19 @@ const CreateJobPage = () => {
                       </Popover>
 
                       {showAddEducationInline && (
-                        <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                        <div className="flex items-center gap-2 p-2.5 rounded-xl border border-border/60 bg-muted/30 shadow-xs mt-2">
                           <Input
                             placeholder="New education name (e.g. B.Tech)"
                             value={newEducationName}
                             onChange={(e) => setNewEducationName(e.target.value)}
-                            className="h-8 text-xs flex-1"
+                            className="h-8 text-xs flex-1 rounded-lg border-border/60 bg-background"
                           />
                           <Button
                             type="button"
                             size="sm"
                             onClick={handleCreateEducationInline}
                             disabled={isCreatingEducationInline}
-                            className="h-8 text-xs px-3"
+                            className="h-8 text-xs px-3 rounded-lg font-semibold shadow-xs"
                           >
                             {isCreatingEducationInline ? "Adding..." : "Add"}
                           </Button>
@@ -538,7 +553,7 @@ const CreateJobPage = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => setShowAddEducationInline(false)}
-                            className="h-8 text-xs px-2 text-muted-foreground"
+                            className="h-8 text-xs px-2 text-muted-foreground hover:text-foreground rounded-lg"
                           >
                             Cancel
                           </Button>
@@ -549,11 +564,11 @@ const CreateJobPage = () => {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <Label htmlFor="category">Category *</Label>
+                          <Label htmlFor="category" className="text-xs font-semibold">Category *</Label>
                           <button
                             type="button"
                             onClick={() => setShowAddCategoryInline(!showAddCategoryInline)}
-                            className="text-xs text-primary hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
                           >
                             + Add Category
                           </button>
@@ -564,7 +579,7 @@ const CreateJobPage = () => {
                               id="category"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                             >
                               <span className="truncate">
                                 {category
@@ -575,25 +590,25 @@ const CreateJobPage = () => {
                                       const found = categoriesList.find(
                                         (cat) => cat.slug.toLowerCase() === cTrim || cat.name.toLowerCase() === cTrim
                                       );
-                                      return found ? found.name : (cTrim === "current-job" || cTrim === "latest-jobs" ? "All India Govt Jobs" : c.trim());
+                                      return found ? found.name : (cTrim === "current-job" || cTrim === "latest-jobs" ? "Latest Jobs" : c.trim());
                                     })
                                     .join(", ")
-                                  : "All India Govt Jobs"}
+                                  : "Latest Jobs"}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                          <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                               Select Categories
                             </div>
                             <Input
                               placeholder="Search category..."
                               value={categorySearch}
                               onChange={(e) => setCategorySearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                             />
-                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                            <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                               {categoriesList.filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase())).length > 0 ? (
                                 categoriesList
                                   .filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase()))
@@ -607,7 +622,7 @@ const CreateJobPage = () => {
                                     return (
                                       <label
                                         key={cat.id}
-                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-primary/10 hover:text-primary p-2 rounded-lg transition-colors select-none"
                                       >
                                         <Checkbox
                                           checked={isChecked}
@@ -625,19 +640,19 @@ const CreateJobPage = () => {
                         </Popover>
 
                         {showAddCategoryInline && (
-                          <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                          <div className="flex items-center gap-2 p-2.5 rounded-xl border border-border/60 bg-muted/30 shadow-xs mt-2">
                             <Input
                               placeholder="New category name"
                               value={newCategoryName}
                               onChange={(e) => setNewCategoryName(e.target.value)}
-                              className="h-8 text-xs flex-1"
+                              className="h-8 text-xs flex-1 rounded-lg border-border/60 bg-background"
                             />
                             <Button
                               type="button"
                               size="sm"
                               onClick={handleCreateCategoryInline}
                               disabled={isCreatingCategoryInline}
-                              className="h-8 text-xs px-3"
+                              className="h-8 text-xs px-3 rounded-lg font-semibold shadow-xs"
                             >
                               {isCreatingCategoryInline ? "Adding..." : "Add"}
                             </Button>
@@ -646,7 +661,7 @@ const CreateJobPage = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => setShowAddCategoryInline(false)}
-                              className="h-8 text-xs px-2 text-muted-foreground"
+                              className="h-8 text-xs px-2 text-muted-foreground hover:text-foreground rounded-lg"
                             >
                               Cancel
                             </Button>
@@ -655,30 +670,30 @@ const CreateJobPage = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="state">State *</Label>
+                        <Label htmlFor="state" className="text-xs font-semibold">State *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               id="state"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                             >
                               <span className="truncate">
                                 {statesList.find(s => s.slug === stateName || s.name.toLowerCase() === stateName.toLowerCase())?.name || (stateName === 'all-india' ? 'All India' : stateName || "Select State")}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                          <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                               Select State
                             </div>
                             <Input
                               placeholder="Search state..."
                               value={stateSearch}
                               onChange={(e) => setStateSearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                             />
                             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
                               {statesList.filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase())).length > 0 ? (
@@ -689,8 +704,8 @@ const CreateJobPage = () => {
                                       key={st.id || st.slug}
                                       type="button"
                                       onClick={() => setStateName(st.slug)}
-                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
-                                        stateName === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
+                                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
+                                        stateName === st.slug ? "bg-primary text-primary-foreground font-semibold shadow-xs" : "hover:bg-muted text-foreground"
                                       }`}
                                     >
                                       <span>{st.name}</span>
@@ -708,22 +723,23 @@ const CreateJobPage = () => {
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="lastDate">Last Date to Apply</Label>
+                        <Label htmlFor="lastDate" className="text-xs font-semibold">Last Date to Apply</Label>
                         <Input
                           id="lastDate"
                           value={lastDate}
                           onChange={(e) => setLastDate(e.target.value)}
                           placeholder="As per Rules"
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                         />
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <Label htmlFor="designation">Designation</Label>
+                          <Label htmlFor="designation" className="text-xs font-semibold">Designation</Label>
                           <button
                             type="button"
                             onClick={() => setShowAddDesignationInline(!showAddDesignationInline)}
-                            className="text-xs text-primary hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
                           >
                             + Add Designation
                           </button>
@@ -734,25 +750,25 @@ const CreateJobPage = () => {
                               id="designation"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                             >
                               <span className="truncate">
                                 {designation || "Select Designation(s)"}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                          <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                               Select Designations
                             </div>
                             <Input
                               placeholder="Search designation..."
                               value={designationSearch}
                               onChange={(e) => setDesignationSearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                             />
-                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                            <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                               {designationsList.filter(desg => desg.name.toLowerCase().includes(designationSearch.toLowerCase())).length > 0 ? (
                                 designationsList
                                   .filter(desg => desg.name.toLowerCase().includes(designationSearch.toLowerCase()))
@@ -764,7 +780,7 @@ const CreateJobPage = () => {
                                     return (
                                       <label
                                         key={desg.id}
-                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-primary/10 hover:text-primary p-2 rounded-lg transition-colors select-none"
                                       >
                                         <Checkbox
                                           checked={isChecked}
@@ -782,19 +798,19 @@ const CreateJobPage = () => {
                         </Popover>
 
                         {showAddDesignationInline && (
-                          <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+                          <div className="flex items-center gap-2 p-2.5 rounded-xl border border-border/60 bg-muted/30 shadow-xs mt-2">
                             <Input
                               placeholder="New designation name"
                               value={newDesignationName}
                               onChange={(e) => setNewDesignationName(e.target.value)}
-                              className="h-8 text-xs flex-1"
+                              className="h-8 text-xs flex-1 rounded-lg border-border/60 bg-background"
                             />
                             <Button
                               type="button"
                               size="sm"
                               onClick={handleCreateDesignationInline}
                               disabled={isCreatingDesignationInline}
-                              className="h-8 text-xs px-3"
+                              className="h-8 text-xs px-3 rounded-lg font-semibold shadow-xs"
                             >
                               {isCreatingDesignationInline ? "Adding..." : "Add"}
                             </Button>
@@ -803,7 +819,7 @@ const CreateJobPage = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => setShowAddDesignationInline(false)}
-                              className="h-8 text-xs px-2 text-muted-foreground"
+                              className="h-8 text-xs px-2 text-muted-foreground hover:text-foreground rounded-lg"
                             >
                               Cancel
                             </Button>
@@ -821,11 +837,14 @@ const CreateJobPage = () => {
               defaultColumn: "main",
               isDraggable: false,
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Job Description (Rich HTML)</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
+                      Job Description (Rich HTML)
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     <RichTextEditor
                       value={description}
                       onChange={setDescription}
@@ -893,78 +912,88 @@ const CreateJobPage = () => {
               title: "Important Links",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-violet-500 shadow-sm" />
+                      Important Links
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 pt-4">
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online *</Label>
+                      <Label htmlFor="applyLink" className="text-xs font-semibold">Apply Online *</Label>
                       <Input
                         id="applyLink"
                         value={applyLink}
                         onChange={(e) => setApplyLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applicantLogin">Applicant Login</Label>
+                      <Label htmlFor="applicantLogin" className="text-xs font-semibold">Applicant Login</Label>
                       <Input
                         id="applicantLogin"
                         value={applicantLogin}
                         onChange={(e) => setApplicantLogin(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Notification Link</Label>
+                      <Label htmlFor="notificationLink" className="text-xs font-semibold">Notification Link</Label>
                       <Input
                         id="notificationLink"
                         value={notificationLink}
                         onChange={(e) => setNotificationLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsiteLink">Official Website</Label>
+                      <Label htmlFor="officialWebsiteLink" className="text-xs font-semibold">Official Website</Label>
                       <Input
                         id="officialWebsiteLink"
                         value={officialWebsite}
                         onChange={(e) => setOfficialWebsite(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="telegramLink" className="flex flex-col gap-1">
+                      <Label htmlFor="telegramLink" className="flex flex-col gap-1 text-xs font-semibold">
                         <span>Join Telegram Channel Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-[11px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="telegramLink"
                         value={telegramLink}
                         onChange={(e) => setTelegramLink(e.target.value)}
                         placeholder="https://t.me/..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
+                      <Label htmlFor="whatsappLink" className="flex flex-col gap-1 text-xs font-semibold">
                         <span>Join WhatsApp Channel Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-[11px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="whatsappLink"
                         value={whatsappLink}
                         onChange={(e) => setWhatsappLink(e.target.value)}
                         placeholder="https://chat.whatsapp.com/..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="checkEligibility">Check Eligibility</Label>
+                      <Label htmlFor="checkEligibility" className="text-xs font-semibold">Check Eligibility</Label>
                       <Input
                         id="checkEligibility"
                         value={checkEligibility}
                         onChange={(e) => setCheckEligibility(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
 
@@ -977,7 +1006,7 @@ const CreateJobPage = () => {
                           variant="outline"
                           size="sm"
                           onClick={addCustomLink}
-                          className="h-7 text-xs px-2"
+                          className="h-8 text-xs px-3 rounded-xl border-border/60 hover:bg-muted font-medium"
                         >
                           + Add New Link
                         </Button>
@@ -988,25 +1017,25 @@ const CreateJobPage = () => {
                       ) : (
                         <div className="space-y-3">
                           {customLinks.map((link, idx) => (
-                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                            <div key={idx} className="border border-border/60 p-3 rounded-xl bg-muted/20 space-y-2.5 relative group hover:border-border transition-all shadow-xs">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Label className="text-[10px] text-muted-foreground font-medium">Link Label</Label>
                                 <Input
                                   value={link.label}
                                   onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
                                   placeholder="e.g. detail"
-                                  className="h-8 text-xs bg-background"
+                                  className="h-8 text-xs bg-background rounded-lg border-border/60"
                                   required
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <Label className="text-[10px] text-muted-foreground font-medium">Link URL</Label>
                                 <div className="flex gap-2 items-center">
                                   <Input
                                     value={link.url}
                                     onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
                                     placeholder="https://..."
-                                    className="h-8 text-xs bg-background flex-1"
+                                    className="h-8 text-xs bg-background flex-1 rounded-lg border-border/60"
                                     required
                                   />
                                   <Button
@@ -1014,7 +1043,7 @@ const CreateJobPage = () => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => removeCustomLink(idx)}
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                    className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-lg shrink-0"
                                   >
                                     <X className="h-3.5 w-3.5" />
                                   </Button>

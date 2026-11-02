@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Scroll, X } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
 import { getFrontendUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { PublishWidget } from "@/components/ui/PublishWidget";
@@ -53,47 +52,11 @@ const CreateYojanaPage = () => {
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [authority, setAuthority] = useState("");
   const [status, setStatus] = useState("NEW");
-  const [category, setCategory] = useState("current-job");
+  const [category] = useState("current-job");
   const [state, setState] = useState("all-india");
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
   const [applyLink, setApplyLink] = useState("");
-
-  // Inline quick-add states
-  const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [isCreatingCategoryInline, setIsCreatingCategoryInline] = useState(false);
-
-  const handleCreateCategoryInline = async () => {
-    if (!newCategoryName.trim()) {
-      toast.error("Category name cannot be empty");
-      return;
-    }
-    setIsCreatingCategoryInline(true);
-    try {
-      const slug = newCategoryName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
-      const res = await fetch("/api/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newCategoryName.trim(), slug, description: "" }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Category created successfully");
-        setCategoriesList((prev) => [...prev, data]);
-        setCategory(data.slug);
-        setNewCategoryName("");
-        setShowAddCategoryInline(false);
-      } else {
-        toast.error(data.error || "Failed to create category");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to create category");
-    } finally {
-      setIsCreatingCategoryInline(false);
-    }
-  };
   const [officialWebsite, setOfficialWebsite] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
@@ -127,8 +90,8 @@ const CreateYojanaPage = () => {
   }, []);
 
   const [notificationPdf, setNotificationPdf] = useState("");
-  const [examCityDetails, setExamCityDetails] = useState("");
-  const [examDateNotice, setExamDateNotice] = useState("");
+  const [examCityDetails] = useState("");
+  const [examDateNotice] = useState("");
   const [customLinks, setCustomLinks] = useState<{ label: string; url: string }[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
@@ -218,32 +181,39 @@ const CreateYojanaPage = () => {
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="flex items-center gap-4">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => router.push("/yojanas")}
-            className="hover:bg-muted shrink-0"
+            className="h-10 w-10 rounded-2xl border border-border/60 bg-background/80 hover:bg-muted shadow-sm shrink-0"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500/20 to-emerald-500/10 text-teal-500 ring-1 ring-teal-500/25 shadow-md">
+            <Scroll className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Scroll className="h-5 w-5 sm:h-6 sm:w-6 text-sky-500 shrink-0" />
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               Add New Sarkari Yojana
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5">
               Draft a new central or state government scheme guide
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Button type="button" variant="outline" onClick={() => router.push("/yojanas")} className="flex-1 sm:flex-initial">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/yojanas")}
+            className="h-10 px-4 rounded-xl border-border/70 font-semibold hover:bg-muted text-xs shadow-sm flex-1 sm:flex-initial"
+          >
             Cancel
           </Button>
-          
         </div>
       </div>
 
@@ -256,14 +226,17 @@ const CreateYojanaPage = () => {
               title: "Basic Details",
               defaultColumn: "main",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-4 border-b border-border/40 bg-muted/15">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-teal-500" />
+                      <CardTitle className="text-base font-bold">Basic Details</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-4 sm:p-6 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Yojana Title *</Label>
+                        <Label htmlFor="title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Yojana Title *</Label>
                         <Input
                           id="title"
                           value={title}
@@ -275,11 +248,12 @@ const CreateYojanaPage = () => {
                             }
                           }}
                           placeholder="e.g., PM Kisan Samman Nidhi Yojana 2026 Registration"
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20"
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="slugField">URL Slug *</Label>
+                        <Label htmlFor="slugField" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">URL Slug *</Label>
                         <Input
                           id="slugField"
                           value={slugField}
@@ -288,27 +262,29 @@ const CreateYojanaPage = () => {
                             setIsSlugManual(true);
                           }}
                           placeholder="e.g., pm-kisan-yojana-2026"
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20"
                           required
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="authority">Issuing Authority / State *</Label>
+                      <Label htmlFor="authority" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Issuing Authority / State *</Label>
                       <Input
                         id="authority"
                         value={authority}
                         onChange={(e) => setAuthority(e.target.value)}
                         placeholder="e.g., Central Gov, Govt of UP"
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20"
                         required
                       />
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="state">State *</Label>
+                        <Label htmlFor="state" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">State *</Label>
                         <Select value={state} onValueChange={setState} required>
-                          <SelectTrigger id="state">
+                          <SelectTrigger id="state" className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20">
                             <SelectValue placeholder="Select state" />
                           </SelectTrigger>
                           <SelectContent>
@@ -332,11 +308,14 @@ const CreateYojanaPage = () => {
               defaultColumn: "main",
               isDraggable: false,
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Yojana Details (Rich HTML) *</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-4 border-b border-border/40 bg-muted/15">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <CardTitle className="text-base font-bold">Yojana Details (Rich HTML) *</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-4 sm:p-6 space-y-4">
                     <RichTextEditor
                       value={description}
                       onChange={setDescription}
@@ -383,15 +362,18 @@ const CreateYojanaPage = () => {
               title: "Status & Options",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Status & Options</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-4 border-b border-border/40 bg-muted/15">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-teal-500" />
+                      <CardTitle className="text-base font-bold">Status & Options</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-4 sm:p-6 space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="status">Status</Label>
+                      <Label htmlFor="status" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</Label>
                       <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger id="status">
+                        <SelectTrigger id="status" className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -435,61 +417,69 @@ const CreateYojanaPage = () => {
               title: "Important Links",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-4 border-b border-border/40 bg-muted/15">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-indigo-500" />
+                      <CardTitle className="text-base font-bold">Important Links</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-4 sm:p-6 space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="applyLink">Apply Online Link *</Label>
+                      <Label htmlFor="applyLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Apply Online Link *</Label>
                       <Input
                         id="applyLink"
                         value={applyLink}
                         onChange={(e) => setApplyLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationPdf">Guidelines / PDF Link</Label>
+                      <Label htmlFor="notificationPdf" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Guidelines / PDF Link</Label>
                       <Input
                         id="notificationPdf"
                         value={notificationPdf}
                         onChange={(e) => setNotificationPdf(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsite">Official Website Link</Label>
+                      <Label htmlFor="officialWebsite" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Official Website Link</Label>
                       <Input
                         id="officialWebsite"
                         value={officialWebsite}
                         onChange={(e) => setOfficialWebsite(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="telegramLink" className="flex flex-col gap-1">
-                        <span>Telegram Channel Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Telegram Channel Link</span>
+                        <span className="text-[10px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="telegramLink"
                         value={telegramLink}
                         onChange={(e) => setTelegramLink(e.target.value)}
                         placeholder="https://t.me/..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                         required
                       />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
-                        <span>WhatsApp Group Link</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">WhatsApp Group Link</span>
+                        <span className="text-[10px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="whatsappLink"
                         value={whatsappLink}
                         onChange={(e) => setWhatsappLink(e.target.value)}
                         placeholder="https://chat.whatsapp.com/..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                         required
                       />
                     </div>
@@ -503,7 +493,7 @@ const CreateYojanaPage = () => {
                           variant="outline"
                           size="sm"
                           onClick={addCustomLink}
-                          className="h-7 text-xs px-2"
+                          className="h-7 text-xs px-2.5 rounded-lg border-border/70 hover:bg-muted font-medium"
                         >
                           + Add New Link
                         </Button>
@@ -514,25 +504,25 @@ const CreateYojanaPage = () => {
                       ) : (
                         <div className="space-y-3">
                           {customLinks.map((link, idx) => (
-                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                            <div key={idx} className="border border-border/50 p-3 rounded-xl bg-muted/20 space-y-2 relative group hover:border-border/80 transition-all">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link Label</Label>
                                 <Input
                                   value={link.label}
                                   onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
                                   placeholder="e.g. detail"
-                                  className="h-8 text-xs bg-background"
+                                  className="h-9 text-xs rounded-lg bg-background/80"
                                   required
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link URL</Label>
                                 <div className="flex gap-2 items-center">
                                   <Input
                                     value={link.url}
                                     onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
                                     placeholder="https://..."
-                                    className="h-8 text-xs bg-background flex-1"
+                                    className="h-9 text-xs rounded-lg bg-background/80 flex-1"
                                     required
                                   />
                                   <Button
@@ -540,9 +530,9 @@ const CreateYojanaPage = () => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => removeCustomLink(idx)}
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                    className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
                                   >
-                                    <X className="h-3.5 w-3.5" />
+                                    <X className="h-4 w-4" />
                                   </Button>
                                 </div>
                               </div>

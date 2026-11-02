@@ -8,18 +8,12 @@ import {
   ArrowDownToLine,
   CheckCircle2,
   XCircle,
-  Globe,
   FileText,
   Share2,
   Bot,
   Code2,
   Wand2,
-  Search,
-  Laptop,
-  Smartphone,
   HelpCircle,
-  Layers,
-  ArrowRight,
   TrendingUp,
   Check,
   Loader2,
@@ -27,13 +21,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import { getFrontendUrl } from "@/lib/utils";
 
 export interface SeoSettingsProps {
   metaTitle: string;
@@ -209,8 +202,6 @@ export const SeoSettings = ({
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isEditSnippetOpen, setIsEditSnippetOpen] = useState(false);
   const [importText, setImportText] = useState("");
-  const [devicePreview, setDevicePreview] = useState<"desktop" | "mobile">("desktop");
-  const [schemaTemplate, setSchemaTemplate] = useState<string>("JobPosting");
   const [selectedSchemas, setSelectedSchemas] = useState<string[]>([
     "JobPosting",
     "Article",
@@ -472,7 +463,7 @@ export const SeoSettings = ({
     }
 
     const graphNodes: any[] = [];
-    const siteUrl = "https://www.fastsarkarialert.com";
+    const siteUrl = getFrontendUrl();
     const postUrl = effectiveSlug ? `${siteUrl}/post/${effectiveSlug}` : siteUrl;
 
     if (targetSchemas.includes("JobPosting")) {
@@ -760,17 +751,17 @@ export const SeoSettings = ({
   };
 
   return (
-    <Card className="border border-border/80 shadow-sm rounded-lg overflow-hidden bg-card">
+    <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
       {/* Top Gutenberg Rank Math Header Bar */}
       {/* Quick Import Modal */}
       <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
         <DialogTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="h-6 text-[10px] gap-1 px-2">
+          <Button type="button" variant="outline" size="sm" className="h-6 text-[10px] gap-1 px-2 rounded-lg">
             <ArrowDownToLine className="h-3 w-3 text-emerald-500" />
             Import
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-lg bg-card">
+        <DialogContent className="max-w-lg bg-card rounded-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-bold text-sm">
               <ArrowDownToLine className="h-4 w-4 text-emerald-500" />
@@ -785,7 +776,7 @@ export const SeoSettings = ({
             placeholder="Meta Title: ...&#10;Focus Keyword: ...&#10;Meta Description: ..."
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
-            className="h-[200px] font-mono text-xs"
+            className="h-[200px] font-mono text-xs rounded-xl"
           />
 
           <DialogFooter className="flex justify-between items-center">
@@ -793,21 +784,21 @@ export const SeoSettings = ({
               Clear
             </button>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsImportModalOpen(false)}>Cancel</Button>
-              <Button type="button" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleImport}>
+              <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setIsImportModalOpen(false)}>Cancel</Button>
+              <Button type="button" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold" onClick={handleImport}>
                 Apply
               </Button>
             </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <CardHeader className="flex flex-row items-center justify-between py-2.5 px-2.5 border-b border-border/60 bg-muted/20 gap-1.5">
-        <div className="flex items-center gap-1.5 shrink-0">
+      <CardHeader className="flex flex-row items-center justify-between py-3 px-3.5 border-b border-border/60 bg-muted/20 gap-1.5">
+        <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs font-bold text-foreground whitespace-nowrap">Rank Math</span>
           {/* Gutenberg Style Score Pill Badge */}
-          <div className={`px-2 py-0.5 rounded border text-[11px] font-bold ${badge.bg} flex items-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap shrink-0`}>
+          <div className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold ${badge.bg} flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap shrink-0`}>
             <TrendingUp className={`h-3.5 w-3.5 ${badge.iconColor} shrink-0`} />
-            <span className="whitespace-nowrap">{analysis.score} / 100</span>
+            <span className="whitespace-nowrap tabular-nums">{analysis.score} / 100</span>
           </div>
         </div>
 
@@ -903,7 +894,7 @@ export const SeoSettings = ({
 
                   <div className="border rounded p-2.5 bg-white dark:bg-zinc-950 font-sans space-y-1">
                     <p className="text-[11px] text-zinc-500 truncate">
-                      https://www.fastsarkarialert.com › {effectiveSlug}
+                      {getFrontendUrl()} › {effectiveSlug}
                     </p>
                     <h3 className="text-sm font-semibold text-blue-700 dark:text-blue-400 truncate">
                       {effectiveTitle}
@@ -1413,7 +1404,7 @@ export const SeoSettings = ({
 
                 <div className="space-y-1">
                   <Label className="font-bold">Canonical URL</Label>
-                  <Input value={effectiveCanonical} onChange={(e) => updateCanonical(e.target.value)} placeholder="https://www.fastsarkarialert.com/canonical-url" className="h-8 text-xs" />
+                  <Input value={effectiveCanonical} onChange={(e) => updateCanonical(e.target.value)} placeholder="https://example.com/canonical-url" className="h-8 text-xs" />
                 </div>
               </div>
             )}

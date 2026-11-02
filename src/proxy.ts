@@ -6,7 +6,7 @@ const ipRequestCounts = new Map<string, { count: number; resetTime: number }>();
 const LIMIT = 100; // max requests
 const WINDOW_MS = 60 * 1000; // 1 minute window
 
-function getRateLimit(ip: string) {
+const getRateLimit = (ip: string) => {
   const now = Date.now();
   const record = ipRequestCounts.get(ip);
 
@@ -24,9 +24,9 @@ function getRateLimit(ip: string) {
   record.count += 1;
   const remainingTime = Math.ceil((record.resetTime - now) / 1000);
   return { success: true, limit: LIMIT, remaining: LIMIT - record.count, reset: remainingTime };
-}
+};
 
-export default async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Fast-path: Static Next assets and files
@@ -100,7 +100,7 @@ export default async function proxy(request: NextRequest) {
       (request as any).ip ||
       "127.0.0.1";
 
-    const isLoopback = false;
+    const isLoopback = ip === "127.0.0.1" || ip === "::1" || ip === "localhost" || isDevMode;
 
     if (!isLoopback) {
       const { success, limit, remaining, reset } = getRateLimit(ip);
@@ -153,6 +153,8 @@ export default async function proxy(request: NextRequest) {
 
   return NextResponse.next();
 }
+
+export default proxy;
 
 export const config = {
   matcher: [

@@ -2,7 +2,7 @@
  * Utility for sorting job listings in decreasing order according to their Last Date to Apply (lastDate).
  */
 
-export function parseLastDateToTimestamp(lastDate?: string | null): number {
+export const parseLastDateToTimestamp = (lastDate?: string | null): number => {
   if (!lastDate || typeof lastDate !== "string") return 0;
   const cleaned = lastDate.trim();
   if (!cleaned) return 0;
@@ -40,26 +40,30 @@ export function parseLastDateToTimestamp(lastDate?: string | null): number {
   const cleanOrdinal = cleaned.replace(/(\d+)(st|nd|rd|th)/i, "$1").replace(/-/g, " ");
   const parsedOrdinal = Date.parse(cleanOrdinal);
   if (!isNaN(parsedOrdinal) && parsedOrdinal > 0) {
-    return parsedOrdinal;
+    const d = new Date(parsedOrdinal);
+    d.setHours(23, 59, 59, 999);
+    return d.getTime();
   }
 
   // 4. Standard Date.parse
   const directParse = Date.parse(cleaned);
   if (!isNaN(directParse) && directParse > 0) {
-    return directParse;
+    const d = new Date(directParse);
+    d.setHours(23, 59, 59, 999);
+    return d.getTime();
   }
 
   return 0;
-}
+};
 
 /**
  * Sorts an array of job items in decreasing order (descending) by lastDate.
  * Items with valid future/latest last dates appear first, followed by non-date entries
  * which are sorted by createdAt descending.
  */
-export function sortJobsByLastDateDesc<T extends { lastDate?: string | null; createdAt?: string | Date | null }>(
+export const sortJobsByLastDateDesc = <T extends { lastDate?: string | null; createdAt?: string | Date | null }>(
   items: T[]
-): T[] {
+): T[] => {
   if (!Array.isArray(items)) return [];
   return [...items].sort((a, b) => {
     const timeB = parseLastDateToTimestamp(b.lastDate);
@@ -79,4 +83,66 @@ export function sortJobsByLastDateDesc<T extends { lastDate?: string | null; cre
     const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
     return createdB - createdA;
   });
-}
+};
+
+/**
+ * Automatically computes job status based on Current Date and "Last Date to Apply".
+ *
+ * Rules:
+ * - diffDays < 0: Deadline passed -> "Closed"
+ * - diffDays <= 1: 0 to 1 day / 24-48h left -> "ALERT" (Last-date urgency alert)
+ * - diffDays <= 5: 2 to 5 days left -> "Closing Soon" (Application deadline approaching)
+ * - Recently published (<= 3 days) -> "NEW" (Brand new notification just published)
+ * - Otherwise -> "Apply Online" (Application window is open and active)
+ */
+export const computeAutoJobStatus = (
+  job: {
+    lastDate?: string | null;
+    createdAt?: string | Date | null;
+    publishedAt?: string | Date | null;
+    status?: string | null;
+  },
+  nowTimestamp: number = Date.now()
+): string => {
+  const targetLastDate = parseLastDateToTimestamp(job.lastDate);
+
+  if (targetLastDate > 0) {
+    const diffDays = Math.ceil((targetLastDate - nowTimestamp) / (1000 * 60 * 60 * 24));
+
+    // 1. Deadline passed -> Closed
+    if (diffDays < 0) {
+      return "Closed";
+    }
+
+    // 2. ALERT: Last-date urgency alert (0 to 1 day remaining)
+    if (diffDays <= 1) {
+      return "ALERT";
+    }
+
+    // 3. Closing Soon: Deadline approaching within 2 to 5 days
+    if (diffDays <= 5) {
+      return "Closing Soon";
+    }
+  }
+
+  // 4. NEW: Brand new notification just published (within 3 days of publish/creation)
+  const createdDate = job.publishedAt || job.createdAt;
+  if (createdDate) {
+    const createdTimestamp = new Date(createdDate).getTime();
+    if (!isNaN(createdTimestamp) && createdTimestamp > 0) {
+      const daysSinceCreated = (nowTimestamp - createdTimestamp) / (1000 * 60 * 60 * 24);
+      if (daysSinceCreated >= 0 && daysSinceCreated <= 3) {
+        return "NEW";
+      }
+    }
+  }
+
+  // Preserve manual administrative overrides if not closing soon
+  const manual = (job.status || "").trim();
+  if (manual.toUpperCase() === "REOPEN" || manual.toUpperCase() === "REVISED") {
+    return manual;
+  }
+
+  // 5. Apply Online: The vacancy application window is open and active
+  return "Apply Online";
+};

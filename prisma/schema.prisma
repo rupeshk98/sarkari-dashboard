@@ -19,7 +19,7 @@ model JobPost {
   applicationFee    String
   salary            String
   lastDate          String
-  status            String
+  status            String   @default("Apply Online")
   notificationDate  String
   onlineFormStart   String
   admitCard         String

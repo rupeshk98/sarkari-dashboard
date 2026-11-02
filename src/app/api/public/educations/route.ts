@@ -11,13 +11,13 @@ export const dynamic = "force-dynamic";
 const g = globalThis as any;
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearEducationsCache() {
+export const clearEducationsCache = () => {
   const g = globalThis as any;
   g.__sarkari_educationsCache = null;
   g.__sarkari_educationsCacheTime = 0;
-}
+};
 
-export const GET = async (req: Request) => {
+export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
@@ -50,7 +50,7 @@ export const GET = async (req: Request) => {
       return NextResponse.json(g.__sarkari_educationsCache, {
         headers: {
           ...getCorsHeaders(req),
-          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+          "Cache-Control": "public, max-age=60, s-maxage=86400, stale-while-revalidate=86400",
         },
       });
     }
@@ -64,7 +64,7 @@ export const GET = async (req: Request) => {
     return NextResponse.json(g.__sarkari_educationsCache || [], {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "public, max-age=60, s-maxage=86400, stale-while-revalidate=86400",
       },
     });
   } catch (error: any) {

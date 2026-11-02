@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
-import { getSessionCached } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 import { z } from "zod";
@@ -18,9 +17,9 @@ const categorySchema = z.object({
 const categoriesAdminCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearCategoriesAdminCache() {
+export const clearCategoriesAdminCache = () => {
   categoriesAdminCache.clear();
-}
+};
 
 export const GET = async (req: Request) => {
   try {

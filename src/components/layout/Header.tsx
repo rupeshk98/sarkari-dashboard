@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Sun, Moon, Plus, LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, Menu, User, Settings, LogOut, ChevronRight, RotateCw, MessageSquare, Zap } from "lucide-react";
+import { Search, Sun, Moon, LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, Menu, User, Settings, LogOut, ChevronRight, RotateCw, MessageSquare, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

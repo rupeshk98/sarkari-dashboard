@@ -1,10 +1,16 @@
 export const statusColors: Record<string, string> = {
+  'Apply Online': 'bg-emerald-500 text-white',
+  'Closing Soon': 'bg-amber-500 text-white',
+  'APPLY ONLINE': 'bg-emerald-500 text-white',
+  'CLOSING SOON': 'bg-amber-500 text-white',
   NEW: 'bg-emerald-500 text-white',
+  Closed: 'bg-slate-500 text-white',
+  CLOSED: 'bg-slate-500 text-white',
   OUT: 'bg-blue-500 text-white',
   PDF: 'bg-amber-500 text-white',
   DATE: 'bg-violet-500 text-white',
-  ALERT: 'bg-red-500 text-white',
-  SOON: 'bg-orange-500 text-white',
+  ALERT: 'bg-rose-500 text-white',
+  SOON: 'bg-amber-500 text-white',
   STARTED: 'bg-teal-500 text-white',
   REVISED: 'bg-pink-500 text-white',
   ONLINE: 'bg-blue-600 text-white',
@@ -18,11 +24,15 @@ export const statusColors: Record<string, string> = {
 };
 
 export const statusLabels: Record<string, string> = {
-  NEW: 'New',
+  'Apply Online': 'Apply Online',
+  'Closing Soon': 'Closing Soon',
+  NEW: 'New Notification',
+  Closed: 'Closed',
+  CLOSED: 'Closed',
   OUT: 'Out',
   PDF: 'PDF Available',
   DATE: 'Date Announced',
-  ALERT: 'Apply Last Date Alert',
+  ALERT: 'Last Date Urgency Alert',
   SOON: 'Coming Soon',
   STARTED: 'Started',
   REVISED: 'Revised',
@@ -37,9 +47,12 @@ export const statusLabels: Record<string, string> = {
 };
 
 export const jobStatusOptions = [
-  { value: 'NEW', label: 'New' },
+  { value: 'Apply Online', label: 'Apply Online (Active)' },
+  { value: 'Closing Soon', label: 'Closing Soon (2-5 Days Left)' },
+  { value: 'ALERT', label: 'ALERT (Last Day / 24-48h Urgency)' },
+  { value: 'NEW', label: 'NEW (Just Published)' },
+  { value: 'Closed', label: 'Closed / Expired' },
   { value: 'SOON', label: 'Coming Soon' },
   { value: 'REOPEN', label: 'Re-open' },
-  { value: 'ALERT', label: 'Apply Last Date Alert' },
   { value: 'REVISED', label: 'Revised' },
 ];

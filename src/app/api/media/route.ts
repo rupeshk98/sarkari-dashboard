@@ -9,17 +9,17 @@ const IMAGEKIT_API_BASE = "https://api.imagekit.io/v1";
 const mediaApiCache = new Map<string, { data: any; timestamp: number }>();
 const MEDIA_CACHE_TTL = 86400000; // 24 hours (86400000 ms)
 
-export function clearMediaApiCache() {
+export const clearMediaApiCache = () => {
   mediaApiCache.clear();
-}
+};
 
-function getBasicAuth() {
+const getBasicAuth = () => {
   const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
   if (!privateKey) {
     throw new Error("IMAGEKIT_PRIVATE_KEY environment variable is not configured");
   }
   return "Basic " + Buffer.from(privateKey + ":").toString("base64");
-}
+};
 
 // GET — List all files from ImageKit
 export const GET = async (req: Request) => {
@@ -131,7 +131,7 @@ export const DELETE = async (req: Request) => {
   }
 };
 
-async function syncUrlInDatabase(cleanOldUrl: string, fullOldUrl: string, newUrl: string) {
+const syncUrlInDatabase = async (cleanOldUrl: string, fullOldUrl: string, newUrl: string) => {
   if (!cleanOldUrl || !newUrl || cleanOldUrl === newUrl) return;
 
   try {
@@ -201,7 +201,7 @@ async function syncUrlInDatabase(cleanOldUrl: string, fullOldUrl: string, newUrl
   } catch (err) {
     console.error("syncUrlInDatabase error:", err);
   }
-}
+};
 
 // PATCH — Rename a file on ImageKit CDN and update database references
 export const PATCH = async (req: Request) => {

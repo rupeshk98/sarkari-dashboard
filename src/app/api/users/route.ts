@@ -5,7 +5,7 @@ import { getSessionCached } from "@/lib/auth-cache";
 import { headers } from "next/headers";
 import { hashPassword } from "better-auth/crypto";
 
-export const GET = async (req: Request) => {
+export const GET = async (_req: Request) => {
   try {
     const session = await getSessionCached();
 

@@ -463,10 +463,11 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
   const detectedHtmlCount = htmlSourceText.trim() ? extractFaqsFromHtml(htmlSourceText).length : 0;
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-border/50 bg-muted/20 flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-border/40 bg-muted/15 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-amber-500 shadow-sm" />
             <HelpCircle className="h-4 w-4 text-primary" /> Frequently Asked Questions (FAQs)
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -482,12 +483,12 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 text-xs font-bold text-amber-500 border-amber-500/30 hover:bg-amber-500/10 bg-amber-500/5 shadow-2xs"
+                className="h-8 gap-1.5 text-xs font-bold text-amber-500 border-amber-500/30 hover:bg-amber-500/10 bg-amber-500/5 shadow-2xs rounded-xl"
               >
                 <Code className="h-3.5 w-3.5 text-amber-500" /> HTML Source
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl bg-card border-border/80 shadow-2xl">
+            <DialogContent className="max-w-2xl bg-card border-border/70 rounded-2xl shadow-2xl backdrop-blur-xl">
               <DialogHeader>
                 <div className="flex items-center justify-between gap-2 pr-6">
                   <DialogTitle className="flex items-center gap-2 font-bold text-base text-foreground">
@@ -575,12 +576,12 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 text-xs font-semibold text-sky-600 border-sky-500/30 hover:bg-sky-500/10"
+                className="h-8 gap-1.5 text-xs font-semibold text-sky-600 border-sky-500/30 hover:bg-sky-500/10 rounded-xl"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" /> Import / Generate FAQs
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md bg-card">
+            <DialogContent className="max-w-md bg-card border-border/70 rounded-2xl shadow-2xl backdrop-blur-xl">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 font-bold text-sm">
                   <FileCode className="h-4 w-4 text-sky-500" />
@@ -596,7 +597,7 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
                   type="button"
                   size="sm"
                   onClick={handleAutoGenerateFaqs}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 text-xs h-9 shadow-xs"
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 text-xs h-9 shadow-xs rounded-xl"
                 >
                   <Sparkles className="h-4 w-4 text-amber-300" /> ✨ Auto-Generate 4 Standard Sarkari FAQs
                 </Button>
@@ -643,7 +644,7 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
             variant="outline"
             size="sm"
             onClick={addFaq}
-            className="h-8 gap-1.5 text-xs font-semibold"
+            className="h-8 gap-1.5 text-xs font-semibold rounded-xl"
           >
             <Plus className="h-3.5 w-3.5" /> Add FAQ
           </Button>
@@ -693,16 +694,19 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="p-4 border border-border/60 rounded-xl bg-muted/10 space-y-3 relative group"
+                className="p-4 border border-border/60 rounded-2xl bg-muted/20 space-y-3 relative group hover:border-border transition-all shadow-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-muted-foreground">FAQ #{idx + 1}</span>
+                  <span className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                    FAQ #{idx + 1}
+                  </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => removeFaq(idx)}
-                    className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                    className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -713,7 +717,7 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
                     value={faq.question}
                     onChange={(e) => updateFaq(idx, "question", e.target.value)}
                     placeholder="e.g. What is the application deadline?"
-                    className="bg-muted/30 border-border/60 text-xs"
+                    className="bg-background border-border/70 text-xs rounded-xl shadow-xs"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -723,7 +727,7 @@ export const FaqBuilder = ({ faqs, onChange }: FaqBuilderProps) => {
                     onChange={(e) => updateFaq(idx, "answer", e.target.value)}
                     placeholder="e.g. The application deadline is December 31, 2026."
                     rows={3}
-                    className="bg-muted/30 border-border/60 text-xs resize-none"
+                    className="bg-background border-border/70 text-xs resize-none rounded-xl shadow-xs"
                   />
                 </div>
               </div>

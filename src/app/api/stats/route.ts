@@ -6,9 +6,9 @@ export const dynamic = "force-dynamic";
 const statsAdminCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearStatsAdminCache() {
+export const clearStatsAdminCache = () => {
   statsAdminCache.clear();
-}
+};
 
 export const GET = async (req?: Request) => {
   try {

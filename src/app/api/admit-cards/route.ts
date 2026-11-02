@@ -37,9 +37,9 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
 
 export const dynamic = "force-dynamic";
 
-export function clearAdmitCardsApiCache() {
+export const clearAdmitCardsApiCache = () => {
   // Clears route cache
-}
+};
 
 // GET: Retrieves a single admit card by its unique URL slug if provided, or otherwise returns a list of all published, non-draft admit cards ordered newest first.
 export const GET = async (req: Request) => {

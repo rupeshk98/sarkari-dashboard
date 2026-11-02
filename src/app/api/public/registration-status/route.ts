@@ -4,7 +4,7 @@ import { getSettings } from "@/lib/settings-db";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async () => {
+export async function GET(req: Request) {
   try {
     const userCount = await prisma.user.count();
     // If no users exist in system, registration must be open for initial admin creation
@@ -23,7 +23,7 @@ export const GET = async () => {
         },
       }
     );
-  } catch (error: any) {
+  } catch (_error: any) {
     return NextResponse.json({ enabled: true, isInitialSetup: false }, { status: 500 });
   }
-};
+}

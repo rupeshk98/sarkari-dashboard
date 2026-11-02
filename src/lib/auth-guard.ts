@@ -12,9 +12,9 @@ interface PublishableResource {
  * If the resource is draft, private, or scheduled in the future, it requires an active session.
  * Returns true if authorized, or a NextResponse (404) if unauthorized.
  */
-export async function authorizeResourceAccess(
+export const authorizeResourceAccess = async (
   resource: PublishableResource
-): Promise<true | NextResponse> {
+): Promise<true | NextResponse> => {
   const isDraft = resource.isDraft === true;
   const isPrivate = resource.visibility !== "public";
   const isFutureScheduled = resource.publishedAt
@@ -29,12 +29,12 @@ export async function authorizeResourceAccess(
   }
 
   return true;
-}
+};
 
 /**
  * Verifies if the requester has a valid active session and strictly admin privileges.
  */
-export async function authorizeAdmin(): Promise<{ session: any } | NextResponse> {
+export const authorizeAdmin = async (): Promise<{ session: any } | NextResponse> => {
   const session = await getSessionCached();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
@@ -46,12 +46,12 @@ export async function authorizeAdmin(): Promise<{ session: any } | NextResponse>
   }
 
   return { session };
-}
+};
 
 /**
  * Verifies if the requester has permission to create content (admin, editor, or author).
  */
-export async function authorizeContentAction(): Promise<{ session: any } | NextResponse> {
+export const authorizeContentAction = async (): Promise<{ session: any } | NextResponse> => {
   const session = await getSessionCached();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
@@ -63,16 +63,16 @@ export async function authorizeContentAction(): Promise<{ session: any } | NextR
   }
 
   return { session };
-}
+};
 
 /**
  * Verifies if the requester has permission to edit or delete a specific resource.
  * - Admin & Editor: Can edit or delete ANY resource.
  * - Author: Can edit or delete ONLY resources created by themselves (matching authorId).
  */
-export async function authorizeResourceEditOrDelete(
+export const authorizeResourceEditOrDelete = async (
   resourceAuthorId?: string | null
-): Promise<{ session: any } | NextResponse> {
+): Promise<{ session: any } | NextResponse> => {
   const session = await getSessionCached();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
@@ -94,11 +94,11 @@ export async function authorizeResourceEditOrDelete(
   }
 
   return NextResponse.json({ error: "Forbidden: Insufficient privileges" }, { status: 403 });
-}
+};
 
 /**
  * Legacy compatibility alias for authorizeAdminOrEditor (allows admin, editor, or author).
  */
-export async function authorizeAdminOrEditor(): Promise<{ session: any } | NextResponse> {
+export const authorizeAdminOrEditor = async (): Promise<{ session: any } | NextResponse> => {
   return authorizeContentAction();
-}
+};

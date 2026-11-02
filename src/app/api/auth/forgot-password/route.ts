@@ -6,7 +6,7 @@ import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
-export const POST = async (req: Request) => {
+export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
     const email = (body?.email || "").trim().toLowerCase();

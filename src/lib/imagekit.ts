@@ -17,10 +17,10 @@ export interface ImageKitTransformOptions {
  * Transforms an ImageKit URL to apply automatic format selection (AVIF/WebP),
  * AI visually-lossless quality compression (q-auto), and optional dimension bounds.
  */
-export function optimizeImageKitUrl(
+export const optimizeImageKitUrl = (
   url?: string | null,
   options: ImageKitTransformOptions = {}
-): string {
+): string => {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
   if (!trimmed || !trimmed.includes("ik.imagekit.io")) return trimmed;
@@ -67,19 +67,19 @@ export function optimizeImageKitUrl(
     const sep = trimmed.includes("?") ? "&" : "?";
     return `${trimmed}${sep}tr=f-auto,q-auto`;
   }
-}
+};
 
 /**
  * Generates an optimized crystal-clear thumbnail URL for media library / grid preview.
  */
-export function getImageKitThumbnail(url?: string | null, size = 500): string {
+export const getImageKitThumbnail = (url?: string | null, size = 500): string => {
   return optimizeImageKitUrl(url, {
     width: size,
     crop: "at_max",
     format: "auto",
     quality: "auto",
   });
-}
+};
 
 export interface ImageSizePreset {
   key: string;
@@ -92,7 +92,7 @@ export interface ImageSizePreset {
 /**
  * Returns available image size presets for copying or inserting from Media Library.
  */
-export function getImageSizePresets(url: string): ImageSizePreset[] {
+export const getImageSizePresets = (url: string): ImageSizePreset[] => {
   if (!url || typeof url !== "string") return [];
   const cleanUrl = url.replace(/[?&]tr=[^&]+/, "");
 
@@ -140,4 +140,4 @@ export function getImageSizePresets(url: string): ImageSizePreset[] {
       url: cleanUrl,
     },
   ];
-}
+};

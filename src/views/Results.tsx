@@ -1,18 +1,51 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, Filter, Plus, Pencil, Trash2, Eye, ChevronLeft, ChevronRight, ArrowUpDown, X, Award } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { statusColors } from '@/data/constants';
-import type { Result } from '@prisma/client';
-import { toast } from 'sonner';
-import { cn, formatNumber } from '@/lib/utils';
-
+import {
+  Search,
+  Filter,
+  Plus,
+  Pencil,
+  Trash2,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  X,
+  Award,
+  RefreshCw,
+  Copy,
+  Calendar,
+  Layers,
+  Sparkles,
+  TrendingUp,
+  FileCheck2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { statusColors } from "@/data/constants";
+import type { Result } from "@prisma/client";
+import { toast } from "sonner";
+import { cn, formatNumber } from "@/lib/utils";
+import { format } from "date-fns";
 import {
   PublishStatusTabs,
   PublishStatusSelect,
@@ -21,64 +54,80 @@ import {
   filterByPublishState,
   type PublishStatus,
 } from "@/components/ui/PublishStatusFilter";
+import { ViewDetailsModal } from "@/components/ui/ViewDetailsModal";
 
 const Results = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const query = searchParams ? searchParams.get('search') || '' : '';
+  const query = searchParams ? searchParams.get("search") || "" : "";
   const [search, setSearch] = useState(query);
 
   useEffect(() => {
-    setSearch(searchParams ? searchParams.get('search') || '' : '');
+    setSearch(searchParams ? searchParams.get("search") || "" : "");
   }, [searchParams]);
+
   const [items, setItems] = useState<Result[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [stateFilter, setStateFilter] = useState('all');
-  const [publishStatusFilter, setPublishStatusFilter] = useState<PublishStatus>('all');
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [publishStatusFilter, setPublishStatusFilter] = useState<PublishStatus>("all");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
-  const [sortField, setSortField] = useState<keyof Result>('resultDate');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [sortField, setSortField] = useState<keyof Result>("createdAt");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Dialog States
   const [selectedItem, setSelectedItem] = useState<Result | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  useEffect(() => {
-    const fetchResultsAndLookups = async () => {
-      try {
-        const [resRes, catRes, stateRes] = await Promise.all([
-          fetch('/api/results'),
-          fetch('/api/categories'),
-          fetch('/api/states'),
-        ]);
+  const itemsPerPage = 20;
 
-        if (resRes.ok) {
-          const data = await resRes.json();
-          setItems(data);
-        } else {
-          throw new Error('Failed to fetch results');
-        }
+  const fetchResultsAndLookups = async (isManualRefresh: boolean = false) => {
+    if (isManualRefresh) setIsRefreshing(true);
+    else setLoading(true);
 
-        if (catRes.ok) {
-          const catData = await catRes.json();
-          setCategoriesList(catData);
-        }
+    try {
+      const [resRes, catRes, stateRes] = await Promise.all([
+        fetch("/api/results"),
+        fetch("/api/categories"),
+        fetch("/api/states"),
+      ]);
 
-        if (stateRes.ok) {
-          const stateData = await stateRes.json();
-          setStatesList(stateData);
-        }
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to load results');
-      } finally {
-        setLoading(false);
+      if (resRes.ok) {
+        const data = await resRes.json();
+        setItems(Array.isArray(data) ? data : []);
+      } else {
+        throw new Error("Failed to fetch results");
       }
-    };
+
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        setCategoriesList(Array.isArray(catData) ? catData : []);
+      }
+
+      if (stateRes.ok) {
+        const stateData = await stateRes.json();
+        setStatesList(Array.isArray(stateData) ? stateData : []);
+      }
+
+      if (isManualRefresh) {
+        toast.success("Examination results list reloaded!");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to load results");
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
     fetchResultsAndLookups();
   }, []);
 
@@ -94,8 +143,9 @@ const Results = () => {
         throw new Error(data.error || "Failed to delete result");
       }
       toast.success("Result deleted successfully");
-      setItems(items.filter(i => i.id !== selectedItem.id));
+      setItems((prev) => prev.filter((i) => i.id !== selectedItem.id));
       setDeleteDialogOpen(false);
+      setSelectedItem(null);
     } catch (err: any) {
       toast.error(err.message || "Failed to delete result");
     } finally {
@@ -104,220 +154,713 @@ const Results = () => {
   };
 
   const handleOpenAdd = () => {
-    router.push('/results/create');
+    router.push("/results/create");
   };
 
   const handleOpenEdit = (item: Result) => {
     router.push(`/results/${item.slug}/edit`);
   };
 
-  const itemsPerPage = 20;
+  const copyToClipboard = (text: string, label: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    toast.success(`Copied ${label} to clipboard!`);
+  };
+
+  const safeFormatDate = (dateStr: any, formatPattern: string = "dd MMM, yyyy", fallback: string = "—") => {
+    if (!dateStr || String(dateStr).trim() === "") return fallback;
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return String(dateStr);
+      return format(d, formatPattern);
+    } catch {
+      return String(dateStr);
+    }
+  };
 
   const counts = getPublishStateCounts(items);
 
-  const filteredItems = filterByPublishState(items, publishStatusFilter)
-    .filter((item) => {
-      const matchSearch = search === '' || item.title.toLowerCase().includes(search.toLowerCase());
-      const matchStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'OUT' && item.status?.toUpperCase() === 'OUT') ||
-        (statusFilter === 'BLANK' && (!item.status || item.status.trim() === ''));
-      const matchCategory = categoryFilter === 'all' || item.category === categoryFilter;
-      const matchState = stateFilter === 'all' || item.state === stateFilter;
-      return matchSearch && matchStatus && matchCategory && matchState;
-    })
-    .sort((a, b) => {
-      const valA = a[sortField] ?? ''; const valB = b[sortField] ?? '';
-      if (valA < valB) return sortDir === 'asc' ? -1 : 1;
-      if (valA > valB) return sortDir === 'asc' ? 1 : -1;
-      return 0;
-    });
+  // Quick KPI telemetry stats
+  const kpiStats = useMemo(() => {
+    const total = items.length;
+    const published = items.filter((r) => !r.isDraft && r.visibility === "public").length;
+    const withCutOff = items.filter((r) => r.cutOffMarks && r.cutOffMarks.trim().length > 0).length;
+    const totalViews = items.reduce((acc, curr) => acc + (curr.views || 0), 0);
+    return { total, published, withCutOff, totalViews };
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    return filterByPublishState(items, publishStatusFilter)
+      .filter((item) => {
+        const matchSearch =
+          search.trim() === "" ||
+          item.title.toLowerCase().includes(search.toLowerCase()) ||
+          item.slug.toLowerCase().includes(search.toLowerCase());
+        const matchStatus =
+          statusFilter === "all" ||
+          (statusFilter === "OUT" && item.status?.toUpperCase() === "OUT") ||
+          (statusFilter === "BLANK" && (!item.status || item.status.trim() === "")) ||
+          (item.status && item.status.toUpperCase() === statusFilter.toUpperCase());
+        const matchCategory = categoryFilter === "all" || item.category === categoryFilter;
+        const matchState = stateFilter === "all" || item.state === stateFilter;
+        return matchSearch && matchStatus && matchCategory && matchState;
+      })
+      .sort((a, b) => {
+        const valA = a[sortField] ?? "";
+        const valB = b[sortField] ?? "";
+        if (valA < valB) return sortDir === "asc" ? -1 : 1;
+        if (valA > valB) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+  }, [items, publishStatusFilter, search, statusFilter, categoryFilter, stateFilter, sortField, sortDir]);
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
-  const paginatedItems = filteredItems.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const paginatedItems = useMemo(() => {
+    return filteredItems.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [filteredItems, currentPage, itemsPerPage]);
 
   const toggleSort = (field: keyof Result) => {
-    if (sortField === field) { setSortDir(sortDir === 'asc' ? 'desc' : 'asc'); } else { setSortField(field); setSortDir('desc'); }
+    if (sortField === field) {
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDir("desc");
+    }
+  };
+
+  const isAnyFilterActive =
+    search.trim() !== "" ||
+    statusFilter !== "all" ||
+    categoryFilter !== "all" ||
+    stateFilter !== "all" ||
+    publishStatusFilter !== "all";
+
+  const clearAllFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setStateFilter("all");
+    setPublishStatusFilter("all");
+    setCurrentPage(1);
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2"><Award className="h-6 w-6 text-amber-500" /> Results</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage examination results and cut-off marks</p>
-        </div>
-        <Button onClick={handleOpenAdd} className="h-9 gap-2"><Plus className="h-4 w-4" /> Add Result</Button>
-      </div>
+    <div className="space-y-6 pb-12">
+      {/* ── 1. Hero Command Header ────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/20 p-6 sm:p-7 shadow-[0_10px_35px_rgba(0,0,0,0.05)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur-xl">
+        {/* Ambient amber backlight glow */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-orange-500/10 blur-3xl" />
 
-      <Card className="border-border/60"><CardContent className="p-4 space-y-3">
-        <PublishStatusTabs
-          value={publishStatusFilter}
-          onChange={setPublishStatusFilter}
-          counts={counts}
-        />
-
-        <div className="flex flex-col lg:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search by title..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 h-9" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <PublishStatusSelect
-              value={publishStatusFilter}
-              onChange={setPublishStatusFilter}
-              counts={counts}
-            />
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[130px] h-9 text-xs"><Filter className="h-3 w-3 mr-1" /><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="OUT">Out</SelectItem>
-                <SelectItem value="BLANK">Blank</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-[150px] h-9 text-xs">
-                <Filter className="h-3 w-3 mr-1" />
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categoriesList.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={stateFilter} onValueChange={setStateFilter}>
-              <SelectTrigger className="w-[150px] h-9 text-xs">
-                <Filter className="h-3 w-3 mr-1" />
-                <SelectValue placeholder="State" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All States</SelectItem>
-                <SelectItem value="all-india">All India</SelectItem>
-                {statesList.filter(s => s.slug !== 'all-india').map((s) => (
-                  <SelectItem key={s.id} value={s.slug}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {(statusFilter !== 'all' || categoryFilter !== 'all' || stateFilter !== 'all' || publishStatusFilter !== 'all') && (
-              <Button variant="ghost" size="sm" className="h-9 px-2" onClick={() => {
-                setStatusFilter('all');
-                setCategoryFilter('all');
-                setStateFilter('all');
-                setPublishStatusFilter('all');
-              }}><X className="h-3.5 w-3.5 mr-1" /> Clear</Button>
-            )}
-          </div>
-        </div>
-      </CardContent></Card>
-
-      <Card className="border-border/60"><CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-border bg-muted/30">
-              <th className="text-left font-semibold text-foreground py-3 px-4">Result Details</th>
-              <th className="text-left font-semibold text-foreground py-3 px-2">Publish State</th>
-              <th className="text-left font-semibold text-foreground py-3 px-2">Category</th>
-              <th className="text-left font-semibold text-foreground py-3 px-2">State</th>
-              <th className="text-left font-semibold text-foreground py-3 px-2 cursor-pointer" onClick={() => toggleSort('resultDate')}><div className="flex items-center gap-1">Result Date <ArrowUpDown className="h-3 w-3" /></div></th>
-              <th className="text-left font-semibold text-foreground py-3 px-2">Status</th>
-              <th className="text-left font-semibold text-foreground py-3 px-2">Cut-off Marks</th>
-              <th className="text-right font-semibold text-foreground py-3 px-2">Views</th>
-              <th className="text-right font-semibold text-foreground py-3 px-4">Actions</th>
-            </tr></thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-muted-foreground">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                      Loading results...
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                paginatedItems.map((item) => (
-                  <tr key={item.id} className="group border-b border-border/20 last:border-0 hover:bg-muted/20 dark:hover:bg-white/[0.015] transition-all cursor-pointer duration-200">
-                    <td className="py-3 px-4" onClick={() => handleOpenEdit(item)}><div className="max-w-[300px]"><p className="font-medium text-foreground truncate">{item.title}</p></div></td>
-                    <td className="py-3 px-2">
-                      <PublishStatusBadge item={item} />
-                    </td>
-                    <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
-                      {categoriesList.find(c => c.slug === item.category)?.name || item.category || '—'}
-                    </td>
-                    <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>
-                      {item.state === 'all-india' ? 'All India' : (statesList.find(s => s.slug === item.state)?.name || item.state || '—')}
-                    </td>
-                    <td className="py-3 px-2 text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>{new Date(item.resultDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                    <td className="py-3 px-2" onClick={() => handleOpenEdit(item)}>
-                      {item.status && item.status.trim() !== "" ? (
-                        <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border border-current/10 shadow-sm', statusColors[item.status.toUpperCase()] || 'bg-slate-100 text-slate-700')}>
-                          <div className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-                          {item.status}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">—</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-2 text-xs text-muted-foreground max-w-[200px] truncate" onClick={() => handleOpenEdit(item)}>{item.cutOffMarks || 'N/A'}</td>
-                    <td className="py-3 px-2 text-right text-muted-foreground text-xs" onClick={() => handleOpenEdit(item)}>{formatNumber(item.views)}</td>
-                    <td className="py-3 px-4"><div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setSelectedItem(item); setViewDialogOpen(true); }}><Eye className="h-3.5 w-3.5" /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenEdit(item)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => { setSelectedItem(item); setDeleteDialogOpen(true); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                    </div></td>
-                  </tr>
-                ))
-              )}
-              {!loading && paginatedItems.length === 0 && <tr><td colSpan={9} className="py-12 text-center text-muted-foreground">No results found</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        {filteredItems.length > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-            <span className="text-xs text-muted-foreground">Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredItems.length)} of {filteredItems.length} entries</span>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}><ChevronLeft className="h-3.5 w-3.5" /></Button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => <Button key={page} variant={currentPage === page ? 'default' : 'outline'} size="icon" className="h-7 w-7 text-xs" onClick={() => setCurrentPage(page)}>{page}</Button>)}
-              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}><ChevronRight className="h-3.5 w-3.5" /></Button>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500/25 to-orange-500/15 text-amber-500 ring-1 ring-amber-500/30 shadow-md shadow-amber-500/10">
+              <Award className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+                  Result
+                </h1>
+                <Badge
+                  variant="outline"
+                  className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 text-xs font-bold"
+                >
+                  Scorecards & Merit
+                </Badge>
+              </div>
+              <p className="text-sm font-medium text-muted-foreground mt-0.5">
+                Manage government exam results, merit lists, and category cut-off marks
+              </p>
             </div>
           </div>
-        )}
-      </CardContent></Card>
 
-      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{selectedItem?.title}</DialogTitle></DialogHeader>
-          {selectedItem && (
-            <div className="space-y-3 mt-2">
-              <div className="rounded-lg bg-muted/50 p-3 grid grid-cols-2 gap-3">
-                <div><p className="text-xs text-muted-foreground">Result Date</p><p className="text-sm font-semibold">{new Date(selectedItem.resultDate).toLocaleDateString('en-IN')}</p></div>
-                <div><p className="text-xs text-muted-foreground">Status</p><span className={cn('inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', statusColors[selectedItem.status?.toUpperCase() || 'NEW'])}>{selectedItem.status}</span></div>
-                {selectedItem.cutOffMarks && <div className="col-span-2"><p className="text-xs text-muted-foreground">Cut-off Marks</p><p className="text-sm font-semibold">{selectedItem.cutOffMarks}</p></div>}
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="default"
+              onClick={() => fetchResultsAndLookups(true)}
+              disabled={isRefreshing}
+              className="h-11 px-4 rounded-2xl border-border/70 hover:bg-muted text-xs font-bold transition-all gap-2"
+              title="Reload list"
+            >
+              <RefreshCw
+                className={cn("h-4 w-4 text-amber-500", isRefreshing && "animate-spin")}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+
+            <Button
+              onClick={handleOpenAdd}
+              className="btn-primary-glow h-11 px-5 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              <Plus className="h-4 w-4" />
+              Add Result
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. Telemetry KPI Cards ────────────────────────────────────────── */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Total Listed */}
+        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-0 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Total Results
+              </span>
+              <div className="text-2xl font-black text-foreground tabular-nums mt-0.5">
+                {formatNumber(kpiStats.total)}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">Scorecard notices recorded</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
+              <Award className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Live Published */}
+        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-0 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Public & Live
+              </span>
+              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+                {formatNumber(kpiStats.published)}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">Available on candidate portal</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold">
+              <Sparkles className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Cut-offs Declared */}
+        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-0 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Cut-Offs Declared
+              </span>
+              <div className="text-2xl font-black text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">
+                {formatNumber(kpiStats.withCutOff)}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">With detailed merit cut-offs</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+              <FileCheck2 className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Candidate Views */}
+        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-0 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Candidate Views
+              </span>
+              <div className="text-2xl font-black text-orange-500 tabular-nums mt-0.5">
+                {formatNumber(kpiStats.totalViews)}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                <TrendingUp className="h-3 w-3 text-emerald-500" />
+                Scorecard verification visits
+              </p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center font-bold">
+              <Eye className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ── 3. Filters & Search Controls ──────────────────────────────────── */}
+      <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+        <CardContent className="p-5 space-y-4">
+          <PublishStatusTabs
+            value={publishStatusFilter}
+            onChange={(val) => {
+              setPublishStatusFilter(val);
+              setCurrentPage(1);
+            }}
+            counts={counts}
+          />
+
+          <div className="flex flex-col lg:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Input
+                placeholder="Search result by exam title or slug..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="pl-10 pr-9 h-10 rounded-xl bg-background/80 border-border/70 text-sm focus:ring-2 focus:ring-primary/20"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 items-center">
+              <PublishStatusSelect
+                value={publishStatusFilter}
+                onChange={(val) => {
+                  setPublishStatusFilter(val);
+                  setCurrentPage(1);
+                }}
+                counts={counts}
+              />
+
+              {/* Status filter */}
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[130px] h-10 text-xs rounded-xl border-border/70 bg-background/80">
+                  <Filter className="h-3 w-3 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="OUT">Out</SelectItem>
+                  <SelectItem value="BLANK">Blank</SelectItem>
+                  <SelectItem value="NEW">New</SelectItem>
+                  <SelectItem value="REVISED">Revised</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Category filter */}
+              <Select
+                value={categoryFilter}
+                onValueChange={(val) => {
+                  setCategoryFilter(val);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[150px] h-10 text-xs rounded-xl border-border/70 bg-background/80">
+                  <Layers className="h-3 w-3 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categoriesList.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.slug}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* State filter */}
+              <Select
+                value={stateFilter}
+                onValueChange={(val) => {
+                  setStateFilter(val);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[150px] h-10 text-xs rounded-xl border-border/70 bg-background/80">
+                  <Filter className="h-3 w-3 mr-1 text-muted-foreground" />
+                  <SelectValue placeholder="State" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All States</SelectItem>
+                  <SelectItem value="all-india">All India</SelectItem>
+                  {statesList
+                    .filter((s) => s.slug !== "all-india")
+                    .map((s) => (
+                      <SelectItem key={s.id} value={s.slug}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+
+              {isAnyFilterActive && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-10 px-3 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted"
+                  onClick={clearAllFilters}
+                >
+                  <X className="h-3.5 w-3.5 mr-1" /> Clear
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── 4. Main Data Table ────────────────────────────────────────────── */}
+      <Card className="rounded-2xl border border-border/60 overflow-hidden bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/40 bg-muted/25">
+                  <th
+                    className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-5 cursor-pointer select-none"
+                    onClick={() => toggleSort("title")}
+                  >
+                    <div className="flex items-center gap-1 hover:text-foreground transition-colors">
+                      Result Particulars <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3">
+                    Publish State
+                  </th>
+                  <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3">
+                    Category
+                  </th>
+                  <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3">
+                    State
+                  </th>
+                  <th
+                    className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3 cursor-pointer select-none"
+                    onClick={() => toggleSort("resultDate")}
+                  >
+                    <div className="flex items-center gap-1 hover:text-foreground transition-colors">
+                      Result Date <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3">
+                    Status
+                  </th>
+                  <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3">
+                    Cut-off Marks
+                  </th>
+                  <th
+                    className="text-right font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-3 cursor-pointer select-none"
+                    onClick={() => toggleSort("views")}
+                  >
+                    <div className="flex items-center justify-end gap-1 hover:text-foreground transition-colors">
+                      Views <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th className="text-right font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-3.5 px-5">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/20">
+                {loading ? (
+                  <tr>
+                    <td colSpan={9} className="py-16 text-center text-muted-foreground">
+                      <div className="flex items-center justify-center gap-2.5">
+                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                        Loading live results...
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="py-16 text-center text-muted-foreground">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Award className="h-8 w-8 text-muted-foreground/40" />
+                        <p className="text-sm font-semibold">No results match your criteria</p>
+                        <p className="text-xs text-muted-foreground/70">
+                          Try searching for a different keyword or resetting your filters.
+                        </p>
+                        {isAnyFilterActive && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2 rounded-xl text-xs"
+                            onClick={clearAllFilters}
+                          >
+                            Reset All Filters
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedItems.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="group border-b border-border/20 last:border-0 hover:bg-muted/30 transition-all cursor-pointer duration-200"
+                    >
+                      {/* Title & Slug */}
+                      <td className="py-3.5 px-5" onClick={() => handleOpenEdit(item)}>
+                        <div className="max-w-[320px]">
+                          <p className="font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                            {item.title}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] font-mono text-muted-foreground/70 bg-muted/60 px-1.5 py-0.5 rounded">
+                              /{item.slug}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Publish State */}
+                      <td className="py-3.5 px-3">
+                        <PublishStatusBadge item={item} />
+                      </td>
+
+                      {/* Category */}
+                      <td
+                        className="py-3.5 px-3 text-muted-foreground text-xs font-medium"
+                        onClick={() => handleOpenEdit(item)}
+                      >
+                        <Badge
+                          variant="outline"
+                          className="text-[11px] bg-muted/40 border-border/60 font-semibold"
+                        >
+                          {categoriesList.find((c) => c.slug === item.category)?.name ||
+                            item.category ||
+                            "—"}
+                        </Badge>
+                      </td>
+
+                      {/* State */}
+                      <td
+                        className="py-3.5 px-3 text-muted-foreground text-xs font-medium"
+                        onClick={() => handleOpenEdit(item)}
+                      >
+                        <span className="text-xs font-semibold text-foreground/80">
+                          {item.state === "all-india"
+                            ? "All India"
+                            : statesList.find((s) => s.slug === item.state)?.name ||
+                              item.state ||
+                              "—"}
+                        </span>
+                      </td>
+
+                      {/* Result Date */}
+                      <td
+                        className="py-3.5 px-3 text-muted-foreground text-xs font-semibold"
+                        onClick={() => handleOpenEdit(item)}
+                      >
+                        <div className="inline-flex items-center gap-1.5 text-xs text-foreground/80">
+                          <Calendar className="h-3 w-3 text-muted-foreground/60" />
+                          {safeFormatDate(item.resultDate)}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-3.5 px-3" onClick={() => handleOpenEdit(item)}>
+                        {item.status && item.status.trim() !== "" ? (
+                          <div
+                            className={cn(
+                              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10.5px] font-bold uppercase tracking-wider border shadow-2xs",
+                              statusColors[item.status.toUpperCase()] ||
+                                "bg-muted text-foreground border-border/50"
+                            )}
+                          >
+                            <div className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                            {item.status}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">—</span>
+                        )}
+                      </td>
+
+                      {/* Cut-off Marks */}
+                      <td
+                        className="py-3.5 px-3 text-xs text-muted-foreground font-medium max-w-[180px] truncate"
+                        onClick={() => handleOpenEdit(item)}
+                      >
+                        {item.cutOffMarks && item.cutOffMarks.trim() !== "" ? (
+                          <span className="text-foreground/90 font-semibold">{item.cutOffMarks}</span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+
+                      {/* Views */}
+                      <td
+                        className="py-3.5 px-3 text-right text-muted-foreground text-xs font-bold tabular-nums"
+                        onClick={() => handleOpenEdit(item)}
+                      >
+                        <div className="inline-flex items-center justify-end gap-1 text-xs font-bold text-foreground">
+                          <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                          {formatNumber(item.views || 0)}
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyToClipboard(
+                                `https://fastsarkarialert.com/results/${item.slug}`,
+                                "Result URL"
+                              );
+                            }}
+                            title="Copy Public Link"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedItem(item);
+                              setViewDialogOpen(true);
+                            }}
+                            title="Quick View Details"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEdit(item);
+                            }}
+                            title="Edit Result"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-xl text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedItem(item);
+                              setDeleteDialogOpen(true);
+                            }}
+                            title="Delete Result"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {!loading && filteredItems.length > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 border-t border-border/40 bg-muted/10">
+              <span className="text-xs font-medium text-muted-foreground">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+                {Math.min(currentPage * itemsPerPage, filteredItems.length)} of {filteredItems.length}{" "}
+                results
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 rounded-xl border-border/70 hover:bg-muted"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <Button
+                    key={page}
+                    variant={currentPage === page ? "default" : "outline"}
+                    size="icon"
+                    className={cn(
+                      "h-8 w-8 text-xs font-bold rounded-xl",
+                      currentPage === page
+                        ? "shadow-sm shadow-primary/25"
+                        : "border-border/70 hover:bg-muted"
+                    )}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                ))}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 rounded-xl border-border/70 hover:bg-muted"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </CardContent>
+      </Card>
 
+      {/* ── 5. Rich View Details Modal ────────────────────────────────────── */}
+      {selectedItem && (
+        <ViewDetailsModal
+          open={viewDialogOpen}
+          onOpenChange={setViewDialogOpen}
+          item={selectedItem}
+          type="result"
+          editPath={`/results/${selectedItem.slug}/edit`}
+        />
+      )}
+
+      {/* ── 6. Delete Confirmation Dialog ─────────────────────────────────── */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Delete Result</DialogTitle><DialogDescription>Are you sure you want to delete "{selectedItem?.title}"? This action cannot be undone.</DialogDescription></DialogHeader>
-          <DialogFooter><Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>Cancel</Button><Button variant="destructive" onClick={handleDeleteResult} disabled={deleting}>{deleting ? "Deleting..." : "Delete"}</Button></DialogFooter>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Delete Result</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground mt-1">
+              Are you sure you want to delete &ldquo;{selectedItem?.title}&rdquo;? This action cannot be
+              undone and will remove the scorecard notification from the portal.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0 mt-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl text-xs"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="rounded-xl text-xs"
+              onClick={handleDeleteResult}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete Permanently"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
-}
+};
 
 export default Results;

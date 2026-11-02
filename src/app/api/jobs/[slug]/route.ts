@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
  * GET /api/jobs/[slug]
  * Returns a single JobPost record by its unique URL slug.
  */
-export async function GET(
+export const GET = async (
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
-) {
+) => {
   try {
     const { slug } = await params;
 
@@ -40,4 +40,4 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+};

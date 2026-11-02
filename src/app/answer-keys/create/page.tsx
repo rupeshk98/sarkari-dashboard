@@ -51,47 +51,11 @@ const CreateAnswerKeyPage = () => {
   const [slugField, setSlugField] = useState("");
   const [isSlugManual, setIsSlugManual] = useState(false);
   const [examDate, setExamDate] = useState("");
-  const [category, setCategory] = useState("current-job");
+  const [category] = useState("current-job");
   const [state, setState] = useState("all-india");
-  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
   const [status, setStatus] = useState("");
-
-  // Inline quick-add states
-  const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [isCreatingCategoryInline, setIsCreatingCategoryInline] = useState(false);
-
-  const handleCreateCategoryInline = async () => {
-    if (!newCategoryName.trim()) {
-      toast.error("Category name cannot be empty");
-      return;
-    }
-    setIsCreatingCategoryInline(true);
-    try {
-      const slug = newCategoryName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
-      const res = await fetch("/api/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newCategoryName.trim(), slug, description: "" }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Category created successfully");
-        setCategoriesList((prev) => [...prev, data]);
-        setCategory(data.slug);
-        setNewCategoryName("");
-        setShowAddCategoryInline(false);
-      } else {
-        toast.error(data.error || "Failed to create category");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to create category");
-    } finally {
-      setIsCreatingCategoryInline(false);
-    }
-  };
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [focusKeyword, setFocusKeyword] = useState("");
@@ -101,8 +65,8 @@ const CreateAnswerKeyPage = () => {
   const [downloadLink, setDownloadLink] = useState("");
   const [notificationLink, setNotificationLink] = useState("");
   const [officialWebsiteLink, setOfficialWebsiteLink] = useState("");
-  const [applyLink, setApplyLink] = useState("");
-  const [applicantLogin, setApplicantLogin] = useState("");
+  const [applyLink] = useState("");
+  const [applicantLogin] = useState("");
   const [prospectus, setProspectus] = useState("");
   const [dateExtendNotice, setDateExtendNotice] = useState("");
   const [writtenExamFinalAnswerKey, setWrittenExamFinalAnswerKey] = useState("");
@@ -110,7 +74,7 @@ const CreateAnswerKeyPage = () => {
   const [writtenExamAnswerKey, setWrittenExamAnswerKey] = useState("");
   const [writtenExamAnswerKeyNotice, setWrittenExamAnswerKeyNotice] = useState("");
   const [answerKeyNotice, setAnswerKeyNotice] = useState("");
-  const [examCityDetails, setExamCityDetails] = useState("");
+  const [examCityDetails] = useState("");
   const [examDateNotice, setExamDateNotice] = useState("");
   const [telegramLink, setTelegramLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
@@ -239,32 +203,39 @@ const CreateAnswerKeyPage = () => {
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-rose-500/5 p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
+        <div className="flex items-center gap-4 relative z-10">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => router.push("/answer-keys")}
-            className="hover:bg-muted shrink-0"
+            className="h-10 w-10 rounded-2xl border border-border/60 bg-background/80 hover:bg-muted shadow-sm shrink-0 transition-all"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500/20 to-pink-500/10 text-rose-500 ring-1 ring-rose-500/25 shadow-md">
+            <KeyRound className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <KeyRound className="h-5 w-5 sm:h-6 sm:w-6 text-rose-500 shrink-0" />
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               Add New Answer Key
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5">
               Create an answer key release post and objection link portal
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Button type="button" variant="outline" onClick={() => router.push("/answer-keys")} className="flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end relative z-10">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/answer-keys")}
+            className="h-10 px-4 rounded-xl border-border/70 font-semibold hover:bg-muted text-xs shadow-sm flex-1 sm:flex-initial"
+          >
             Cancel
           </Button>
-          
         </div>
       </div>
 
@@ -277,14 +248,17 @@ const CreateAnswerKeyPage = () => {
               title: "Basic Details",
               defaultColumn: "main",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Basic Details</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Answer Key Title *</Label>
+                        <Label htmlFor="title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Answer Key Title *</Label>
                         <Input
                           id="title"
                           value={title}
@@ -297,10 +271,11 @@ const CreateAnswerKeyPage = () => {
                           }}
                           placeholder="e.g., RRB NTPC Answer Key 2026 Out"
                           required
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="slugField">URL Slug *</Label>
+                        <Label htmlFor="slugField" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">URL Slug *</Label>
                         <Input
                           id="slugField"
                           value={slugField}
@@ -310,30 +285,29 @@ const CreateAnswerKeyPage = () => {
                           }}
                           placeholder="e.g., rrb-ntpc-answer-key-2026"
                           required
+                          className="h-10 rounded-xl border-input/80 bg-background/60 font-mono text-xs focus-visible:ring-primary/20"
                         />
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-4">
                       <div className="space-y-2">
-                        <Label htmlFor="examDate">Exam Date</Label>
-                        <div className="relative">
-                          <Input
-                            id="examDate"
-                            type="date"
-                            value={examDate}
-                            onChange={(e) => setExamDate(e.target.value)}
-                            className="pl-3"
-                          />
-                        </div>
+                        <Label htmlFor="examDate" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Exam Date</Label>
+                        <Input
+                          id="examDate"
+                          type="date"
+                          value={examDate}
+                          onChange={(e) => setExamDate(e.target.value)}
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
+                        />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="status">Status</Label>
+                        <Label htmlFor="status" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</Label>
                         <Select value={status || "NONE"} onValueChange={(val) => setStatus(val === "NONE" ? "" : val)}>
-                          <SelectTrigger id="status">
+                          <SelectTrigger id="status" className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs">
                             <SelectValue placeholder="Select status" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="rounded-xl border-border/70 shadow-xl">
                             <SelectItem value="OUT">Out</SelectItem>
                             <SelectItem value="NONE">Blank (Nothing)</SelectItem>
                           </SelectContent>
@@ -341,12 +315,12 @@ const CreateAnswerKeyPage = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="state">State *</Label>
+                        <Label htmlFor="state" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">State *</Label>
                         <Select value={state} onValueChange={setState} required>
-                          <SelectTrigger id="state">
+                          <SelectTrigger id="state" className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs">
                             <SelectValue placeholder="Select state" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="rounded-xl border-border/70 shadow-xl max-h-60">
                             <SelectItem value="all-india">All India</SelectItem>
                             {statesList.filter(s => s.slug !== 'all-india').map((s) => (
                               <SelectItem key={s.id} value={s.slug}>
@@ -367,11 +341,14 @@ const CreateAnswerKeyPage = () => {
               defaultColumn: "main",
               isDraggable: false,
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Answer Key Details Page Content (Rich HTML) *</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-pink-500 shadow-[0_0_8px_rgba(236,72,153,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Answer Key Details Page Content (Rich HTML) *</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-4">
                     <RichTextEditor
                       value={description}
                       onChange={setDescription}
@@ -443,133 +420,149 @@ const CreateAnswerKeyPage = () => {
               title: "Important Links",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Important Links</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="downloadLink">Download Answer Key *</Label>
+                      <Label htmlFor="downloadLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Answer Key *</Label>
                       <Input
                         id="downloadLink"
                         value={downloadLink}
                         onChange={(e) => setDownloadLink(e.target.value)}
                         placeholder="https://..."
                         required
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="answerKeyNotice">Download Answer Key Notice</Label>
+                      <Label htmlFor="answerKeyNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Answer Key Notice</Label>
                       <Input
                         id="answerKeyNotice"
                         value={answerKeyNotice}
                         onChange={(e) => setAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamAnswerKey">Online Objection Form / Challenge Link</Label>
+                      <Label htmlFor="writtenExamAnswerKey" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Online Objection Form / Challenge Link</Label>
                       <Input
                         id="writtenExamAnswerKey"
                         value={writtenExamAnswerKey}
                         onChange={(e) => setWrittenExamAnswerKey(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamAnswerKeyNotice">Download Objection Notice</Label>
+                      <Label htmlFor="writtenExamAnswerKeyNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Objection Notice</Label>
                       <Input
                         id="writtenExamAnswerKeyNotice"
                         value={writtenExamAnswerKeyNotice}
                         onChange={(e) => setWrittenExamAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamFinalAnswerKey">Download Written Exam Final Answer Key</Label>
+                      <Label htmlFor="writtenExamFinalAnswerKey" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Written Exam Final Answer Key</Label>
                       <Input
                         id="writtenExamFinalAnswerKey"
                         value={writtenExamFinalAnswerKey}
                         onChange={(e) => setWrittenExamFinalAnswerKey(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="writtenExamFinalAnswerKeyNotice">Download Written Exam Final Answer Key Notice</Label>
+                      <Label htmlFor="writtenExamFinalAnswerKeyNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Written Exam Final Answer Key Notice</Label>
                       <Input
                         id="writtenExamFinalAnswerKeyNotice"
                         value={writtenExamFinalAnswerKeyNotice}
                         onChange={(e) => setWrittenExamFinalAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="dateExtendNotice">Date Extend Notice</Label>
+                      <Label htmlFor="dateExtendNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Date Extend Notice</Label>
                       <Input
                         id="dateExtendNotice"
                         value={dateExtendNotice}
                         onChange={(e) => setDateExtendNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="prospectus">Download Question Paper / Prospectus</Label>
+                      <Label htmlFor="prospectus" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Question Paper / Prospectus</Label>
                       <Input
                         id="prospectus"
                         value={prospectus}
                         onChange={(e) => setProspectus(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Download Notification Link</Label>
+                      <Label htmlFor="notificationLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Notification Link</Label>
                       <Input
                         id="notificationLink"
                         value={notificationLink}
                         onChange={(e) => setNotificationLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Label htmlFor="examDateNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Exam Notice</Label>
                       <Input
                         id="examDateNotice"
                         value={examDateNotice}
                         onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsiteLink">Official Website</Label>
+                      <Label htmlFor="officialWebsiteLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Official Website</Label>
                       <Input
                         id="officialWebsiteLink"
                         value={officialWebsiteLink}
                         onChange={(e) => setOfficialWebsiteLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="telegramLink" className="flex flex-col gap-1">
-                        <span>Join Telegram Channel Link *</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Join Telegram Channel Link *</span>
+                        <span className="text-[10px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="telegramLink"
                         value={telegramLink}
                         onChange={(e) => setTelegramLink(e.target.value)}
                         placeholder="https://t.me/..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="whatsappLink" className="flex flex-col gap-1">
-                        <span>Join WhatsApp Channel Link *</span>
-                        <span className="text-xs text-muted-foreground font-normal">(Auto-fill)</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Join WhatsApp Channel Link *</span>
+                        <span className="text-[10px] text-muted-foreground font-normal">(Auto-fill)</span>
                       </Label>
                       <Input
                         id="whatsappLink"
                         value={whatsappLink}
                         onChange={(e) => setWhatsappLink(e.target.value)}
                         placeholder="https://chat.whatsapp.com/..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
 
@@ -582,7 +575,7 @@ const CreateAnswerKeyPage = () => {
                           variant="outline"
                           size="sm"
                           onClick={addCustomLink}
-                          className="h-7 text-xs px-2"
+                          className="h-7 text-xs px-2.5 rounded-lg border-border/70 hover:bg-muted font-medium"
                         >
                           + Add New Link
                         </Button>
@@ -593,25 +586,25 @@ const CreateAnswerKeyPage = () => {
                       ) : (
                         <div className="space-y-3">
                           {customLinks.map((link, idx) => (
-                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                            <div key={idx} className="border border-border/50 p-3 rounded-xl bg-muted/20 space-y-2 relative group hover:border-border/80 transition-all">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link Label</Label>
                                 <Input
                                   value={link.label}
                                   onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
                                   placeholder="e.g. detail"
-                                  className="h-8 text-xs bg-background"
+                                  className="h-9 text-xs rounded-lg bg-background/80"
                                   required
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link URL</Label>
                                 <div className="flex gap-2 items-center">
                                   <Input
                                     value={link.url}
                                     onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
                                     placeholder="https://..."
-                                    className="h-8 text-xs bg-background flex-1"
+                                    className="h-9 text-xs rounded-lg bg-background/80 flex-1"
                                     required
                                   />
                                   <Button
@@ -619,9 +612,9 @@ const CreateAnswerKeyPage = () => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => removeCustomLink(idx)}
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                    className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
                                   >
-                                    <X className="h-3.5 w-3.5" />
+                                    <X className="h-4 w-4" />
                                   </Button>
                                 </div>
                               </div>

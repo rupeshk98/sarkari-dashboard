@@ -2,7 +2,7 @@
 
 import { useState, use, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Award, X } from "lucide-react";
+import { ArrowLeft, Award, ChevronDown, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PublishWidget } from "@/components/ui/PublishWidget";
@@ -70,42 +70,6 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
-
-  // Inline quick-add states
-  const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [isCreatingCategoryInline, setIsCreatingCategoryInline] = useState(false);
-
-  const handleCreateCategoryInline = async () => {
-    if (!newCategoryName.trim()) {
-      toast.error("Category name cannot be empty");
-      return;
-    }
-    setIsCreatingCategoryInline(true);
-    try {
-      const slug = newCategoryName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
-      const res = await fetch("/api/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newCategoryName.trim(), slug, description: "" }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Category created successfully");
-        setCategoriesList((prev) => [...prev, data]);
-        setCategory(data.slug);
-        setNewCategoryName("");
-        setShowAddCategoryInline(false);
-      } else {
-        toast.error(data.error || "Failed to create category");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to create category");
-    } finally {
-      setIsCreatingCategoryInline(false);
-    }
-  };
 
   const [status, setStatus] = useState<"OUT" | "">("");
   const [cutOffMarks, setCutOffMarks] = useState("");
@@ -373,17 +337,23 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4">
-        <p className="text-lg text-muted-foreground animate-pulse">Loading result details...</p>
+      <div className="flex flex-col items-center justify-center h-[55vh] space-y-4">
+        <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-lg shadow-amber-500/5">
+          <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
+        </div>
+        <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading result details...</p>
       </div>
     );
   }
 
   if (!result) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4">
-        <p className="text-lg text-muted-foreground">Result not found</p>
-        <Button type="button" onClick={() => router.push("/results")}>Back to Results</Button>
+      <div className="flex flex-col items-center justify-center h-[55vh] space-y-4 text-center px-4">
+        <div className="h-14 w-14 rounded-2xl bg-muted/60 border border-border/80 flex items-center justify-center text-muted-foreground">
+          <Award className="h-7 w-7" />
+        </div>
+        <p className="text-lg font-semibold text-foreground">Result not found</p>
+        <Button type="button" onClick={() => router.push("/results")} className="h-10 px-5 rounded-xl font-medium">Back to Results</Button>
       </div>
     );
   }
@@ -391,10 +361,13 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
   const userRole = (session?.user as any)?.role;
   if (userRole === "author" && result.authorId !== session?.user?.id) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4 text-center px-4">
+      <div className="flex flex-col items-center justify-center h-[55vh] space-y-4 text-center px-4">
+        <div className="h-14 w-14 rounded-2xl bg-destructive/10 border border-destructive/20 flex items-center justify-center text-destructive">
+          <Award className="h-7 w-7" />
+        </div>
         <p className="text-xl font-bold text-destructive">Access Restricted</p>
         <p className="text-sm text-muted-foreground max-w-md">Authors can only edit or delete their own created posts. This post was created by another user or administrator.</p>
-        <Button type="button" onClick={() => router.push("/results")}>Back to Results</Button>
+        <Button type="button" onClick={() => router.push("/results")} className="h-10 px-5 rounded-xl font-medium">Back to Results</Button>
       </div>
     );
   }
@@ -402,32 +375,44 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-amber-500/5 p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+        <div className="flex items-center gap-4 relative z-10">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => router.push("/results")}
-            className="hover:bg-muted shrink-0"
+            className="h-10 w-10 rounded-2xl border border-border/60 bg-background/80 hover:bg-muted shadow-sm shrink-0 transition-all"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 text-amber-500 ring-1 ring-amber-500/25 shadow-md">
+            <Award className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Award className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500 shrink-0" />
-              Edit Result
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Edit Result
+              </h1>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-semibold">
+                ID: {result.id || slug}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5 truncate max-w-xl">
               Editing: {result.title}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Button type="button" variant="outline" onClick={() => router.push("/results")} className="flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end relative z-10">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/results")}
+            className="h-10 px-4 rounded-xl border-border/70 font-semibold hover:bg-muted text-xs shadow-sm flex-1 sm:flex-initial"
+          >
             Cancel
           </Button>
-
         </div>
       </div>
 
@@ -440,14 +425,17 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
               title: "Basic Details",
               defaultColumn: "main",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Basic Details</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Result Title *</Label>
+                        <Label htmlFor="title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Result Title *</Label>
                         <Input
                           id="title"
                           value={title}
@@ -459,10 +447,11 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                             }
                           }}
                           required
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="slugField">URL Slug *</Label>
+                        <Label htmlFor="slugField" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">URL Slug *</Label>
                         <Input
                           id="slugField"
                           value={slugField}
@@ -471,27 +460,29 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                             setIsSlugManual(true);
                           }}
                           required
+                          className="h-10 rounded-xl border-input/80 bg-background/60 font-mono text-xs focus-visible:ring-primary/20"
                         />
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-4">
                       <div className="space-y-2">
-                        <Label htmlFor="resultDate">Result Date</Label>
+                        <Label htmlFor="resultDate" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Result Date</Label>
                         <Input
                           id="resultDate"
                           type="date"
                           value={resultDate}
                           onChange={(e) => setResultDate(e.target.value)}
+                          className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="status">Status</Label>
+                        <Label htmlFor="status" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</Label>
                         <Select value={status || "OUT"} onValueChange={(val: any) => setStatus(val)}>
-                          <SelectTrigger id="status">
+                          <SelectTrigger id="status" className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs">
                             <SelectValue placeholder="Select status" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="rounded-xl border-border/70 shadow-xl">
                             <SelectItem value="OUT">Out</SelectItem>
                             <SelectItem value="DECLARED">Declared</SelectItem>
                             <SelectItem value="COMING_SOON">Coming Soon</SelectItem>
@@ -499,14 +490,14 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="category">Category *</Label>
+                        <Label htmlFor="category" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               id="category"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-input/80 bg-background/60 hover:bg-muted/50 hover:border-primary/40 focus:ring-2 focus:ring-primary/20 transition-all text-xs font-medium"
                             >
                               <span className="truncate">
                                 {category
@@ -522,10 +513,10 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                                       .join(", ")
                                   : "All India Govt Jobs"}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-200" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                          <PopoverContent className="w-[320px] p-3 space-y-3 rounded-2xl border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
                             <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
                               Select Categories
                             </div>
@@ -533,9 +524,9 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                               placeholder="Search category..."
                               value={categorySearch}
                               onChange={(e) => setCategorySearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-9 text-xs rounded-xl border-input/80 bg-background/60"
                             />
-                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                            <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
                               {categoriesList.filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase())).length > 0 ? (
                                 categoriesList
                                   .filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase()))
@@ -549,7 +540,7 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                                     return (
                                       <label
                                         key={cat.id}
-                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/60 p-2 rounded-lg transition-colors"
                                       >
                                         <Checkbox
                                           checked={isChecked}
@@ -567,22 +558,22 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                         </Popover>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="state">State *</Label>
+                        <Label htmlFor="state" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">State *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               id="state"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-input/80 bg-background/60 hover:bg-muted/50 hover:border-primary/40 focus:ring-2 focus:ring-primary/20 transition-all text-xs font-medium"
                             >
                               <span className="truncate">
                                 {statesList.find(s => s.slug === state || s.name.toLowerCase() === state.toLowerCase())?.name || (state === 'all-india' ? 'All India' : state || "Select State")}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-200" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
+                          <PopoverContent className="w-[320px] p-3 space-y-3 rounded-2xl border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
                             <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
                               Select State
                             </div>
@@ -590,7 +581,7 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                               placeholder="Search state..."
                               value={stateSearch}
                               onChange={(e) => setStateSearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-9 text-xs rounded-xl border-input/80 bg-background/60"
                             />
                             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
                               {statesList.filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase())).length > 0 ? (
@@ -601,7 +592,7 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                                       key={st.id || st.slug}
                                       type="button"
                                       onClick={() => setState(st.slug)}
-                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
+                                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors flex items-center justify-between ${
                                         state === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
                                       }`}
                                     >
@@ -627,11 +618,14 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
               defaultColumn: "main",
               isDraggable: false,
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Result Article Content (Rich HTML) *</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Result Article Content (Rich HTML) *</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-4">
                     <RichTextEditor
                       value={description}
                       onChange={setDescription}
@@ -704,120 +698,135 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
               title: "Important Links",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="border-b border-border/50 bg-muted/15 px-6 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
+                      <CardTitle className="text-base font-bold tracking-tight">Important Links</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-6 space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="resultLink">Download Result Link *</Label>
+                      <Label htmlFor="resultLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Result Link *</Label>
                       <Input
                         id="resultLink"
                         value={resultLink}
                         onChange={(e) => setResultLink(e.target.value)}
                         placeholder="https://..."
                         required
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="resultNotice">Download Result Notice</Label>
+                      <Label htmlFor="resultNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Result Notice</Label>
                       <Input
                         id="resultNotice"
                         value={resultNotice}
                         onChange={(e) => setResultNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="rankCard">Download Score Card / Rank Card</Label>
+                      <Label htmlFor="rankCard" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Score Card / Rank Card</Label>
                       <Input
                         id="rankCard"
                         value={rankCard}
                         onChange={(e) => setRankCard(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="cutOffMarks">Download Cutoff Marks</Label>
+                      <Label htmlFor="cutOffMarks" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Cutoff Marks</Label>
                       <Input
                         id="cutOffMarks"
                         value={cutOffMarks}
                         onChange={(e) => setCutOffMarks(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="answerKey">Download Answer Key</Label>
+                      <Label htmlFor="answerKey" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Answer Key</Label>
                       <Input
                         id="answerKey"
                         value={answerKey}
                         onChange={(e) => setAnswerKey(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="answerKeyNotice">Download Answer Key Notice</Label>
+                      <Label htmlFor="answerKeyNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Answer Key Notice</Label>
                       <Input
                         id="answerKeyNotice"
                         value={answerKeyNotice}
                         onChange={(e) => setAnswerKeyNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="admitCardLink">Download Stage 2 Admit Card Link</Label>
+                      <Label htmlFor="admitCardLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Stage 2 Admit Card Link</Label>
                       <Input
                         id="admitCardLink"
                         value={admitCardLink}
                         onChange={(e) => setAdmitCardLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Label htmlFor="examDateNotice" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Exam Notice</Label>
                       <Input
                         id="examDateNotice"
                         value={examDateNotice}
                         onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Download Notification Link</Label>
+                      <Label htmlFor="notificationLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Download Notification Link</Label>
                       <Input
                         id="notificationLink"
                         value={notificationLink}
                         onChange={(e) => setNotificationLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsiteLink">Official Website Link</Label>
+                      <Label htmlFor="officialWebsiteLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Official Website Link</Label>
                       <Input
                         id="officialWebsiteLink"
                         value={officialWebsiteLink}
                         onChange={(e) => setOfficialWebsiteLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="telegramLink">Join Telegram Channel Link *</Label>
+                      <Label htmlFor="telegramLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Join Telegram Channel Link *</Label>
                       <Input
                         id="telegramLink"
                         value={telegramLink}
                         onChange={(e) => setTelegramLink(e.target.value)}
                         placeholder="https://t.me/..."
                         required
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="whatsappLink">Join WhatsApp Channel Link *</Label>
+                      <Label htmlFor="whatsappLink" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Join WhatsApp Channel Link *</Label>
                       <Input
                         id="whatsappLink"
                         value={whatsappLink}
                         onChange={(e) => setWhatsappLink(e.target.value)}
                         placeholder="https://chat.whatsapp.com/..."
                         required
+                        className="h-10 rounded-xl border-input/80 bg-background/60 focus-visible:ring-primary/20 text-xs"
                       />
                     </div>
 
@@ -830,7 +839,7 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                           variant="outline"
                           size="sm"
                           onClick={addCustomLink}
-                          className="h-7 text-xs px-2"
+                          className="h-7 text-xs px-2.5 rounded-lg border-border/70 hover:bg-muted font-medium"
                         >
                           + Add New Link
                         </Button>
@@ -841,25 +850,25 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                       ) : (
                         <div className="space-y-3">
                           {customLinks.map((link, idx) => (
-                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                            <div key={idx} className="border border-border/50 p-3 rounded-xl bg-muted/20 space-y-2 relative group hover:border-border/80 transition-all">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link Label</Label>
                                 <Input
                                   value={link.label}
                                   onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
                                   placeholder="e.g. Server 2"
-                                  className="h-8 text-xs bg-background"
+                                  className="h-9 text-xs rounded-lg bg-background/80"
                                   required
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Link URL</Label>
                                 <div className="flex gap-2 items-center">
                                   <Input
                                     value={link.url}
                                     onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
                                     placeholder="https://..."
-                                    className="h-8 text-xs bg-background flex-1"
+                                    className="h-9 text-xs rounded-lg bg-background/80 flex-1"
                                     required
                                   />
                                   <Button
@@ -867,9 +876,9 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => removeCustomLink(idx)}
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                    className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
                                   >
-                                    <X className="h-3.5 w-3.5" />
+                                    <X className="h-4 w-4" />
                                   </Button>
                                 </div>
                               </div>
@@ -887,21 +896,21 @@ const EditResultPage = ({ params }: EditResultPageProps) => {
       </form>
 
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure you want to delete this?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-lg font-bold">Are you sure you want to delete this?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
               This action cannot be undone. This will permanently delete the post and remove all its data from our servers.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="rounded-xl border-border/70 text-xs">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setShowDeleteConfirm(false);
                 handleDelete();
               }}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs font-semibold shadow-sm"
             >
               Delete
             </AlertDialogAction>

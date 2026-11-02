@@ -68,12 +68,12 @@ let settingsInMemoryCache: any = null;
 let settingsInMemoryCacheTime = 0;
 const SETTINGS_CACHE_TTL = 86400000; // 24 hours
 
-export function clearSettingsCache() {
+export const clearSettingsCache = () => {
   settingsInMemoryCache = null;
   settingsInMemoryCacheTime = 0;
-}
+};
 
-export async function getSettings(): Promise<typeof defaultSettings> {
+export const getSettings = async (): Promise<typeof defaultSettings> => {
   const now = Date.now();
   if (settingsInMemoryCache && now - settingsInMemoryCacheTime < SETTINGS_CACHE_TTL) {
     return settingsInMemoryCache;
@@ -105,9 +105,9 @@ export async function getSettings(): Promise<typeof defaultSettings> {
   }
 
   return defaultSettings;
-}
+};
 
-export async function saveSettings(settingsToSave: any): Promise<typeof defaultSettings> {
+export const saveSettings = async (settingsToSave: any): Promise<typeof defaultSettings> => {
   clearSettingsCache();
   const current = await getSettings();
   const merged = { ...defaultSettings, ...current, ...settingsToSave };
@@ -134,4 +134,4 @@ export async function saveSettings(settingsToSave: any): Promise<typeof defaultS
   }
 
   return merged;
-}
+};

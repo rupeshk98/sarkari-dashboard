@@ -16,7 +16,7 @@ if (!g.__sarkari_stateListingsCache) {
 const stateListingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_stateListingsCache;
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearStateListingsCache(stateSlug?: string) {
+export const clearStateListingsCache = (stateSlug?: string) => {
   const g = globalThis as any;
   if (!g.__sarkari_stateListingsCache) return;
   if (stateSlug) {
@@ -29,7 +29,7 @@ export function clearStateListingsCache(stateSlug?: string) {
   } else {
     g.__sarkari_stateListingsCache.clear();
   }
-}
+};
 
 export async function GET(req: Request) {
   try {
@@ -321,4 +321,4 @@ export async function GET(req: Request) {
       { status: 500, headers: getCorsHeaders(req) }
     );
   }
-}
+};

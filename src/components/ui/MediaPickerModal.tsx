@@ -28,13 +28,13 @@ interface MediaPickerModalProps {
   onSelect: (url: string) => void;
 }
 
-function formatBytes(bytes: number): string {
+const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-}
+};
 
-export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalProps) {
+export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalProps) => {
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -727,4 +727,4 @@ export function MediaPickerModal({ open, onClose, onSelect }: MediaPickerModalPr
       })()}
     </div>
   );
-}
+};

@@ -1,4 +1,5 @@
 import prisma from "./prisma";
+import { computeAutoJobStatus } from "./date-sorter";
 
 export const syncJobCounts = async () => {
   try {
@@ -88,5 +89,36 @@ export const syncJobCounts = async () => {
     }
   } catch (error) {
     console.error("Error syncing job counts:", error);
+  }
+};
+
+export const syncJobStatusesInDb = async () => {
+  try {
+    const jobs = await prisma.jobPost.findMany({
+      where: { isDraft: false },
+      select: { id: true, lastDate: true, createdAt: true, publishedAt: true, status: true },
+    });
+    const now = Date.now();
+    const updatePromises: Promise<any>[] = [];
+
+    for (const job of jobs) {
+      const autoStatus = computeAutoJobStatus(job, now);
+      if (autoStatus && autoStatus !== job.status) {
+        updatePromises.push(
+          prisma.jobPost.update({
+            where: { id: job.id },
+            data: { status: autoStatus },
+          })
+        );
+      }
+    }
+
+    if (updatePromises.length > 0) {
+      await Promise.all(updatePromises);
+    }
+    return { success: true, updatedCount: updatePromises.length, totalChecked: jobs.length };
+  } catch (error) {
+    console.error("Error syncing job statuses in DB:", error);
+    return { success: false, error: (error as Error).message };
   }
 };

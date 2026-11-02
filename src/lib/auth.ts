@@ -11,15 +11,23 @@ const getTrustedOrigins = () => {
     "http://localhost:3001",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:3001",
-    "https://sarkari-dashboard.vercel.app",
   ];
   if (process.env.BETTER_AUTH_URL) {
     origins.push(process.env.BETTER_AUTH_URL);
   }
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    origins.push(process.env.NEXT_PUBLIC_APP_URL);
+  if (process.env.NEXT_PUBLIC_BETTER_AUTH_URL) {
+    origins.push(process.env.NEXT_PUBLIC_BETTER_AUTH_URL);
   }
-  return Array.from(new Set(origins));
+  if (process.env.FRONTEND_URL) {
+    origins.push(process.env.FRONTEND_URL);
+  }
+  if (process.env.NEXT_PUBLIC_FRONTEND_URL) {
+    origins.push(process.env.NEXT_PUBLIC_FRONTEND_URL);
+  }
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    origins.push(process.env.NEXT_PUBLIC_SITE_URL);
+  }
+  return Array.from(new Set(origins.filter(Boolean)));
 };
 
 export const auth = betterAuth({

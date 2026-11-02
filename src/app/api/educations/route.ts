@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
-import { getSessionCached } from "@/lib/auth-cache";
 import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +8,9 @@ export const dynamic = "force-dynamic";
 const educationsAdminCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 86400000; // 24 hours
 
-export function clearEducationsAdminCache() {
+export const clearEducationsAdminCache = () => {
   educationsAdminCache.clear();
-}
+};
 
 export const GET = async (req: Request) => {
   try {

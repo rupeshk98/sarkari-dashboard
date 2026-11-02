@@ -2,7 +2,7 @@
 
 import { useState, use, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileCheck, X } from "lucide-react";
+import { ArrowLeft, FileCheck, X, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -11,7 +11,6 @@ import { SeoSettings } from "@/components/ui/SeoSettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -71,42 +70,6 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const [state, setState] = useState("all-india");
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [statesList, setStatesList] = useState<any[]>([]);
-
-  // Inline quick-add states
-  const [showAddCategoryInline, setShowAddCategoryInline] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [isCreatingCategoryInline, setIsCreatingCategoryInline] = useState(false);
-
-  const handleCreateCategoryInline = async () => {
-    if (!newCategoryName.trim()) {
-      toast.error("Category name cannot be empty");
-      return;
-    }
-    setIsCreatingCategoryInline(true);
-    try {
-      const slug = newCategoryName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
-      const res = await fetch("/api/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newCategoryName.trim(), slug, description: "" }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success("Category created successfully");
-        setCategoriesList((prev) => [...prev, data]);
-        setCategory(data.slug);
-        setNewCategoryName("");
-        setShowAddCategoryInline(false);
-      } else {
-        toast.error(data.error || "Failed to create category");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to create category");
-    } finally {
-      setIsCreatingCategoryInline(false);
-    }
-  };
 
   const [applyLink, setApplyLink] = useState("");
   const [applicantLogin, setApplicantLogin] = useState("");
@@ -366,17 +329,24 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4">
-        <p className="text-lg text-muted-foreground animate-pulse">Loading admit card details...</p>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] p-8">
+        <div className="flex flex-col items-center gap-3.5 p-8 rounded-3xl border border-border/60 bg-card/60 backdrop-blur-xl shadow-xl">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading admit card details...</p>
+        </div>
       </div>
     );
   }
 
   if (!card) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4">
-        <p className="text-lg text-muted-foreground">Admit card not found</p>
-        <Button type="button" onClick={() => router.push("/admit-cards")}>Back to Admit Cards</Button>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] p-8">
+        <div className="flex flex-col items-center gap-4 p-8 rounded-3xl border border-border/60 bg-card/60 backdrop-blur-xl shadow-xl max-w-sm text-center">
+          <p className="text-base font-bold text-muted-foreground">Admit card not found</p>
+          <Button type="button" onClick={() => router.push("/admit-cards")} className="rounded-xl px-5 h-10 font-semibold shadow-sm">
+            Back to Admit Cards
+          </Button>
+        </div>
       </div>
     );
   }
@@ -384,10 +354,16 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   const userRole = (session?.user as any)?.role;
   if (userRole === "author" && card.authorId !== session?.user?.id) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-4 text-center px-4">
-        <p className="text-xl font-bold text-destructive">Access Restricted</p>
-        <p className="text-sm text-muted-foreground max-w-md">Authors can only edit or delete their own created posts. This post was created by another user or administrator.</p>
-        <Button type="button" onClick={() => router.push("/admit-cards")}>Back to Admit Cards</Button>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] p-8 text-center">
+        <div className="flex flex-col items-center gap-3.5 p-8 rounded-3xl border border-destructive/30 bg-destructive/5 backdrop-blur-xl shadow-xl max-w-md">
+          <p className="text-xl font-bold text-destructive">Access Restricted</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Authors can only edit or delete their own created posts. This post was created by another user or administrator.
+          </p>
+          <Button type="button" onClick={() => router.push("/admit-cards")} variant="outline" className="rounded-xl px-5 h-10 font-semibold mt-1">
+            Back to Admit Cards
+          </Button>
+        </div>
       </div>
     );
   }
@@ -395,32 +371,44 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="flex items-center gap-4 relative z-10">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => router.push("/admit-cards")}
-            className="hover:bg-muted shrink-0"
+            className="h-10 w-10 rounded-2xl border border-border/60 bg-background/80 hover:bg-muted shadow-sm shrink-0"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-500 ring-1 ring-emerald-500/25 shadow-md">
+            <FileCheck className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <FileCheck className="h-5 w-5 sm:h-6 sm:w-6 text-emerald-500 shrink-0" />
-              Edit Admit Card
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Edit Admit Card
+              </h1>
+              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                ID: {card.id || slug}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5 truncate max-w-xl">
               Editing: {card.title}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Button type="button" variant="outline" onClick={() => router.push("/admit-cards")} className="flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end relative z-10">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/admit-cards")}
+            className="h-10 px-4 rounded-xl border-border/70 font-semibold hover:bg-muted text-xs shadow-sm flex-1 sm:flex-initial"
+          >
             Cancel
           </Button>
-
         </div>
       </div>
 
@@ -433,14 +421,17 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
               title: "Basic Details",
               defaultColumn: "main",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Basic Details</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
+                      Basic Details
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 pt-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Post Title *</Label>
+                        <Label htmlFor="title" className="text-xs font-semibold">Post Title *</Label>
                         <Input
                           id="title"
                           value={title}
@@ -451,11 +442,12 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                               setSlugField(slugify(val));
                             }
                           }}
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="slugField">URL Slug *</Label>
+                        <Label htmlFor="slugField" className="text-xs font-semibold">URL Slug *</Label>
                         <Input
                           id="slugField"
                           value={slugField}
@@ -463,6 +455,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                             setSlugField(slugifyKeystroke(e.target.value));
                             setIsSlugManual(true);
                           }}
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 font-mono text-xs focus:bg-background transition-all shadow-xs"
                           required
                         />
                       </div>
@@ -470,14 +463,14 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="category">Category *</Label>
+                        <Label htmlFor="category" className="text-xs font-semibold">Category *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               id="category"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                             >
                               <span className="truncate">
                                 {category
@@ -493,20 +486,20 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                                       .join(", ")
                                   : "All India Govt Jobs"}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                          <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                               Select Categories
                             </div>
                             <Input
                               placeholder="Search category..."
                               value={categorySearch}
                               onChange={(e) => setCategorySearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                             />
-                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                            <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                               {categoriesList.filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase())).length > 0 ? (
                                 categoriesList
                                   .filter(cat => cat.name.toLowerCase().includes(categorySearch.toLowerCase()) || cat.slug.toLowerCase().includes(categorySearch.toLowerCase()))
@@ -520,7 +513,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                                     return (
                                       <label
                                         key={cat.id}
-                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-muted/50 p-1.5 rounded transition-colors"
+                                        className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer hover:bg-primary/10 hover:text-primary p-2 rounded-lg transition-colors select-none"
                                       >
                                         <Checkbox
                                           checked={isChecked}
@@ -538,30 +531,30 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                         </Popover>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="state">State *</Label>
+                        <Label htmlFor="state" className="text-xs font-semibold">State *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               id="state"
                               type="button"
                               variant="outline"
-                              className="w-full justify-between text-left font-normal h-10 px-3 border-input bg-background hover:bg-background"
+                              className="w-full justify-between text-left font-normal h-10 px-3.5 rounded-xl border border-border/70 bg-background hover:bg-muted/40 shadow-xs transition-all flex items-center"
                             >
                               <span className="truncate">
                                 {statesList.find(s => s.slug === state || s.name.toLowerCase() === state.toLowerCase())?.name || (state === 'all-india' ? 'All India' : state || "Select State")}
                               </span>
-                              <span className="text-muted-foreground text-xs ml-2 shrink-0">▼</span>
+                              <ChevronDown className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[300px] p-3 space-y-3" align="start">
-                            <div className="font-semibold text-xs text-muted-foreground pb-1 border-b">
+                          <PopoverContent className="w-[320px] p-3.5 space-y-3 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl" align="start">
+                            <div className="font-semibold text-xs text-muted-foreground pb-1.5 border-b border-border/50">
                               Select State
                             </div>
                             <Input
                               placeholder="Search state..."
                               value={stateSearch}
                               onChange={(e) => setStateSearch(e.target.value)}
-                              className="h-8 text-xs"
+                              className="h-8 text-xs rounded-lg border-border/60 bg-muted/20 focus:bg-background"
                             />
                             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
                               {statesList.filter(st => st.name.toLowerCase().includes(stateSearch.toLowerCase()) || st.slug.toLowerCase().includes(stateSearch.toLowerCase())).length > 0 ? (
@@ -572,8 +565,8 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                                       key={st.id || st.slug}
                                       type="button"
                                       onClick={() => setState(st.slug)}
-                                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs transition-colors flex items-center justify-between ${
-                                        state === st.slug ? "bg-primary text-primary-foreground font-semibold" : "hover:bg-muted text-foreground"
+                                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
+                                        state === st.slug ? "bg-primary text-primary-foreground font-semibold shadow-xs" : "hover:bg-muted text-foreground"
                                       }`}
                                     >
                                       <span>{st.name}</span>
@@ -591,12 +584,13 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="releaseDate">Release Date</Label>
+                        <Label htmlFor="releaseDate" className="text-xs font-semibold">Release Date</Label>
                         <Input
                           id="releaseDate"
                           value={releaseDate}
                           onChange={(e) => setReleaseDate(e.target.value)}
                           placeholder="e.g. 15 Aug 2026"
+                          className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                         />
                       </div>
                     </div>
@@ -610,11 +604,14 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
               defaultColumn: "main",
               isDraggable: false,
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Admit Card Details (Rich HTML)</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-teal-500 shadow-sm" />
+                      Admit Card Details (Rich HTML)
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     <RichTextEditor
                       value={description}
                       onChange={setDescription}
@@ -687,119 +684,134 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
               title: "Important Links",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Important Links</CardTitle>
+                <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-border/40 bg-muted/15">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-violet-500 shadow-sm" />
+                      Important Links
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 pt-4">
                     <div className="space-y-2">
-                      <Label htmlFor="examCityDetails">Download Exam City Slip</Label>
+                      <Label htmlFor="examCityDetails" className="text-xs font-semibold">Download Exam City Slip</Label>
                       <Input
                         id="examCityDetails"
                         value={examCityDetails}
                         onChange={(e) => setExamCityDetails(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="examCityNotice">Exam City Slip Notice</Label>
+                      <Label htmlFor="examCityNotice" className="text-xs font-semibold">Exam City Slip Notice</Label>
                       <Input
                         id="examCityNotice"
                         value={examCityNotice}
                         onChange={(e) => setExamCityNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="downloadAdmitCardLink">Download Admit Card *</Label>
+                      <Label htmlFor="downloadAdmitCardLink" className="text-xs font-semibold">Download Admit Card *</Label>
                       <Input
                         id="downloadAdmitCardLink"
                         value={downloadLink}
                         onChange={(e) => setDownloadLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="examDateNotice">Exam Notice</Label>
+                      <Label htmlFor="examDateNotice" className="text-xs font-semibold">Exam Notice</Label>
                       <Input
                         id="examDateNotice"
                         value={examDateNotice}
                         onChange={(e) => setExamDateNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="applicantLogin">Applicant Login Link</Label>
+                      <Label htmlFor="applicantLogin" className="text-xs font-semibold">Applicant Login Link</Label>
                       <Input
                         id="applicantLogin"
                         value={applicantLogin}
                         onChange={(e) => setApplicantLogin(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="correctionEditForm">Correction / Edit Form Link</Label>
+                      <Label htmlFor="correctionEditForm" className="text-xs font-semibold">Correction / Edit Form Link</Label>
                       <Input
                         id="correctionEditForm"
                         value={correctionEditForm}
                         onChange={(e) => setCorrectionEditForm(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="correctionNotice">Correction Notice Link</Label>
+                      <Label htmlFor="correctionNotice" className="text-xs font-semibold">Correction Notice Link</Label>
                       <Input
                         id="correctionNotice"
                         value={correctionNotice}
                         onChange={(e) => setCorrectionNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="ageRelaxationNotice">Age Relaxation Notice Link</Label>
+                      <Label htmlFor="ageRelaxationNotice" className="text-xs font-semibold">Age Relaxation Notice Link</Label>
                       <Input
                         id="ageRelaxationNotice"
                         value={ageRelaxationNotice}
                         onChange={(e) => setAgeRelaxationNotice(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="notificationLink">Download Notification</Label>
+                      <Label htmlFor="notificationLink" className="text-xs font-semibold">Download Notification</Label>
                       <Input
                         id="notificationLink"
                         value={notificationLink}
                         onChange={(e) => setNotificationLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="officialWebsiteLink">Official Website Link</Label>
+                      <Label htmlFor="officialWebsiteLink" className="text-xs font-semibold">Official Website Link</Label>
                       <Input
                         id="officialWebsiteLink"
                         value={officialWebsiteLink}
                         onChange={(e) => setOfficialWebsiteLink(e.target.value)}
                         placeholder="https://..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="telegramLink">Join Telegram Channel Link *</Label>
+                      <Label htmlFor="telegramLink" className="text-xs font-semibold">Join Telegram Channel Link *</Label>
                       <Input
                         id="telegramLink"
                         value={telegramLink}
                         onChange={(e) => setTelegramLink(e.target.value)}
                         placeholder="https://t.me/..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="whatsappLink">Join WhatsApp Channel Link *</Label>
+                      <Label htmlFor="whatsappLink" className="text-xs font-semibold">Join WhatsApp Channel Link *</Label>
                       <Input
                         id="whatsappLink"
                         value={whatsappLink}
                         onChange={(e) => setWhatsappLink(e.target.value)}
                         placeholder="https://chat.whatsapp.com/..."
+                        className="h-10 rounded-xl border border-border/70 bg-background/80 focus:bg-background transition-all shadow-xs"
                         required
                       />
                     </div>
@@ -813,7 +825,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                           variant="outline"
                           size="sm"
                           onClick={addCustomLink}
-                          className="h-7 text-xs px-2"
+                          className="h-8 text-xs px-3 rounded-xl border-border/60 hover:bg-muted font-medium"
                         >
                           + Add New Link
                         </Button>
@@ -824,25 +836,25 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                       ) : (
                         <div className="space-y-3">
                           {customLinks.map((link, idx) => (
-                            <div key={idx} className="border border-border/40 p-2.5 rounded-lg bg-muted/10 space-y-2 relative group">
+                            <div key={idx} className="border border-border/60 p-3 rounded-xl bg-muted/20 space-y-2.5 relative group hover:border-border transition-all shadow-xs">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link Label</Label>
+                                <Label className="text-[10px] text-muted-foreground font-medium">Link Label</Label>
                                 <Input
                                   value={link.label}
                                   onChange={(e) => updateCustomLink(idx, "label", e.target.value)}
                                   placeholder="e.g. Server 2"
-                                  className="h-8 text-xs bg-background"
+                                  className="h-8 text-xs bg-background rounded-lg border-border/60"
                                   required
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Link URL</Label>
+                                <Label className="text-[10px] text-muted-foreground font-medium">Link URL</Label>
                                 <div className="flex gap-2 items-center">
                                   <Input
                                     value={link.url}
                                     onChange={(e) => updateCustomLink(idx, "url", e.target.value)}
                                     placeholder="https://..."
-                                    className="h-8 text-xs bg-background flex-1"
+                                    className="h-8 text-xs bg-background flex-1 rounded-lg border-border/60"
                                     required
                                   />
                                   <Button
@@ -850,7 +862,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => removeCustomLink(idx)}
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50/10 shrink-0"
+                                    className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-lg shrink-0"
                                   >
                                     <X className="h-3.5 w-3.5" />
                                   </Button>
@@ -870,15 +882,18 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
               title: "Danger Zone",
               defaultColumn: "sidebar",
               component: (
-                <Card className="border-border/60 border-red-200">
-                  <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold text-red-600">Danger Zone</CardTitle>
+                <Card className="rounded-2xl border border-destructive/30 bg-destructive/5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+                  <CardHeader className="pb-3.5 border-b border-destructive/20 bg-destructive/10">
+                    <CardTitle className="text-base font-bold text-destructive flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-destructive shadow-sm" />
+                      Danger Zone
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 pt-4">
                     <Button
                       type="button"
                       variant="destructive"
-                      className="w-full"
+                      className="w-full h-10 rounded-xl font-semibold shadow-sm"
                       onClick={() => setShowDeleteConfirm(true)}
                     >
                       Delete Admit Card
@@ -892,7 +907,7 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
       </form>
 
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border border-border/70 bg-card/95 backdrop-blur-xl shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure you want to delete this?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -900,13 +915,13 @@ const EditAdmitCardPage = ({ params }: EditAdmitCardPageProps) => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setShowDeleteConfirm(false);
                 handleDelete();
               }}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="rounded-xl bg-destructive hover:bg-destructive/90 text-white font-semibold"
             >
               Delete
             </AlertDialogAction>

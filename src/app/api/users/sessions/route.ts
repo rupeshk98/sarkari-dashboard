@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 
-export const GET = async (req: Request) => {
+export const GET = async (_req: Request) => {
   try {
     const session = await getSessionCached();
 

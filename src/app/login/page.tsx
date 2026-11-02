@@ -7,8 +7,16 @@ import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { AuthShell } from "@/components/auth/AuthShell";
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+  KeyRound,
+} from "lucide-react";
 import { toast } from "sonner";
 
 const LoginPage = () => {
@@ -16,155 +24,182 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [capsLockActive, setCapsLockActive] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Monitor Caps Lock state for better user experience
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.getModifierState("CapsLock")) {
+      setCapsLockActive(true);
+    } else {
+      setCapsLockActive(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("Please fill in all fields");
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail || !password) {
+      toast.error("Please provide both email address and password.");
       return;
     }
 
     setLoading(true);
     try {
       const { data, error } = await authClient.signIn.email({
-        email,
+        email: cleanEmail,
         password,
+        rememberMe,
       });
 
       if (error) {
-        toast.error(error.message || "Invalid credentials");
+        toast.error(error.message || "Invalid credentials. Please verify your email and password.");
       } else if ((data as any)?.twoFactorRedirect) {
-        toast.info("Two-Factor Authentication is required");
+        toast.info("Two-Factor Authentication is required for this account.");
         router.push("/two-factor");
       } else {
-        toast.success("Successfully logged in");
+        toast.success("Welcome back! Redirecting to dashboard...");
         router.push("/");
         router.refresh();
       }
     } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred");
+      toast.error(err.message || "An unexpected error occurred during authentication.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-12">
-      {/* ── Abstract Background Glows ─────────────────────── */}
-      <div className="absolute top-1/4 left-1/2 -z-10 h-[350px] w-[350px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-[130px]" />
-      <div className="absolute bottom-1/4 left-1/3 -z-10 h-[280px] w-[280px] rounded-full bg-indigo-500/10 blur-[100px]" />
-
-      <div className="w-full max-w-[440px] space-y-6">
-        {/* Logo/Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-2 animate-fade-in">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-primary to-amber-500 shadow-lg shadow-primary/25 animate-float">
-            <ShieldCheck className="h-6 w-6 text-white" />
+    <AuthShell
+      title="Welcome Back"
+      subtitle="Sign in to your administrative account to manage jobs, notifications, and portal settings"
+      currentTab="login"
+      badge={{
+        text: "Authorized Access Only",
+        variant: "default",
+      }}
+    >
+      <form onSubmit={handleLogin} className="space-y-4">
+        {/* Email Address */}
+        <div className="space-y-1.5">
+          <Label htmlFor="email" className="text-xs font-bold text-foreground/90">
+            Email Address
+          </Label>
+          <div className="relative group">
+            <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60 transition-colors group-focus-within:text-primary" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              autoFocus
+              placeholder="fastsarkarialert@gmail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 pl-10.5 border-border/70 bg-background/60 backdrop-blur-sm text-sm focus-visible:ring-primary/25 rounded-xl transition-all"
+              required
+            />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Fast Sarkari Alert
-          </h2>
-          <p className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
-            Admin Portal Gateway
-          </p>
         </div>
 
-        {/* Login Card */}
-        <Card className="sch-card relative overflow-hidden border-border/50 bg-card/65 backdrop-blur-xl shadow-2xl">
-          <CardHeader className="space-y-1 pb-6">
-            <CardTitle className="text-xl font-bold text-foreground">Sign In</CardTitle>
-            <CardDescription className="text-sm font-medium">
-              Enter your credentials to access the admin console
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-bold text-foreground/80">
-                  Email Address
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="fastsarkarialert@gmail.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-10 pl-10 border-border/60 bg-background/50 focus-visible:ring-primary/30"
-                    required
-                  />
-                </div>
-              </div>
+        {/* Password */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password" className="text-xs font-bold text-foreground/90">
+              Password
+            </Label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative group">
+            <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60 transition-colors group-focus-within:text-primary" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="••••••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onKeyUp={handleKeyDown}
+              className="h-11 pl-10.5 pr-11 border-border/70 bg-background/60 backdrop-blur-sm text-sm focus-visible:ring-primary/25 rounded-xl transition-all"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground transition-colors cursor-pointer"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-xs font-bold text-foreground/80">
-                    Password
-                  </Label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-10 pl-10 pr-10 border-border/60 bg-background/50 focus-visible:ring-primary/30"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className="btn-primary-glow w-full h-11 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 mt-6 cursor-pointer"
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2 justify-center">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Verifying...
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-1.5">
-                    Access Dashboard <ArrowRight className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-            </form>
-
-            <div className="mt-6 text-center text-xs">
-              <span className="text-muted-foreground">New admin profile? </span>
-              <Link
-                href="/signup"
-                className="font-bold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline"
-              >
-                Create Account
-              </Link>
+          {/* Caps Lock Warning Alert */}
+          {capsLockActive && (
+            <div className="flex items-center gap-1.5 text-xs text-amber-500 font-medium pt-1 animate-fade-in">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>Caps Lock is currently enabled</span>
             </div>
-          </CardContent>
+          )}
+        </div>
 
-          {/* Bottom decorative bar */}
-          <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-primary via-orange-400 to-indigo-500" />
-        </Card>
+        {/* Remember Me & 2FA Notice */}
+        <div className="flex items-center justify-between pt-1">
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 rounded border-border/80 text-primary focus:ring-primary/25 accent-primary cursor-pointer"
+            />
+            <span className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+              Remember this device
+            </span>
+          </label>
+
+          <span className="text-[11px] font-medium text-muted-foreground/70 flex items-center gap-1">
+            <KeyRound className="h-3 w-3 text-primary/70" />
+            TOTP 2FA Ready
+          </span>
+        </div>
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          disabled={loading}
+          className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/25 mt-4 cursor-pointer relative overflow-hidden group"
+        >
+          {loading ? (
+            <span className="flex items-center gap-2 justify-center">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Verifying Session...
+            </span>
+          ) : (
+            <span className="flex items-center justify-center gap-2">
+              <span>Sign In to Console</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          )}
+        </Button>
+      </form>
+
+      {/* Footer Switcher */}
+      <div className="mt-6 pt-5 border-t border-border/40 text-center text-xs">
+        <span className="text-muted-foreground">New administrator or editor? </span>
+        <Link
+          href="/signup"
+          className="font-bold text-primary hover:text-primary/80 transition-colors underline-offset-4 hover:underline"
+        >
+          Create Admin Profile
+        </Link>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 

@@ -22,13 +22,23 @@ import {
   LayoutGrid,
   Code,
   Smartphone,
-  KeyRound,
   QrCode,
   CheckCircle2,
+  Sliders,
+  Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,6 +107,7 @@ const SettingsPage = () => {
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
   const [revokeLoading, setRevokeLoading] = useState(false);
+  const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
 
   const loadSessions = async () => {
     try {
@@ -117,16 +128,24 @@ const SettingsPage = () => {
     loadSessions();
   }, []);
 
-  const confirmRevokeSession = async () => {
-    if (!sessionToRevoke) return;
-    const isCurrent = sessionToRevoke === currentSessionId;
+  const handleRevokeClick = (sessionId: string) => {
+    setSessionToRevoke(sessionId);
+    setRevokeDialogOpen(true);
+  };
+
+  const confirmRevokeSession = async (targetId?: string) => {
+    const idToRevoke = targetId || sessionToRevoke;
+    if (!idToRevoke) return;
+    const isCurrent = idToRevoke === currentSessionId;
     setRevokeLoading(true);
     try {
-      const res = await fetch(`/api/users/sessions?id=${sessionToRevoke}`, {
+      const res = await fetch(`/api/users/sessions?id=${idToRevoke}`, {
         method: "DELETE",
       });
       if (res.ok) {
         toast.success("Session terminated successfully");
+        setRevokeDialogOpen(false);
+        setSessionToRevoke(null);
         if (isCurrent) {
           await authClient.signOut();
           router.push("/login");
@@ -138,10 +157,10 @@ const SettingsPage = () => {
         toast.error(data.error || "Failed to revoke session");
       }
     } catch (err) {
+      console.error(err);
       toast.error("An error occurred while terminating session");
     } finally {
       setRevokeLoading(false);
-      setSessionToRevoke(null);
     }
   };
 
@@ -280,8 +299,8 @@ const SettingsPage = () => {
       category: "Category Pages",
       icon: Briefcase,
       pages: dbCategories.map((cat) => {
-        const name = cat.name === "All India Govt Jobs" || cat.slug === "current-job" || cat.slug === "all-india-govt-jobs"
-          ? "All India Govt Jobs"
+        const name = cat.slug === "latest-jobs" || cat.slug === "current-job"
+          ? "Latest Jobs"
           : cat.name;
 
         return {
@@ -423,46 +442,66 @@ const SettingsPage = () => {
 
   if (!mounted || sessionLoading || (session && (session.user as any)?.role === "author")) {
     return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <div className="flex h-[50vh] flex-col items-center justify-center gap-3">
+        <div className="h-10 w-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-xs">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        </div>
+        <p className="text-xs font-medium text-muted-foreground animate-pulse">Loading settings...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your website branding, ad placements, page SEO, notifications, security, and account preferences
-        </p>
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-6 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-indigo-500/10 text-primary ring-1 ring-primary/25 shadow-md">
+            <Sliders className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+              Settings
+            </h1>
+            <p className="text-sm font-medium text-muted-foreground mt-0.5">
+              Manage your website branding, ad placements, page SEO, notifications, security, and account preferences
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={handleSave}
+          className="btn-primary-glow h-11 px-5 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all self-start sm:self-auto"
+        >
+          <Save className="h-4 w-4" /> Save Settings
+        </Button>
       </div>
 
-      <Tabs defaultValue="general" className="w-full max-w-4xl space-y-6">
-        <TabsList className="bg-muted/60 border border-border/40 p-1 rounded-xl flex-wrap h-auto gap-1">
-          <TabsTrigger value="general" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+      <Tabs defaultValue="general" className="w-full space-y-6">
+        <TabsList className="w-full bg-muted/50 border border-border/60 p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 shadow-sm backdrop-blur-sm">
+          <TabsTrigger value="general" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Globe className="h-4 w-4" /> General
           </TabsTrigger>
-          <TabsTrigger value="ad-inserter" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+          <TabsTrigger value="ad-inserter" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Megaphone className="h-4 w-4 text-amber-500" /> Ad Manager &amp; AdInserter
           </TabsTrigger>
-          <TabsTrigger value="page-seo" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+          <TabsTrigger value="page-seo" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Search className="h-4 w-4" /> Page SEO Manager
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+          <TabsTrigger value="notifications" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Bell className="h-4 w-4" /> Notifications
           </TabsTrigger>
-          <TabsTrigger value="security" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+          <TabsTrigger value="security" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Shield className="h-4 w-4" /> Security
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="gap-2 px-4 rounded-lg data-[state=active]:bg-background/80 data-[state=active]:shadow-sm cursor-pointer">
+          <TabsTrigger value="sessions" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
             <Monitor className="h-4 w-4" /> Active Sessions
           </TabsTrigger>
         </TabsList>
 
         {/* ── GENERAL SETTINGS TAB ───────────────────────── */}
         <TabsContent value="general" className="space-y-6 focus-visible:outline-none">
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Palette className="h-4 w-4 text-primary" />
@@ -535,7 +574,7 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4 text-primary" />
@@ -580,7 +619,7 @@ const SettingsPage = () => {
         {/* ── AD MANAGER & ADINSERTER TAB ────────────────── */}
         <TabsContent value="ad-inserter" className="space-y-6 focus-visible:outline-none">
           {/* Quick Placement Ad Codes */}
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Megaphone className="h-4 w-4 text-amber-500" />
@@ -660,7 +699,7 @@ const SettingsPage = () => {
           </Card>
 
           {/* Ad Inserter Pro 16 Blocks Manager */}
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <LayoutGrid className="h-4 w-4 text-primary" />
@@ -816,7 +855,7 @@ const SettingsPage = () => {
 
         {/* ── PAGE SEO MANAGER TAB ───────────────────────── */}
         <TabsContent value="page-seo" className="space-y-6 focus-visible:outline-none">
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -920,7 +959,7 @@ const SettingsPage = () => {
 
         {/* ── NOTIFICATIONS TAB ───────────────────────────── */}
         <TabsContent value="notifications" className="space-y-6 focus-visible:outline-none">
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-primary" />
@@ -950,7 +989,7 @@ const SettingsPage = () => {
         {/* ── SECURITY TAB ────────────────────────────────── */}
         <TabsContent value="security" className="space-y-6 focus-visible:outline-none">
           {/* User Registration Controls */}
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-primary" />
@@ -980,7 +1019,7 @@ const SettingsPage = () => {
 
         {/* ── ACTIVE SESSIONS TAB ─────────────────────────── */}
         <TabsContent value="sessions" className="space-y-6 focus-visible:outline-none">
-          <Card className="border-border/60">
+          <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -1020,8 +1059,8 @@ const SettingsPage = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => confirmRevokeSession()}
-                          className="text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-lg text-xs"
+                          onClick={() => handleRevokeClick(s.id)}
+                          className="text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-xl text-xs font-bold transition-all"
                         >
                           Revoke
                         </Button>
@@ -1034,6 +1073,69 @@ const SettingsPage = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* ── Revoke Session Confirmation Dialog ── */}
+      <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
+        <DialogContent className="max-w-md rounded-3xl border border-border/70 bg-card p-6 shadow-2xl">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-lg font-black text-foreground">
+                  {sessionToRevoke === currentSessionId
+                    ? "Revoke Current Active Session?"
+                    : "Terminate Device Session?"}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                  {sessionToRevoke === currentSessionId
+                    ? "Warning: You are revoking your active session. You will be signed out immediately."
+                    : "This will immediately sign out this device from your account."}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <p className="text-sm text-muted-foreground leading-relaxed pt-2">
+            {sessionToRevoke === currentSessionId
+              ? "Are you sure you want to log out of your current administrative session? You will be redirected to the login screen."
+              : "Are you sure you want to terminate this remote session? The user on that device will lose access immediately."}
+          </p>
+
+          <DialogFooter className="pt-4 border-t border-border/60 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRevokeDialogOpen(false);
+                setSessionToRevoke(null);
+              }}
+              disabled={revokeLoading}
+              className="h-9 rounded-xl border-border/70 text-xs font-bold"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => confirmRevokeSession()}
+              disabled={revokeLoading}
+              className="h-9 rounded-xl text-xs font-bold gap-1.5 shadow-sm"
+            >
+              {revokeLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Revoking...
+                </>
+              ) : (
+                "Confirm Revoke"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -1133,7 +1235,7 @@ const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
   };
 
   return (
-    <Card className="border-border/60">
+    <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

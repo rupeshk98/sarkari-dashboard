@@ -3,7 +3,7 @@
 import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Users, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon, Zap, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileCheck, Award, BookOpen, KeyRound, FolderTree, Map, Settings, ChevronLeft, ChevronRight, GraduationCap, UserCog, FileText, Building2, Sparkles, Scroll, Tag, Image as ImageIcon, Zap, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { optimizeImageKitUrl } from "@/lib/imagekit";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

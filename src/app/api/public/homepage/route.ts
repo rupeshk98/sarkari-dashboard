@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
-import { sortJobsByLastDateDesc } from "@/lib/date-sorter";
+import { sortJobsByLastDateDesc, computeAutoJobStatus } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
@@ -12,11 +12,11 @@ export const dynamic = "force-dynamic";
 const g = globalThis as any;
 const CACHE_DURATION = 86400000; // 24 hours in-memory cache
 
-export function clearHomepageCache() {
+export const clearHomepageCache = () => {
   const g = globalThis as any;
   g.__sarkari_homepageCache = null;
   g.__sarkari_homepageCacheTime = 0;
-}
+};
 
 export async function GET(req: Request) {
   const now = Date.now();
@@ -283,8 +283,13 @@ export async function GET(req: Request) {
         createdAt: item.createdAt,
       }));
 
+      const mappedJobs = jobs.map((job) => ({
+        ...job,
+        status: computeAutoJobStatus(job),
+      }));
+
       const freshData = {
-        jobs: sortJobsByLastDateDesc(jobs),
+        jobs: sortJobsByLastDateDesc(mappedJobs),
         admitCards: mappedAdmitCards,
         results: mappedResults,
         answerKeys: mappedAnswerKeys,
@@ -332,4 +337,4 @@ export async function GET(req: Request) {
       ...getCorsHeaders(req),
     },
   });
-}
+};

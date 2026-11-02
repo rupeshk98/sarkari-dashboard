@@ -19,14 +19,14 @@ interface ImageUploaderProps {
   className?: string;
 }
 
-export function ImageUploader({
+export const ImageUploader = ({
   value,
   onChange,
   folder = "/sarkariresult",
   label = "Featured Image",
   accept = "image/*",
   className,
-}: ImageUploaderProps) {
+}: ImageUploaderProps) => {
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
@@ -220,4 +220,4 @@ export function ImageUploader({
       />
     </div>
   );
-}
+};

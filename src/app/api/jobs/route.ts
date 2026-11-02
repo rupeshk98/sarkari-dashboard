@@ -5,6 +5,7 @@ import { authorizeResourceAccess, authorizeAdminOrEditor, authorizeResourceEditO
 import { syncJobCounts } from "@/lib/sync";
 import { triggerAutoInstantIndexing } from "@/lib/instant-indexing-service";
 import { flushJobBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
+import { computeAutoJobStatus } from "@/lib/date-sorter";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -39,9 +40,9 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
 
 export const dynamic = "force-dynamic";
 
-export function clearJobsApiCache() {
+export const clearJobsApiCache = () => {
   // Clears route cache
-}
+};
 
 // GET: Retrieves a single job post by its unique URL slug (configured with public caching headers) if provided, or otherwise returns a list of all published, non-draft job posts ordered newest first.
 export const GET = async (req: Request) => {
@@ -103,7 +104,12 @@ export const GET = async (req: Request) => {
       },
     });
 
-    return NextResponse.json(jobs, {
+    const mappedJobs = jobs.map((j) => ({
+      ...j,
+      status: computeAutoJobStatus(j),
+    }));
+
+    return NextResponse.json(mappedJobs, {
       headers: {
         "Cache-Control": "no-store, max-age=0, must-revalidate",
       },
@@ -143,9 +149,7 @@ export const POST = async (req: Request) => {
       checkEligibility,
       examCityDetails,
       examDateNotice,
-      customLinks,
       faqs,
-      featured,
       metaTitle,
       metaDescription,
       focusKeyword,
@@ -175,14 +179,21 @@ export const POST = async (req: Request) => {
     const finalApplicantLogin = (applicantLogin || "").trim() || "Coming Soon";
     const finalNotificationPdf = (notificationLink || notificationPdf || "").trim() || "Coming Soon";
     const finalCheckEligibility = (checkEligibility || "").trim();
-    const finalCustomLinks = typeof customLinks === "string" ? customLinks : (customLinks ? JSON.stringify(customLinks) : "[]");
     const finalFaqs = typeof faqs === "string" ? faqs : (faqs ? JSON.stringify(faqs) : "[]");
+
+    const finalPublishedAt = body.publishedAt ? new Date(body.publishedAt) : new Date();
+    const finalAutoStatus = computeAutoJobStatus({
+      lastDate: lastDate || "As per Rules",
+      publishedAt: finalPublishedAt,
+      createdAt: finalPublishedAt,
+      status: status || "Apply Online",
+    });
 
     const job = await prisma.jobPost.create({
       data: {
         isDraft: isDraftPost,
         visibility: body.visibility || "public",
-        publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
+        publishedAt: finalPublishedAt,
         title: finalTitle,
         slug,
         education: finalEducation,
@@ -194,7 +205,7 @@ export const POST = async (req: Request) => {
         applicationFee: body.applicationFee || "As per Rules",
         salary: body.salary || "As per Rules",
         lastDate: lastDate || "As per Rules",
-        status: status || "NEW",
+        status: finalAutoStatus,
         notificationDate: body.notificationDate || "Available Soon",
         onlineFormStart: body.onlineFormStart || "Available Soon",
         admitCard: body.admitCard || "Available Soon",
@@ -228,7 +239,7 @@ export const POST = async (req: Request) => {
 
     syncJobCounts().catch((err) => console.error("Background syncJobCounts error:", err));
 
-    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
     triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${job.slug}`], true).catch(() => { });
 
     clearJobsApiCache();
@@ -278,6 +289,15 @@ export const PATCH = async (req: Request) => {
     const finalCustomLinks = body.customLinks !== undefined ? (typeof body.customLinks === "string" ? body.customLinks : JSON.stringify(body.customLinks)) : undefined;
     const finalFaqs = body.faqs !== undefined ? (typeof body.faqs === "string" ? body.faqs : JSON.stringify(body.faqs)) : undefined;
 
+    const targetLastDate = body.lastDate !== undefined ? body.lastDate : existingJob.lastDate;
+    const targetPublishedAt = body.publishedAt ? new Date(body.publishedAt) : existingJob.publishedAt;
+    const finalAutoStatus = computeAutoJobStatus({
+      lastDate: targetLastDate,
+      publishedAt: targetPublishedAt,
+      createdAt: existingJob.createdAt,
+      status: body.status !== undefined ? body.status : existingJob.status,
+    });
+
     const updatedJob = await prisma.jobPost.update({
       where: { id },
       data: {
@@ -289,7 +309,7 @@ export const PATCH = async (req: Request) => {
         education: body.education,
         category: body.category,
         state: body.stateName !== undefined ? body.stateName : body.state,
-        status: body.status,
+        status: finalAutoStatus,
         lastDate: body.lastDate,
         designation: body.designation,
 
@@ -318,7 +338,7 @@ export const PATCH = async (req: Request) => {
 
     syncJobCounts().catch((err) => console.error("Background syncJobCounts error:", err));
 
-    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || "https://www.fastsarkarialert.com";
+    const siteUrl = process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
     triggerAutoInstantIndexing([`${siteUrl.replace(/\/$/, "")}/post/${updatedJob.slug}`], true).catch(() => { });
 
     clearJobsApiCache();
