@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
-import { sortJobsByLastDateDesc } from "@/lib/date-sorter";
+import { sortJobsByLastDateDesc, computeAutoJobStatus } from "@/lib/date-sorter";
 
 export async function OPTIONS(req: Request) {
   return handleOptionsResponse(req);
@@ -261,7 +261,7 @@ export async function GET(req: Request) {
         category: type,
         education: item.education || "",
         state: item.state || state,
-        status: item.status || "NEW",
+        status: type === "admission" && item.lastDate ? computeAutoJobStatus(item) : (item.status || "NEW"),
         lastDate:
           item.lastDate ||
           item.releaseDate ||
@@ -288,7 +288,7 @@ export async function GET(req: Request) {
           education: item.education || "",
           state: item.state || state,
           designation: item.designation || "",
-          status: item.status || "NEW",
+          status: item.lastDate ? computeAutoJobStatus(item) : (item.status || "NEW"),
           lastDate: item.lastDate || "",
           totalPosts: item.totalPosts || 0,
           featured: item.featured || false,

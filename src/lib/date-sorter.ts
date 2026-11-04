@@ -4,13 +4,16 @@
 
 export const parseLastDateToTimestamp = (lastDate?: string | null): number => {
   if (!lastDate || typeof lastDate !== "string") return 0;
-  const cleaned = lastDate.trim();
+  let cleaned = lastDate.trim();
   if (!cleaned) return 0;
 
   // Ignore non-date keywords
   if (/^(as per|coming|soon|notify|update|check|various|rules|see|n\/a|na|tba|available)/i.test(cleaned)) {
     return 0;
   }
+
+  // Strip common label prefixes like "Last Date:", "Apply Till:", "Extended to:"
+  cleaned = cleaned.replace(/^(last\s*date\s*[:\s]*|apply\s*till\s*[:\s]*|extended\s*(to\s*)?[:\s]*)/i, "").trim();
 
   // 1. DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY
   const ddmmyyyy = cleaned.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
@@ -107,10 +110,15 @@ export const computeAutoJobStatus = (
   const targetLastDate = parseLastDateToTimestamp(job.lastDate);
 
   if (targetLastDate > 0) {
+    // If the deadline timestamp has already passed, the job is strictly Closed
+    if (targetLastDate < nowTimestamp) {
+      return "Closed";
+    }
+
     const diffDays = Math.ceil((targetLastDate - nowTimestamp) / (1000 * 60 * 60 * 24));
 
     // 1. Deadline passed -> Closed
-    if (diffDays < 0) {
+    if (diffDays <= 0) {
       return "Closed";
     }
 
