@@ -34,7 +34,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "3f9a1528179b48018877fb8ee5cb7a54"
+      "id": "3f9a1528179b48018877fb8ee5cb7a54",
+      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres"
     }
   ]
   // Optional: Recommended for Next.js Data Cache / ISR (create a KV namespace in Cloudflare, then uncomment)
