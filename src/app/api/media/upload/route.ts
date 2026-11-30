@@ -3,7 +3,7 @@ import { getSessionCached } from "@/lib/auth-cache";
 import https from "node:https";
 import dns from "node:dns";
 
-// Helper function to resolve host to IPv4 and execute HTTPS request instantly (bypasses 90s IPv6 socket hang)
+// Helper function to upload via fetch in edge/Workers runtimes, or IPv4-pinned HTTPS on Windows Node.js
 const uploadToImageKitFast = async (
   privateKey: string,
   fileBuffer: Buffer,
@@ -11,6 +11,27 @@ const uploadToImageKitFast = async (
   folder: string
 ): Promise<any> => {
   const basicAuth = "Basic " + Buffer.from(privateKey + ":").toString("base64");
+
+  if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
+    const body = new FormData();
+    body.append("file", new Blob([new Uint8Array(fileBuffer)]), fileName);
+    body.append("fileName", fileName);
+    body.append("folder", folder);
+    body.append("useUniqueFileName", "true");
+
+    const res = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
+      method: "POST",
+      headers: { Authorization: basicAuth },
+      body,
+      signal: AbortSignal.timeout(30000),
+    });
+
+    const parsed = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error((parsed as any).message || "Upload failed");
+    }
+    return parsed;
+  }
 
   // Force IPv4 resolution to eliminate 90s Node IPv6 socket timeout on Windows
   const targetIp = await new Promise<string>((resolve) => {

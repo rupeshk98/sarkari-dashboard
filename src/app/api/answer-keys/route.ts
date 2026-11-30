@@ -37,7 +37,7 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
 
 export const dynamic = "force-dynamic";
 
-export const clearAnswerKeysApiCache = () => {
+const clearAnswerKeysApiCache = () => {
   // Clears route cache
 };
 

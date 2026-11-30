@@ -18,18 +18,6 @@ const notFoundCache: Map<string, number> = g.__sarkari_notFoundCache;
 const CACHE_TTL = 86400000; // 24 hours
 const NOT_FOUND_TTL = 60000; // 60 seconds negative cache
 
-export const clearPostCache = (slug?: string) => {
-  const g = globalThis as any;
-  if (g.__sarkari_postCache) {
-    if (slug) g.__sarkari_postCache.delete(slug);
-    else g.__sarkari_postCache.clear();
-  }
-  if (g.__sarkari_notFoundCache) {
-    if (slug) g.__sarkari_notFoundCache.delete(slug);
-    else g.__sarkari_notFoundCache.clear();
-  }
-};
-
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
+import { getRouteCache, clearContactMessagesCache } from "@/lib/route-caches";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -44,12 +45,8 @@ const writeLocalMessages = (messages: any[]) => {
 };
 
 // ── In-memory cache ──────────────────────────────────────────────────────────
-const contactMessagesCache = new Map<string, { data: unknown; ts: number }>();
+const contactMessagesCache = getRouteCache<{ data: unknown; ts: number }>("contact-messages");
 const CACHE_TTL = 30 * 1000; // 30 seconds
-
-export const clearContactMessagesCache = () => {
-  contactMessagesCache.clear();
-};
 
 // ── GET — list all messages (admin only) ─────────────────────────────────────
 export const GET = async (_req: Request) => {

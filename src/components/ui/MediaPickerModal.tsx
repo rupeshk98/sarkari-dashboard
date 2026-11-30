@@ -204,15 +204,15 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-background border border-border/60 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-5xl max-h-[90vh] flex flex-col rounded-xl bg-card border border-border shadow-xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border/60 shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
+          <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
               <ImageIcon className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-foreground">Media Library</h2>
+              <h2 className="text-sm sm:text-base font-semibold text-foreground">Media Library</h2>
               <p className="text-xs text-muted-foreground">{files.length} files</p>
             </div>
           </div>
@@ -221,17 +221,17 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 text-xs gap-1.5"
+              className="h-8 px-2.5 text-xs font-medium gap-1.5 rounded-lg border-border"
               onClick={() => fetchFiles(search)}
               disabled={isLoading}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-              Refresh
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
             <Button
               type="button"
               size="sm"
-              className="h-8 text-xs gap-1.5"
+              className="h-8 px-3 text-xs font-medium gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
             >
@@ -246,7 +246,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
               type="button"
               size="icon"
               variant="ghost"
-              className="h-8 w-8"
+              className="h-8 w-8 rounded-lg hover:bg-muted"
               onClick={onClose}
             >
               <X className="h-4 w-4" />
@@ -255,34 +255,36 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
         </div>
 
         {/* Toolbar */}
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border/40 shrink-0 bg-muted/20">
+        <div className="flex items-center gap-3 px-5 py-2.5 border-b border-border shrink-0 bg-muted/20">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search files..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 h-8 text-sm bg-background"
+              className="pl-8 h-8 text-xs bg-background border-border rounded-lg"
             />
           </div>
-          <div className="flex items-center border rounded-lg overflow-hidden">
+          <div className="flex items-center p-0.5 rounded-lg bg-muted/50 border border-border">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 transition-colors ${viewMode === "grid"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-muted"
-                }`}
+              className={`p-1 rounded-md transition-colors ${
+                viewMode === "grid"
+                  ? "bg-card text-foreground shadow-sm border border-border"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
               <Grid3X3 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`p-1.5 transition-colors ${viewMode === "list"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-muted"
-                }`}
+              className={`p-1 rounded-md transition-colors ${
+                viewMode === "list"
+                  ? "bg-card text-foreground shadow-sm border border-border"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
               <LayoutList className="h-3.5 w-3.5" />
             </button>
@@ -310,9 +312,9 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                 <Loader2 className="h-6 w-6 text-muted-foreground animate-spin" />
               </div>
             ) : files.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-40 gap-3">
-                <div className="h-12 w-12 rounded-2xl bg-muted flex items-center justify-center">
-                  <ImageIcon className="h-6 w-6 text-muted-foreground" />
+              <div className="flex flex-col items-center justify-center h-40 gap-2.5">
+                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                  <ImageIcon className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div className="text-center">
                   <p className="text-sm font-medium text-foreground">No files found</p>
@@ -324,7 +326,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 text-xs gap-1.5 rounded-lg border-border"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="h-3.5 w-3.5" />
@@ -339,15 +341,15 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     onClick={() => setSelected(selected === file.fileId ? null : file.fileId)}
                     onDoubleClick={(e) => { e.stopPropagation(); setLightboxFile(file); }}
                     className={`
-                      relative group rounded-lg overflow-hidden border-2 cursor-pointer
-                      transition-all duration-150 hover:shadow-md
+                      relative group rounded-lg overflow-hidden border cursor-pointer
+                      transition-colors duration-150
                       ${selected === file.fileId
-                        ? "border-primary shadow-md shadow-primary/20"
-                        : "border-transparent hover:border-border"
+                        ? "border-primary ring-2 ring-primary/20 shadow-xs"
+                        : "border-border hover:border-primary/40"
                       }
                     `}
                   >
-                    <div className="relative aspect-square bg-muted/50">
+                    <div className="relative aspect-square bg-muted/30">
                       <Image
                         src={getImageKitThumbnail(file.url, 300)}
                         alt={file.name}
@@ -358,7 +360,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                         sizes="120px"
                       />
                       <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between pointer-events-none z-10">
-                        <span className="px-1.5 py-0.5 rounded bg-black/80 text-[9.5px] font-bold text-white shadow-xs">
+                        <span className="px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-medium text-white shadow-xs">
                           {formatBytes(file.size)}
                         </span>
                       </div>
@@ -366,7 +368,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
 
                     {/* Selected indicator */}
                     {selected === file.fileId && (
-                      <div className="absolute top-1 right-1 h-5 w-5 rounded-full bg-primary flex items-center justify-center">
+                      <div className="absolute top-1 right-1 h-4.5 w-4.5 rounded-full bg-primary flex items-center justify-center">
                         <Check className="h-3 w-3 text-primary-foreground" />
                       </div>
                     )}
@@ -376,7 +378,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                       <button
                         type="button"
                         onClick={(e) => handleCopyUrl(file.url, e)}
-                        className="h-6 w-6 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center"
+                        className="h-6 w-6 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
                         title="Copy URL"
                       >
                         <Copy className="h-3 w-3 text-white" />
@@ -384,7 +386,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setLightboxFile(file); }}
-                        className="h-6 w-6 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center"
+                        className="h-6 w-6 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
                         title="View Full Size"
                       >
                         <Expand className="h-3 w-3 text-white" />
@@ -393,7 +395,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                         type="button"
                         onClick={(e) => handleDelete(file.fileId, e)}
                         disabled={deletingId === file.fileId}
-                        className="h-6 w-6 rounded bg-red-500/80 hover:bg-red-600 flex items-center justify-center"
+                        className="h-6 w-6 rounded bg-destructive/80 hover:bg-destructive flex items-center justify-center text-white"
                         title="Delete"
                       >
                         {deletingId === file.fileId ? (
@@ -416,14 +418,14 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     onDoubleClick={(e) => { e.stopPropagation(); setLightboxFile(file); }}
                     className={`
                       flex items-center gap-3 p-2 rounded-lg cursor-pointer border
-                      transition-all duration-150
+                      transition-colors duration-150
                       ${selected === file.fileId
                         ? "border-primary bg-primary/5"
-                        : "border-transparent hover:bg-muted/50"
+                        : "border-border hover:bg-muted/40"
                       }
                     `}
                   >
-                    <div className="relative h-10 w-10 rounded overflow-hidden bg-muted shrink-0">
+                    <div className="relative h-10 w-10 rounded overflow-hidden bg-muted shrink-0 border border-border/40">
                       <Image
                         src={getImageKitThumbnail(file.url, 100)}
                         alt={file.name}
@@ -434,7 +436,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-foreground truncate">{file.name}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {formatBytes(file.size)}
                         {file.width && file.height && ` · ${file.width}×${file.height}`}
                       </p>
@@ -445,20 +447,20 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     <button
                       type="button"
                       onClick={(e) => handleCopyUrl(file.url, e)}
-                      className="h-6 w-6 rounded hover:bg-muted flex items-center justify-center shrink-0"
+                      className="h-6 w-6 rounded hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground"
                     >
-                      <Copy className="h-3 w-3 text-muted-foreground" />
+                      <Copy className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
                       onClick={(e) => handleDelete(file.fileId, e)}
                       disabled={deletingId === file.fileId}
-                      className="h-6 w-6 rounded hover:bg-red-500/10 flex items-center justify-center shrink-0"
+                      className="h-6 w-6 rounded hover:bg-destructive/10 flex items-center justify-center shrink-0 text-muted-foreground hover:text-destructive"
                     >
                       {deletingId === file.fileId ? (
                         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
                       ) : (
-                        <Trash2 className="h-3 w-3 text-red-500" />
+                        <Trash2 className="h-3 w-3 text-destructive" />
                       )}
                     </button>
                   </div>
@@ -469,12 +471,12 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
 
           {/* Right Panel — selected file details */}
           {selectedFile && (
-            <div className="w-72 border-l border-border/60 flex flex-col shrink-0 overflow-y-auto bg-muted/10">
-              <div className="p-3 border-b border-border/40 bg-muted/20">
-                <p className="text-xs font-bold text-foreground">File Details &amp; Sizes</p>
+            <div className="w-72 border-l border-border flex flex-col shrink-0 overflow-y-auto bg-muted/5">
+              <div className="p-3 border-b border-border bg-muted/20">
+                <p className="text-xs font-semibold text-foreground">File Details &amp; Sizes</p>
               </div>
               <div className="p-3 space-y-3 flex-1">
-                <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted border border-border/40">
+                <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-muted/30 border border-border">
                   <Image
                     src={getImageKitThumbnail(selectedFile.url, 450)}
                     alt={selectedFile.name}
@@ -483,20 +485,20 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     sizes="224px"
                   />
                 </div>
-                <div className="space-y-1 bg-background/60 p-2.5 rounded-lg border border-border/40">
+                <div className="space-y-1 bg-card p-2.5 rounded-lg border border-border">
                   <div>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Name</p>
-                    <p className="text-xs font-semibold text-foreground break-all">{selectedFile.name}</p>
+                    <p className="text-xs font-medium text-muted-foreground">Name</p>
+                    <p className="text-xs font-medium text-foreground break-all">{selectedFile.name}</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-border/30 mt-1">
+                  <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-border/40 mt-1 text-xs">
                     <div>
-                      <p className="text-[9.5px] font-bold text-muted-foreground uppercase tracking-wider">Size</p>
-                      <p className="text-xs font-extrabold text-foreground">{formatBytes(selectedFile.size)}</p>
+                      <p className="text-[11px] font-normal text-muted-foreground">Size</p>
+                      <p className="text-xs font-medium text-foreground">{formatBytes(selectedFile.size)}</p>
                     </div>
                     {selectedFile.width && selectedFile.height && (
                       <div>
-                        <p className="text-[9.5px] font-bold text-muted-foreground uppercase tracking-wider">Dimensions</p>
-                        <p className="text-xs font-mono font-semibold text-foreground">{selectedFile.width}×{selectedFile.height}px</p>
+                        <p className="text-[11px] font-normal text-muted-foreground">Dimensions</p>
+                        <p className="text-xs font-mono font-medium text-foreground">{selectedFile.width}×{selectedFile.height}px</p>
                       </div>
                     )}
                   </div>
@@ -504,25 +506,25 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
 
                 {/* Size Presets for insertion & copying */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+                  <p className="text-xs font-semibold text-foreground flex items-center justify-between">
                     <span>Sizes &amp; Transforms</span>
-                    <span className="text-[9px] text-emerald-500 font-semibold">AI Auto</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">CDN Auto</span>
                   </p>
                   <div className="space-y-1">
                     {getImageSizePresets(selectedFile.url).slice(0, 4).map((preset) => (
                       <div
                         key={preset.key}
-                        className="p-1.5 rounded-md bg-background border border-border/40 flex items-center justify-between gap-1 text-[11px]"
+                        className="p-1.5 rounded-md bg-card border border-border hover:border-primary/30 flex items-center justify-between gap-1 text-[11px]"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-foreground truncate text-[11px]">{preset.name}</p>
-                          <span className="text-[9px] text-muted-foreground font-mono">{preset.tag}</span>
+                          <p className="font-medium text-foreground truncate text-[11px]">{preset.name}</p>
+                          <span className="text-[10px] text-muted-foreground font-mono">{preset.tag}</span>
                         </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px] font-semibold hover:bg-primary hover:text-primary-foreground"
+                          className="h-6 px-2 text-[10px] font-medium hover:bg-primary hover:text-primary-foreground rounded"
                           onClick={() => {
                             onSelect(preset.url);
                           }}
@@ -539,18 +541,18 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border/60 bg-muted/20 shrink-0">
+        <div className="flex items-center justify-between px-5 py-3 border-t border-border bg-muted/20 shrink-0">
           <p className="text-xs text-muted-foreground">
             {selected ? "1 file selected" : "Click a file to select it"}
           </p>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={onClose}>
+            <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs rounded-lg border-border" onClick={onClose}>
               Cancel
             </Button>
             <Button
               type="button"
               size="sm"
-              className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground font-semibold"
+              className="h-8 px-3 text-xs gap-1.5 bg-primary text-primary-foreground font-medium rounded-lg"
               disabled={!selected}
               onClick={() => {
                 if (selectedFile) onSelect(selectedFile.url);
@@ -649,7 +651,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                     <Button
                       type="button"
                       size="sm"
-                      className="h-8 text-xs px-3 bg-brand text-white hover:bg-brand/90 shrink-0 font-medium"
+                      className="h-8 text-xs px-3 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 font-medium"
                       onClick={async () => {
                         await handleRename(lightboxFile.fileId, lightboxEditingName);
                         setLightboxFile((prev) => (prev ? { ...prev, name: lightboxEditingName.trim() } : null));
@@ -687,7 +689,7 @@ export const MediaPickerModal = ({ open, onClose, onSelect }: MediaPickerModalPr
                         setLightboxEditingName(lightboxFile.name);
                         setIsLightboxEditingOpen(true);
                       }}
-                      className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-brand hover:text-white text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 transition-colors ml-1"
+                      className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-primary hover:text-primary-foreground text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 transition-colors ml-1"
                       title="Rename image"
                     >
                       <Edit2 className="h-3.5 w-3.5 text-amber-400" />

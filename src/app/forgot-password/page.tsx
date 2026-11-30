@@ -210,7 +210,7 @@ const ForgotPasswordPage = () => {
           <Button
             type="submit"
             disabled={loading}
-            className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/25 mt-4 cursor-pointer relative overflow-hidden group"
+            className="w-full h-11 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 mt-4 cursor-pointer transition-colors relative overflow-hidden group"
           >
             {loading ? (
               <span className="flex items-center gap-2 justify-center">
@@ -333,7 +333,7 @@ const ForgotPasswordPage = () => {
           <Button
             type="submit"
             disabled={loading}
-            className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/25 mt-4 cursor-pointer relative overflow-hidden group"
+            className="w-full h-11 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 mt-4 cursor-pointer transition-colors relative overflow-hidden group"
           >
             {loading ? (
               <span className="flex items-center gap-2 justify-center">
@@ -364,7 +364,7 @@ const ForgotPasswordPage = () => {
           </div>
           <Button
             onClick={() => router.push("/login")}
-            className="btn-primary-glow w-full h-11.5 rounded-xl font-bold cursor-pointer"
+            className="w-full h-11 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
           >
             <span>Proceed to Sign In</span>
             <ArrowRight className="h-4 w-4 ml-1.5" />

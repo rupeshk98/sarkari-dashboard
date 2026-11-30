@@ -49,7 +49,7 @@ import { Input } from "@/components/ui/input";
 import { cn, formatNumber } from "@/lib/utils";
 import { format } from "date-fns";
 import { useEffect, useState, useMemo } from "react";
-import { statusLabels } from "@/data/constants";
+import { statusColors, statusLabels } from "@/data/constants";
 import { toast } from "sonner";
 
 const COLORS = [
@@ -324,46 +324,37 @@ const Dashboard = () => {
 
   const dynamicStatsCards = [
     {
-      title: "Total Job",
+      title: "Job posts",
       value: stats.totalJobs,
       icon: Briefcase,
       trend: "+14.2%",
       trendUp: true,
-      subtext: "Active Government recruitments",
+      subtext: "Active government recruitments",
       iconClass: "stat-icon-blue",
-      glowColor: "from-blue-500/25 via-blue-500/5 to-transparent",
-      accentBorder: "hover:border-blue-500/40 hover:shadow-blue-500/10",
       path: "/jobs",
       createPath: "/jobs/create",
-      tag: "Live Vacancies",
     },
     {
-      title: "Admit Card",
+      title: "Admit cards",
       value: stats.totalAdmitCards,
       icon: FileCheck,
       trend: "+8.6%",
       trendUp: true,
       subtext: "Hall tickets & call letters issued",
       iconClass: "stat-icon-green",
-      glowColor: "from-emerald-500/25 via-emerald-500/5 to-transparent",
-      accentBorder: "hover:border-emerald-500/40 hover:shadow-emerald-500/10",
       path: "/admit-cards",
       createPath: "/admit-cards/create",
-      tag: "Exam Gates",
     },
     {
-      title: "Result",
+      title: "Results",
       value: stats.totalResults,
       icon: Award,
       trend: "+19.0%",
       trendUp: true,
       subtext: "Merit lists & scorecards out",
       iconClass: "stat-icon-amber",
-      glowColor: "from-amber-500/25 via-amber-500/5 to-transparent",
-      accentBorder: "hover:border-amber-500/40 hover:shadow-amber-500/10",
       path: "/results",
       createPath: "/results/create",
-      tag: "Final Selects",
     },
     {
       title: "Syllabus",
@@ -373,25 +364,19 @@ const Dashboard = () => {
       trendUp: true,
       subtext: "Curriculum & exam patterns",
       iconClass: "stat-icon-violet",
-      glowColor: "from-violet-500/25 via-violet-500/5 to-transparent",
-      accentBorder: "hover:border-violet-500/40 hover:shadow-violet-500/10",
       path: "/syllabus",
       createPath: "/syllabus/create",
-      tag: "Preparation",
     },
     {
-      title: "Answer Key",
+      title: "Answer keys",
       value: stats.totalAnswerKeys,
       icon: KeyRound,
-      trend: "-2.1%",
+      trend: "−2.1% vs last month",
       trendUp: false,
       subtext: "Objection & solution windows",
       iconClass: "stat-icon-rose",
-      glowColor: "from-rose-500/25 via-rose-500/5 to-transparent",
-      accentBorder: "hover:border-rose-500/40 hover:shadow-rose-500/10",
       path: "/answer-keys",
       createPath: "/answer-keys/create",
-      tag: "Objections",
     },
   ];
 
@@ -410,172 +395,128 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* ── 1. State-of-the-Art Command Center Hero Header ────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card/95 to-muted/20 p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
-        {/* Ambient atmospheric backlight halos */}
-        <div className="pointer-events-none absolute -top-32 -left-32 h-80 w-80 rounded-full bg-primary/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-amber-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-indigo-500/5 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="space-y-6 pb-12">
+      {/* ── 1. Command Center Header ───────────────────────────────────────────────── */}
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
-            {/* Live Telemetry Status Pills */}
+            {/* Status signals */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shadow-2xs backdrop-blur-sm">
-                <span className="relative flex h-2 w-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/8 border border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="relative flex h-1.5 w-1.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
                 </span>
-                Engine Online & Connected
+                Engine online
               </span>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted border border-border text-xs font-medium text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                IndexNow & Google Sync Active
+                IndexNow & Google sync
               </span>
 
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted/60 border border-border/60 text-[11px] font-mono text-muted-foreground">
-                <Server className="h-3 w-3 text-muted-foreground" />
-                Prisma 7.9.1 • PG-8
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted border border-border text-xs font-mono text-muted-foreground">
+                <Server className="h-3 w-3" />
+                Prisma 7.10.1 · PG-8
               </span>
             </div>
 
-            {/* Hero Title & Clock */}
+            {/* Page title */}
             <div>
-              <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-                Good {greetingWord},{" "}
-                <span className="bg-gradient-to-r from-primary via-orange-500 to-amber-400 bg-clip-text text-transparent">
-                  Administrator
-                </span>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                {greetingWord === "Morning" ? "Morning" : greetingWord === "Afternoon" ? "Afternoon" : "Evening"} overview
               </h1>
-              <p className="mt-1.5 text-sm text-muted-foreground max-w-xl">
-                Real-time government job distribution, instant indexing dispatcher, and candidate portal analytics.
+              <p className="mt-1 text-sm text-muted-foreground">
+                Government recruitment portal · live database metrics
               </p>
             </div>
- 
           </div>
 
-          {/* Quick Action Dock */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {/* Search Input with quick key */}
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          {/* Quick actions */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 sm:w-56 lg:w-60">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 type="text"
-                placeholder="Search jobs, categories... (↵)"
+                placeholder="Search jobs, categories…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleGlobalSearch}
-                className="h-11 w-full sm:w-64 rounded-2xl border border-border/70 bg-background/70 pl-10 pr-4 text-sm backdrop-blur-md focus:border-primary/50 focus:ring-2 focus:ring-primary/20 shadow-xs transition-all"
+                className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm transition-colors focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
               />
             </div>
 
-            {/* Refresh Live Stats Button */}
-            <Button
-              variant="outline"
-              size="default"
-              onClick={() => loadDashboardData(true)}
-              disabled={isRefreshing}
-              className="h-11 px-4 rounded-2xl border-border/70 hover:bg-muted/70 hover:border-primary/30 transition-all gap-2 text-xs font-bold"
-              title="Force reload database metrics"
-            >
-              <RefreshCw
-                className={cn("h-4 w-4 text-primary", isRefreshing && "animate-spin")}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="default"
+                onClick={() => loadDashboardData(true)}
+                disabled={isRefreshing}
+                className="h-9 px-3 rounded-lg border-border text-sm font-medium gap-1.5 transition-colors"
+                title="Reload metrics"
+              >
+                <RefreshCw className={cn("h-4 w-4 text-muted-foreground", isRefreshing && "animate-spin")} />
+                Refresh
+              </Button>
 
-            {/* Quick Create CTA */}
-            <Button
-              size="default"
-              className="btn-primary-glow h-11 px-5 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              onClick={() => router.push("/jobs/create")}
-            >
-              <Plus className="h-4 w-4" />
-              New Job Post
-            </Button>
+              <Button
+                size="default"
+                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 font-medium text-sm whitespace-nowrap transition-colors"
+                onClick={() => router.push("/jobs/create")}
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                New job post
+              </Button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── 2. Primary KPI Cards Grid ────────────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {/* ── 2. KPI Stats Grid ────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         {dynamicStatsCards.map((stat) => {
           const Icon = stat.icon;
           return (
             <Card
               key={stat.title}
-              className={cn(
-                "group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-0 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl cursor-pointer",
-                stat.accentBorder
-              )}
+              className="group relative overflow-hidden rounded-2xl border border-border bg-card cursor-pointer transition-colors duration-150 hover:border-primary/30"
               onClick={() => router.push(stat.path)}
             >
-              {/* Radial gradient spot on hover */}
-              <div
-                className={cn(
-                  "pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100",
-                  stat.glowColor
-                )}
-              />
-
-              <CardContent className="p-5 relative z-10 flex flex-col justify-between h-full">
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div
-                      className={cn(
-                        "flex h-12 w-12 items-center justify-center rounded-2xl shadow-md transition-all duration-300 group-hover:scale-110 group-hover:rotate-1 ring-1 ring-white/10",
-                        stat.iconClass
-                      )}
-                    >
-                      <Icon className="h-6 w-6 text-white" />
-                    </div>
-
-                    <div
-                      className={cn(
-                        "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight border backdrop-blur-xs shadow-2xs",
-                        stat.trendUp
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                          : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
-                      )}
-                    >
-                      {stat.trendUp ? (
-                        <TrendingUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <TrendingDown className="h-3.5 w-3.5" />
-                      )}
-                      {stat.trend}
-                    </div>
+              <CardContent className="p-5 flex flex-col gap-4">
+                <div className="flex items-start justify-between">
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150",
+                      stat.iconClass
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
                   </div>
 
-                  <div className="mt-4 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                      {stat.tag}
-                    </span>
-                    <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                      {stat.title}
-                    </h3>
+                  <div
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border",
+                      stat.trendUp
+                        ? "bg-emerald-500/8 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                        : "bg-red-500/8 text-red-700 dark:text-red-400 border-red-500/20"
+                    )}
+                  >
+                    {stat.trendUp ? (
+                      <TrendingUp className="h-3 w-3" />
+                    ) : (
+                      <TrendingDown className="h-3 w-3" />
+                    )}
+                    {stat.trend}
                   </div>
-
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span className="text-3xl font-black tracking-tight text-foreground tabular-nums group-hover:scale-[1.03] transition-transform">
-                      {formatNumber(stat.value)}
-                    </span>
-                    <span className="text-xs font-medium text-muted-foreground">
-                      items
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-[11.5px] text-muted-foreground/80 line-clamp-1">
-                    {stat.subtext}
-                  </p>
                 </div>
 
-               
-
-                {/* Accent bottom border highlight */}
-                <div className="absolute bottom-0 left-0 h-1 w-0 bg-gradient-to-r from-primary to-orange-400 transition-all duration-300 group-hover:w-full opacity-90" />
+                <div>
+                  <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+                    {formatNumber(stat.value)}
+                  </span>
+                  <p className="mt-1 text-sm font-medium text-foreground">{stat.title}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">{stat.subtext}</p>
+                </div>
               </CardContent>
             </Card>
           );
@@ -585,40 +526,34 @@ const Dashboard = () => {
        
 
       {/* ── 3. Charts & Analytics Grid ───────────────────────────────────────────── */}
-      <div className="grid gap-6 lg:grid-cols-7">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-7">
         {/* Monthly Activity Area Chart */}
-        <Card className="lg:col-span-4 rounded-3xl border border-border/70 overflow-hidden bg-card shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 px-6 py-5 border-b border-border/50 bg-muted/15">
+        <Card className="lg:col-span-4 rounded-2xl border border-border overflow-hidden bg-card min-w-0">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between space-y-0 p-4 sm:px-6 sm:py-5 border-b border-border gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <CardTitle className="text-lg font-bold tracking-tight text-foreground">
-                  Recruitment & Portal Velocity
+                <CardTitle className="text-base font-semibold text-foreground">
+                  Recruitment & portal activity
                 </CardTitle>
-                <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20">
-                  Last 6 Months
-                </Badge>
+                <span className="text-xs text-muted-foreground font-medium">Last 6 months</span>
               </div>
-              <CardDescription className="text-xs font-medium text-muted-foreground mt-0.5">
-                New job postings vs candidate search engagement trends
+              <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                New job postings vs candidate search engagement
               </CardDescription>
             </div>
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/90 border border-border/60 shadow-2xs">
-                <div className="h-2 w-2 rounded-full bg-chart-1 shadow-xs" />
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Jobs
-                </span>
+              <div className="inline-flex items-center gap-1.5">
+                <div className="h-2 w-2 rounded-full bg-chart-1" />
+                <span className="text-xs text-muted-foreground">Jobs</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/90 border border-border/60 shadow-2xs">
-                <div className="h-2 w-2 rounded-full bg-chart-2 shadow-xs" />
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Engagement
-                </span>
+              <div className="inline-flex items-center gap-1.5">
+                <div className="h-2 w-2 rounded-full bg-chart-2" />
+                <span className="text-xs text-muted-foreground">Engagement</span>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-6">
-            <div className="h-[320px] w-full">
+          <CardContent className="p-3 sm:p-6 min-w-0">
+            <div className="h-[260px] sm:h-[320px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={monthlyStatsData.length > 0 ? monthlyStatsData : [
@@ -663,26 +598,26 @@ const Dashboard = () => {
                     content={({ active, payload, label }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-2xl border border-border/80 bg-card/95 backdrop-blur-xl p-4 shadow-2xl ring-1 ring-border/40 min-w-[200px]">
-                            <p className="mb-2.5 text-[10px] font-black text-muted-foreground uppercase tracking-widest pb-1.5 border-b border-border/40">
-                              {label} Aggregates
+                          <div className="rounded-xl border border-border bg-popover p-3 shadow-lg min-w-[180px]">
+                            <p className="mb-2 text-xs font-medium text-muted-foreground pb-1.5 border-b border-border">
+                              {label}
                             </p>
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
                               {payload.map((entry: any, index: number) => (
                                 <div
                                   key={index}
-                                  className="flex items-center justify-between gap-6"
+                                  className="flex items-center justify-between gap-4"
                                 >
                                   <div className="flex items-center gap-2">
                                     <div
-                                      className="h-2.5 w-2.5 rounded-full shadow-xs"
+                                      className="h-2 w-2 rounded-full"
                                       style={{ backgroundColor: entry.color }}
                                     />
-                                    <span className="text-xs font-semibold text-muted-foreground">
-                                      {entry.name === "jobs" ? "Job Postings" : "Aspirants / Visitors"}
+                                    <span className="text-xs text-muted-foreground">
+                                      {entry.name === "jobs" ? "Job postings" : "Engagement"}
                                     </span>
                                   </div>
-                                  <span className="text-sm font-black text-foreground tabular-nums">
+                                  <span className="text-xs font-semibold text-foreground tabular-nums">
                                     {entry.value}
                                   </span>
                                 </div>
@@ -743,14 +678,14 @@ const Dashboard = () => {
         </Card>
 
         {/* Category Distribution Donut Chart */}
-        <Card className="lg:col-span-3 rounded-3xl border border-border/70 overflow-hidden bg-card shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
-          <CardHeader className="pb-4 px-6 pt-5 border-b border-border/50 bg-muted/15">
+        <Card className="lg:col-span-3 rounded-2xl border border-border overflow-hidden bg-card flex flex-col justify-between min-w-0">
+          <CardHeader className="p-4 sm:px-6 sm:pt-5 pb-3 border-b border-border">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-bold tracking-tight text-foreground">
-                  Sector Distribution
+                <CardTitle className="text-base font-semibold text-foreground">
+                  Sector distribution
                 </CardTitle>
-                <CardDescription className="text-xs font-medium text-muted-foreground mt-0.5">
+                <CardDescription className="text-xs text-muted-foreground mt-0.5">
                   Breakdown by top departments & categories
                 </CardDescription>
               </div>
@@ -758,14 +693,14 @@ const Dashboard = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => router.push("/categories")}
-                className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 hover:bg-muted"
+                className="h-8 px-3 rounded-lg text-xs font-medium border-border"
               >
-                All Sectors
+                All sectors
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="p-6 flex-1 flex flex-col justify-center">
-            <div className="relative h-[240px]">
+          <CardContent className="p-3 sm:p-6 flex-1 flex flex-col justify-center min-w-0">
+            <div className="relative h-[200px] sm:h-[240px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -803,24 +738,24 @@ const Dashboard = () => {
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-2xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-2xl ring-1 ring-border/40">
+                          <div className="rounded-xl border border-border bg-popover p-2.5 shadow-lg">
                             <div className="flex items-center gap-2 mb-1">
                               <div
-                                className="h-2.5 w-2.5 rounded-full shadow-xs"
+                                className="h-2 w-2 rounded-full"
                                 style={{
                                   backgroundColor: payload[0].payload.fill,
                                 }}
                               />
-                              <span className="text-xs font-bold text-foreground">
+                              <span className="text-xs font-medium text-foreground">
                                 {payload[0].name}
                               </span>
                             </div>
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-lg font-black text-foreground tabular-nums">
+                              <span className="text-sm font-semibold text-foreground tabular-nums">
                                 {payload[0].value}
                               </span>
-                              <span className="text-[11px] font-semibold text-muted-foreground">
-                                Listings
+                              <span className="text-xs text-muted-foreground">
+                                listings
                               </span>
                             </div>
                           </div>
@@ -834,11 +769,11 @@ const Dashboard = () => {
 
               {/* Centered Donut Badge */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-black text-foreground tabular-nums">
-                  {stats.totalJobs  }
+                <span className="text-2xl font-semibold text-foreground tabular-nums">
+                  {stats.totalJobs}
                 </span>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                  Total Posts
+                <span className="text-xs text-muted-foreground mt-0.5">
+                  Total posts
                 </span>
               </div>
             </div>
@@ -861,19 +796,19 @@ const Dashboard = () => {
                     onClick={() =>
                       router.push(`/categories?search=${encodeURIComponent(cat.name)}`)
                     }
-                    className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/50 border border-transparent hover:border-border/40 transition-all cursor-pointer group"
+                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors cursor-pointer group"
                     title={`View ${cat.name} listings`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform group-hover:scale-125"
+                        className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: COLORS[i % COLORS.length] }}
                       />
-                      <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors truncate">
+                      <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors truncate">
                         {cat.name}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-foreground tabular-nums ml-2">
+                    <span className="text-xs font-medium text-foreground tabular-nums ml-2">
                       {cat.jobs}
                     </span>
                   </div>
@@ -884,29 +819,29 @@ const Dashboard = () => {
       </div>
 
       {/* ── 4. Regional State Performance & Instant Indexing Quick Dock ───────────── */}
-      <div className="grid gap-6 lg:grid-cols-7">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-7">
         {/* State Recruitment Density Bar Chart */}
-        <Card className="lg:col-span-4 rounded-3xl border border-border/70 overflow-hidden bg-card shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 px-6 py-5 border-b border-border/50 bg-muted/15">
+        <Card className="lg:col-span-4 rounded-2xl border border-border overflow-hidden bg-card min-w-0">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between space-y-0 p-4 sm:px-6 sm:py-5 border-b border-border gap-3">
             <div>
-              <CardTitle className="text-lg font-bold tracking-tight text-foreground">
-                Regional State Density
+              <CardTitle className="text-base font-semibold text-foreground">
+                Regional state density
               </CardTitle>
-              <CardDescription className="text-xs font-medium text-muted-foreground mt-0.5">
-                Top recruitment opportunities mapped by geographic state
+              <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                Top recruitment opportunities by state
               </CardDescription>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => router.push("/states")}
-              className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 hover:bg-muted"
+              className="h-8 px-3 rounded-lg text-xs font-medium border-border self-start sm:self-auto"
             >
-              All States
+              All states
             </Button>
           </CardHeader>
-          <CardContent className="p-6">
-            <div className="h-[280px]">
+          <CardContent className="p-3 sm:p-6 min-w-0">
+            <div className="h-[240px] sm:h-[280px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={
@@ -922,49 +857,40 @@ const Dashboard = () => {
                   }
                   margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                 >
-                  <defs>
-                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--primary)" stopOpacity={1} />
-                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.65} />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
                     stroke="var(--border)"
-                    opacity={0.35}
+                    opacity={0.4}
                   />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fontWeight: 700, fill: "var(--muted-foreground)" }}
-                    dy={10}
+                    tick={{ fontSize: 12, fontWeight: 500, fill: "var(--muted-foreground)" }}
+                    dy={8}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fontWeight: 700, fill: "var(--muted-foreground)" }}
+                    tick={{ fontSize: 12, fontWeight: 400, fill: "var(--muted-foreground)" }}
                   />
                   <Tooltip
-                    cursor={{
-                      fill: "color-mix(in oklch, var(--primary) 6%, transparent)",
-                      radius: 8,
-                    }}
+                    cursor={{ fill: "color-mix(in oklch, var(--muted) 60%, transparent)", radius: 6 }}
                     contentStyle={{
-                      borderRadius: "16px",
+                      borderRadius: "10px",
                       border: "1px solid var(--border)",
-                      boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)",
-                      padding: "12px",
-                      backgroundColor: "color-mix(in oklch, var(--card) 95%, transparent)",
-                      backdropFilter: "blur(12px)",
+                      boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+                      padding: "10px 12px",
+                      backgroundColor: "var(--card)",
+                      fontSize: "12px",
                     }}
                   />
                   <Bar
                     dataKey="jobs"
-                    fill="url(#barGradient)"
-                    radius={[8, 8, 2, 2]}
-                    barSize={38}
+                    fill="var(--primary)"
+                    radius={[6, 6, 2, 2]}
+                    barSize={32}
                     className="cursor-pointer"
                     onClick={(data) => {
                       if (data && data.name) {
@@ -979,16 +905,16 @@ const Dashboard = () => {
         </Card>
 
         {/* Quick Instant Indexing Console Widget */}
-        <Card className="lg:col-span-3 rounded-3xl border border-border/70 overflow-hidden bg-card shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] flex flex-col justify-between">
-          <CardHeader className="pb-4 px-6 pt-5 border-b border-border/50 bg-muted/15">
+        <Card className="lg:col-span-3 rounded-2xl border border-border overflow-hidden bg-card flex flex-col justify-between min-w-0">
+          <CardHeader className="p-4 sm:px-6 sm:pt-5 pb-3 border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Zap className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold tracking-tight text-foreground">
-                    Instant Indexing Dispatcher
+                  <CardTitle className="text-base font-semibold text-foreground">
+                    Instant indexing
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground">
                     Push directly to Google & IndexNow APIs
@@ -999,59 +925,59 @@ const Dashboard = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push("/instant-indexing")}
-                className="h-7 px-2 text-xs text-primary font-bold hover:bg-primary/10"
+                className="h-7 px-2 text-xs text-primary font-medium hover:bg-primary/8"
               >
-                Full Console
+                Full console
               </Button>
             </div>
           </CardHeader>
 
-          <CardContent className="p-6 flex-1 flex flex-col justify-between space-y-4">
+          <CardContent className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4 min-w-0">
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Submit fresh Sarkari Result, Admit Card, or Job notification URLs immediately so Google and Bing index them within minutes.
+                Submit fresh Sarkari Result, Admit Card, or Job notification URLs so Google and Bing index them within minutes.
               </p>
               <form onSubmit={handleQuickIndexSubmit} className="space-y-3 pt-2">
                 <div className="relative">
                   <Input
                     type="url"
-                    placeholder="https://fastsarkarialert.com/jobs/..."
+                    placeholder="https://fastsarkarialert.com/jobs/…"
                     value={quickIndexUrl}
                     onChange={(e) => setQuickIndexUrl(e.target.value)}
-                    className="h-10 rounded-xl border-border/70 bg-background text-xs pr-10 focus:border-primary/50"
+                    className="h-9 rounded-lg border-border bg-background text-xs pr-10"
                   />
-                  <Zap className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/60 pointer-events-none" />
+                  <Zap className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/50 pointer-events-none" />
                 </div>
                 <Button
                   type="submit"
                   disabled={isSubmittingIndex}
-                  className="w-full btn-primary-glow h-10 rounded-xl text-xs font-bold gap-2 shadow-md"
+                  className="w-full h-9 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium gap-2 transition-colors"
                 >
                   {isSubmittingIndex ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Send className="h-3.5 w-3.5" />
                   )}
-                  {isSubmittingIndex ? "Dispatching..." : "Submit to Google & IndexNow"}
+                  {isSubmittingIndex ? "Dispatching…" : "Submit to Google & IndexNow"}
                 </Button>
               </form>
             </div>
 
             {/* Quick Health Signals */}
-            <div className="rounded-2xl border border-border/50 bg-muted/30 p-3 space-y-2">
+            <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+                <span className="text-muted-foreground flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                   Google Indexing API
                 </span>
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Ready</span>
+                <span className="font-medium text-emerald-600 dark:text-emerald-400">Ready</span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+                <span className="text-muted-foreground flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" />
-                  Bing IndexNow Engine
+                  Bing IndexNow engine
                 </span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">Active</span>
+                <span className="font-medium text-blue-600 dark:text-blue-400">Active</span>
               </div>
             </div>
           </CardContent>
@@ -1059,30 +985,28 @@ const Dashboard = () => {
       </div>
 
       {/* ── 5. Unified Multi-Tab Content Hub & Audit Log ─────────────────────────── */}
-      <Card className="rounded-3xl border border-border/70 overflow-hidden bg-card shadow-[0_4px_24px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
-        <CardHeader className="p-6 border-b border-border/50 bg-muted/15 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <Card className="rounded-2xl border border-border overflow-hidden bg-card min-w-0">
+        <CardHeader className="p-4 sm:p-6 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-xl font-bold tracking-tight text-foreground">
-                Content & Activity Hub
+            <div className="flex items-center gap-2.5">
+              <CardTitle className="text-base font-semibold text-foreground">
+                Content & activity hub
               </CardTitle>
-              <Badge variant="outline" className="text-xs font-mono bg-background text-foreground/80">
-                Live Data
-              </Badge>
+              <span className="text-xs font-mono text-muted-foreground">Live data</span>
             </div>
-            <CardDescription className="text-xs font-medium text-muted-foreground mt-1">
-              Browse recent postings, admit cards, exam results, and audit trails
+            <CardDescription className="text-xs text-muted-foreground mt-1">
+              Recent postings, admit cards, results and audit trail
             </CardDescription>
           </div>
 
           {/* Tab buttons & in-table quick search */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex rounded-2xl bg-muted/60 p-1 border border-border/60">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+            <div className="flex rounded-lg bg-muted/60 p-1 border border-border overflow-x-auto scrollbar-none max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveTab("jobs")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
+                  "px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0",
                   activeTab === "jobs"
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -1094,19 +1018,19 @@ const Dashboard = () => {
                 type="button"
                 onClick={() => setActiveTab("admitCards")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
+                  "px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0",
                   activeTab === "admitCards"
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                Admit Cards ({recentAdmitCards.length})
+                Admit cards ({recentAdmitCards.length})
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("results")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
+                  "px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0",
                   activeTab === "results"
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -1118,26 +1042,26 @@ const Dashboard = () => {
                 type="button"
                 onClick={() => setActiveTab("activity")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all",
+                  "px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0",
                   activeTab === "activity"
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                Audit Trail ({recentActivityData.length})
+                Audit trail ({recentActivityData.length})
               </button>
             </div>
 
             {/* In-table filter input */}
             {activeTab !== "activity" && (
-              <div className="relative">
+              <div className="relative flex-1 sm:w-44">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Filter table..."
+                  placeholder="Filter table…"
                   value={tableFilter}
                   onChange={(e) => setTableFilter(e.target.value)}
-                  className="h-9 w-full sm:w-44 rounded-xl border border-border/70 bg-background/80 pl-8 pr-3 text-xs"
+                  className="h-9 w-full rounded-lg border border-border bg-background/80 pl-8 pr-3 text-xs"
                 />
               </div>
             )}
@@ -1148,25 +1072,25 @@ const Dashboard = () => {
           {/* TAB 1: RECENT JOBS */}
           {activeTab === "jobs" && (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full min-w-[700px]">
                 <thead>
                   <tr className="bg-muted/20 border-b border-border/40">
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Job Particulars
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Job particulars
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Education & Deadlines
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Education & deadline
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
                       Category
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
                       Status
                     </th>
-                    <th className="px-6 py-3.5 text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-center text-xs font-medium text-muted-foreground">
                       Views
                     </th>
-                    <th className="px-6 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">
                       Action
                     </th>
                   </tr>
@@ -1183,18 +1107,18 @@ const Dashboard = () => {
                       <tr
                         key={job.id}
                         onClick={() => router.push(`/jobs/${job.slug}/edit`)}
-                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-all cursor-pointer"
+                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-colors cursor-pointer"
                       >
                         <td className="px-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors max-w-[340px] truncate leading-tight">
+                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors max-w-[340px] truncate leading-tight">
                               {job.title}
                             </span>
-                            <div className="flex items-center gap-2 mt-1.5">
-                              <span className="text-[10px] font-mono font-semibold bg-muted px-2 py-0.5 rounded-md text-muted-foreground">
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
                                 #{job.id}
                               </span>
-                              <span className="text-xs font-medium text-muted-foreground/70">
+                              <span className="text-xs text-muted-foreground">
                                 Posted {safeFormatDate(job.createdAt, "dd MMM, yyyy")}
                               </span>
                             </div>
@@ -1226,11 +1150,11 @@ const Dashboard = () => {
                         <td className="px-6 py-4">
                           <div
                             className={cn(
-                              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10.5px] font-bold uppercase tracking-wider border shadow-2xs",
-                              statusStyles[job.status?.toUpperCase() || "NEW"] || "bg-muted text-foreground border-border/50"
+                              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-medium border",
+                              statusColors[job.status?.toUpperCase() || "NEW"] || statusColors[job.status || ""] || statusStyles[job.status?.toUpperCase() || "NEW"] || "bg-muted text-foreground border-border/50"
                             )}
                           >
-                            <div className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                            <div className="h-1.5 w-1.5 rounded-full bg-current" />
                             {statusLabels[job.status?.toUpperCase()] || job.status || "Apply Online"}
                           </div>
                         </td>
@@ -1253,14 +1177,14 @@ const Dashboard = () => {
                                   "Job URL"
                                 );
                               }}
-                              title="Copy Public Link"
+                              title="Copy public link"
                             >
                               <Copy className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 group-hover:border-primary/40 transition-all gap-1"
+                              className="h-8 px-2.5 rounded-lg text-xs font-medium border-border hover:bg-muted transition-colors gap-1"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 router.push(`/jobs/${job.slug}/edit`);
@@ -1282,22 +1206,22 @@ const Dashboard = () => {
           {/* TAB 2: RECENT ADMIT CARDS */}
           {activeTab === "admitCards" && (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full min-w-[700px]">
                 <thead>
                   <tr className="bg-muted/20 border-b border-border/40">
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Exam & Call Letter
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Exam & call letter
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
                       Category
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Issued Date
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Issued date
                     </th>
-                    <th className="px-6 py-3.5 text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Candidate Views
+                    <th className="px-6 py-3 text-center text-xs font-medium text-muted-foreground">
+                      Candidate views
                     </th>
-                    <th className="px-6 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">
                       Action
                     </th>
                   </tr>
@@ -1314,32 +1238,32 @@ const Dashboard = () => {
                       <tr
                         key={admitCard.id}
                         onClick={() => router.push(`/admit-cards/${admitCard.slug}/edit`)}
-                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-all cursor-pointer"
+                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-colors cursor-pointer"
                       >
                         <td className="px-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors max-w-[380px] truncate leading-tight">
+                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors max-w-[380px] truncate leading-tight">
                               {admitCard.title}
                             </span>
                             <div className="flex items-center gap-2 mt-1">
-                              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
-                                Hall Ticket Out
+                              <Badge variant="outline" className="text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
+                                Hall ticket out
                               </Badge>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-xs font-semibold text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {admitCard.category}
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-xs text-foreground/80 font-medium">
+                          <span className="text-xs text-foreground/80">
                             {safeFormatDate(admitCard.createdAt, "dd MMM, yyyy")}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-center">
-                          <div className="inline-flex items-center gap-1 text-xs font-bold text-foreground tabular-nums">
+                          <div className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
                             <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                             {formatNumber(admitCard.views || 0)}
                           </div>
@@ -1348,7 +1272,7 @@ const Dashboard = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 group-hover:border-primary/40 transition-all gap-1"
+                            className="h-8 px-2.5 rounded-lg text-xs font-medium border-border hover:bg-muted transition-colors gap-1"
                             onClick={(e) => {
                               e.stopPropagation();
                               router.push(`/admit-cards/${admitCard.slug}/edit`);
@@ -1369,22 +1293,22 @@ const Dashboard = () => {
           {/* TAB 3: RECENT RESULTS */}
           {activeTab === "results" && (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full min-w-[700px]">
                 <thead>
                   <tr className="bg-muted/20 border-b border-border/40">
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Result Notice & Merit
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Result notice & merit
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
                       Category
                     </th>
-                    <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Declared Date
+                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Declared date
                     </th>
-                    <th className="px-6 py-3.5 text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-center text-xs font-medium text-muted-foreground">
                       Views
                     </th>
-                    <th className="px-6 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground">
                       Action
                     </th>
                   </tr>
@@ -1401,32 +1325,32 @@ const Dashboard = () => {
                       <tr
                         key={result.id}
                         onClick={() => router.push(`/results/${result.slug}/edit`)}
-                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-all cursor-pointer"
+                        className="group border-b border-border/20 last:border-0 hover:bg-muted/40 transition-colors cursor-pointer"
                       >
                         <td className="px-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors max-w-[380px] truncate leading-tight">
+                            <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors max-w-[380px] truncate leading-tight">
                               {result.title}
                             </span>
                             <div className="flex items-center gap-2 mt-1">
-                              <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/20">
-                                Scorecard Declared
+                              <Badge variant="outline" className="text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
+                                Scorecard declared
                               </Badge>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-xs font-semibold text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {result.category}
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-xs text-foreground/80 font-medium">
+                          <span className="text-xs text-foreground/80">
                             {safeFormatDate(result.createdAt, "dd MMM, yyyy")}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-center">
-                          <div className="inline-flex items-center gap-1 text-xs font-bold text-foreground tabular-nums">
+                          <div className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
                             <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                             {formatNumber(result.views || 0)}
                           </div>
@@ -1435,7 +1359,7 @@ const Dashboard = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 group-hover:border-primary/40 transition-all gap-1"
+                            className="h-8 px-2.5 rounded-lg text-xs font-medium border-border hover:bg-muted transition-colors gap-1"
                             onClick={(e) => {
                               e.stopPropagation();
                               router.push(`/results/${result.slug}/edit`);
@@ -1464,27 +1388,27 @@ const Dashboard = () => {
                 recentActivityData.slice(0, 10).map((activity) => (
                   <div
                     key={activity.id}
-                    className="flex items-center gap-4 p-4 hover:bg-muted/30 transition-all"
+                    className="flex items-center gap-4 p-4 hover:bg-muted/30 transition-colors"
                   >
                     <div
                       className={cn(
-                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl font-black text-xs shadow-sm ring-1",
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-medium text-xs border",
                         activity.action === "CREATE" &&
-                          "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20",
+                          "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
                         activity.action === "UPDATE" &&
-                          "bg-blue-500/10 text-blue-600 dark:text-blue-400 ring-blue-500/20",
+                          "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
                         activity.action === "DELETE" &&
-                          "bg-red-500/10 text-red-600 dark:text-red-400 ring-red-500/20"
+                          "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
                       )}
                     >
                       {activity.action[0]}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {activity.details}
                       </p>
                       <div className="flex items-center gap-3 mt-1">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                        <span className="text-xs text-muted-foreground">
                           By {activity.performedBy}
                         </span>
                         <span className="h-1 w-1 rounded-full bg-border" />
@@ -1502,7 +1426,7 @@ const Dashboard = () => {
         </CardContent>
 
         {/* Footer Navigation Bar */}
-        <div className="p-4 px-6 border-t border-border/40 bg-muted/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+        <div className="p-4 px-6 border-t border-border bg-muted/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>
             Displaying live items loaded from production database
           </span>
@@ -1511,9 +1435,9 @@ const Dashboard = () => {
               variant="outline"
               size="sm"
               onClick={() => router.push(activeTab === "jobs" ? "/jobs" : activeTab === "admitCards" ? "/admit-cards" : "/results")}
-              className="h-8 px-3 rounded-xl text-xs font-semibold border-border/70 hover:bg-muted"
+              className="h-8 px-3 rounded-lg text-xs font-medium border-border hover:bg-muted transition-colors"
             >
-              Open Full {activeTab === "jobs" ? "Jobs Manager" : activeTab === "admitCards" ? "Admit Cards Manager" : "Results Manager"}
+              Open full {activeTab === "jobs" ? "jobs manager" : activeTab === "admitCards" ? "admit cards manager" : "results manager"}
               <ArrowRight className="h-3 w-3 ml-1" />
             </Button>
           </div>

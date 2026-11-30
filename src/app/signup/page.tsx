@@ -181,7 +181,7 @@ const SignupPage = () => {
           <Button
             type="button"
             onClick={() => router.push("/login")}
-            className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 cursor-pointer"
+            className="w-full h-11 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
           >
             Return to Sign In
           </Button>
@@ -432,7 +432,7 @@ const SignupPage = () => {
           <Button
             type="submit"
             disabled={loading}
-            className="btn-primary-glow w-full h-11.5 rounded-xl text-sm font-bold shadow-lg shadow-primary/25 mt-4 cursor-pointer relative overflow-hidden group"
+            className="w-full h-11 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 mt-4 cursor-pointer transition-colors relative overflow-hidden group"
           >
             {loading ? (
               <span className="flex items-center gap-2 justify-center">

@@ -11,7 +11,6 @@ import {
   Monitor,
   Search,
   FileText,
-  Sparkles,
   ChevronDown,
   ChevronUp,
   Layers,
@@ -452,50 +451,49 @@ const SettingsPage = () => {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-6 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-indigo-500/10 text-primary ring-1 ring-primary/25 shadow-md">
-            <Sliders className="h-6 w-6" />
+    <div className="space-y-6 pb-12">
+      {/* ── 1. Hero Header ─────────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Sliders className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
               Settings
             </h1>
-            <p className="text-sm font-medium text-muted-foreground mt-0.5">
-              Manage your website branding, ad placements, page SEO, notifications, security, and account preferences
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Manage website branding, ad placements, page SEO, notifications, security, and account preferences
             </p>
           </div>
         </div>
         <Button
           onClick={handleSave}
-          className="btn-primary-glow h-11 px-5 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all self-start sm:self-auto"
+          className="h-9 px-4 rounded-lg text-xs font-medium gap-1.5 shadow-none self-start sm:self-auto"
         >
-          <Save className="h-4 w-4" /> Save Settings
+          <Save className="h-3.5 w-3.5" /> Save Settings
         </Button>
       </div>
 
       <Tabs defaultValue="general" className="w-full space-y-6">
-        <TabsList className="w-full bg-muted/50 border border-border/60 p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 shadow-sm backdrop-blur-sm">
-          <TabsTrigger value="general" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Globe className="h-4 w-4" /> General
+        <TabsList className="w-full h-auto bg-muted border border-border p-1 rounded-lg flex flex-wrap items-center justify-start gap-1">
+          <TabsTrigger value="general" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Globe className="h-3.5 w-3.5" /> General
           </TabsTrigger>
-          <TabsTrigger value="ad-inserter" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Megaphone className="h-4 w-4 text-amber-500" /> Ad Manager &amp; AdInserter
+          <TabsTrigger value="ad-inserter" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Megaphone className="h-3.5 w-3.5 text-muted-foreground" /> Ad Manager &amp; AdInserter
           </TabsTrigger>
-          <TabsTrigger value="page-seo" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Search className="h-4 w-4" /> Page SEO Manager
+          <TabsTrigger value="page-seo" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Search className="h-3.5 w-3.5" /> Page SEO Manager
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Bell className="h-4 w-4" /> Notifications
+          <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Bell className="h-3.5 w-3.5" /> Notifications
           </TabsTrigger>
-          <TabsTrigger value="security" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Shield className="h-4 w-4" /> Security
+          <TabsTrigger value="security" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Shield className="h-3.5 w-3.5" /> Security
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="gap-2 px-4 py-2 rounded-xl font-bold text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-md transition-all cursor-pointer">
-            <Monitor className="h-4 w-4" /> Active Sessions
+          <TabsTrigger value="sessions" className="gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer">
+            <Monitor className="h-3.5 w-3.5" /> Active Sessions
           </TabsTrigger>
         </TabsList>
 
@@ -551,7 +549,7 @@ const SettingsPage = () => {
                   />
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Logo Display Width (px)</Label>
                   <Input
@@ -901,8 +899,8 @@ const SettingsPage = () => {
                           return (
                             <div key={p.key} className="pt-4 first:pt-0 space-y-3">
                               <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-foreground flex items-center gap-2">
-                                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                                <span className="text-xs font-medium text-foreground flex items-center gap-2">
+                                  <FileText className="h-3.5 w-3.5 text-primary" />
                                   {p.label}
                                 </span>
                                 <span className="text-[11px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
@@ -1076,14 +1074,14 @@ const SettingsPage = () => {
 
       {/* ── Revoke Session Confirmation Dialog ── */}
       <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
-        <DialogContent className="max-w-md rounded-3xl border border-border/70 bg-card p-6 shadow-2xl">
+        <DialogContent className="max-w-md rounded-xl border border-border bg-card p-6">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-4 w-4" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-black text-foreground">
+                <DialogTitle className="text-base font-semibold text-foreground">
                   {sessionToRevoke === currentSessionId
                     ? "Revoke Current Active Session?"
                     : "Terminate Device Session?"}
@@ -1097,13 +1095,13 @@ const SettingsPage = () => {
             </div>
           </DialogHeader>
 
-          <p className="text-sm text-muted-foreground leading-relaxed pt-2">
+          <p className="text-xs text-muted-foreground leading-relaxed pt-2">
             {sessionToRevoke === currentSessionId
               ? "Are you sure you want to log out of your current administrative session? You will be redirected to the login screen."
               : "Are you sure you want to terminate this remote session? The user on that device will lose access immediately."}
           </p>
 
-          <DialogFooter className="pt-4 border-t border-border/60 gap-2">
+          <DialogFooter className="pt-4 border-t border-border gap-2">
             <Button
               type="button"
               variant="outline"
@@ -1113,7 +1111,7 @@ const SettingsPage = () => {
                 setSessionToRevoke(null);
               }}
               disabled={revokeLoading}
-              className="h-9 rounded-xl border-border/70 text-xs font-bold"
+              className="h-8 rounded-lg text-xs font-medium"
             >
               Cancel
             </Button>
@@ -1123,11 +1121,11 @@ const SettingsPage = () => {
               size="sm"
               onClick={() => confirmRevokeSession()}
               disabled={revokeLoading}
-              className="h-9 rounded-xl text-xs font-bold gap-1.5 shadow-sm"
+              className="h-8 rounded-lg text-xs font-medium gap-1.5"
             >
               {revokeLoading ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Revoking...
+                  <Loader2 className="h-3 w-3 animate-spin" /> Revoking...
                 </>
               ) : (
                 "Confirm Revoke"
@@ -1235,15 +1233,15 @@ const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
   };
 
   return (
-    <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
+    <Card className="rounded-xl border border-border bg-card overflow-hidden">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-primary" />
             <CardTitle className="text-base font-semibold">Google Authenticator (2FA)</CardTitle>
           </div>
-          <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${is2FAEnabled ? "bg-green-500/10 text-green-500 border border-green-500/20" : "bg-amber-500/10 text-amber-500 border border-amber-500/20"}`}>
-            {is2FAEnabled ? "✓ 2FA Active" : "Disabled"}
+          <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${is2FAEnabled ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" : "bg-muted text-muted-foreground border border-border"}`}>
+            {is2FAEnabled ? "Active" : "Disabled"}
           </span>
         </div>
         <CardDescription>
@@ -1252,9 +1250,9 @@ const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
       </CardHeader>
       <CardContent className="space-y-4">
         {step === "initial" && (
-          <div className="p-4 rounded-xl border border-border/40 bg-muted/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-3.5 rounded-lg border border-border bg-muted/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h4 className="text-sm font-bold text-foreground">
+              <h4 className="text-sm font-medium text-foreground">
                 {is2FAEnabled ? "Two-Factor Authentication is Enabled" : "Add Extra Account Security"}
               </h4>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
@@ -1264,12 +1262,12 @@ const GoogleAuthenticatorCard = ({ user }: { user?: any }) => {
               </p>
             </div>
             {is2FAEnabled ? (
-              <Button variant="outline" size="sm" onClick={handleStartDisable} className="text-red-500 border-red-500/30 hover:bg-red-500/10 rounded-xl text-xs shrink-0">
+              <Button variant="outline" size="sm" onClick={handleStartDisable} className="text-rose-500 border-rose-500/30 hover:bg-rose-500/10 rounded-lg text-xs shrink-0">
                 Disable 2FA
               </Button>
             ) : (
-              <Button size="sm" onClick={handleStartEnable} className="gap-2 rounded-xl text-xs shrink-0">
-                <QrCode className="h-4 w-4" /> Enable Google Authenticator
+              <Button size="sm" onClick={handleStartEnable} className="gap-1.5 rounded-lg text-xs shrink-0">
+                <QrCode className="h-3.5 w-3.5" /> Enable Google Authenticator
               </Button>
             )}
           </div>

@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getSessionCached } from "@/lib/auth-cache";
 import { authorizeResourceAccess, authorizeContentAction, authorizeResourceEditOrDelete } from "@/lib/auth-guard";
 import { flushBlogBackendCaches, revalidateFrontendResource } from "@/lib/cache-manager";
+import { getRouteCache } from "@/lib/route-caches";
 
 // Helper function to convert title to slug
 const slugify = (text: string) => {
@@ -35,16 +36,8 @@ const generateUniqueSlug = async (title: string): Promise<string> => {
   return slug;
 }
 
-const blogsCache = new Map<string, { data: any; ts: number }>();
+const blogsCache = getRouteCache<{ data: any; ts: number }>("blogs");
 const BLOGS_CACHE_TTL = 86400000; // 24 hours
-
-export const clearBlogsApiCache = (slug?: string) => {
-  if (slug) {
-    blogsCache.delete(`slug_${slug.toLowerCase()}`);
-  } else {
-    blogsCache.clear();
-  }
-};
 
 export const GET = async (req: Request) => {
   try {

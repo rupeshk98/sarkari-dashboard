@@ -1,29 +1,31 @@
-import { clearHomepageCache } from "@/app/api/public/homepage/route";
-import { clearPostCache } from "@/app/api/public/posts/[slug]/route";
-import { clearCategoriesCache } from "@/app/api/public/categories/route";
-import { clearStatesCache } from "@/app/api/public/states/route";
-import { clearEducationsCache } from "@/app/api/public/educations/route";
-import { clearDesignationsCache } from "@/app/api/public/designations/route";
-import { clearListingsCache } from "@/app/api/public/listings/route";
-import { clearStateListingsCache } from "@/app/api/public/state-listings/route";
+import {
+  clearHomepageCache,
+  clearPostCache,
+  clearCategoriesCache,
+  clearStatesCache,
+  clearEducationsCache,
+  clearDesignationsCache,
+  clearListingsCache,
+  clearStateListingsCache,
+  clearJobsApiCache,
+  clearAdmitCardsApiCache,
+  clearResultsApiCache,
+  clearCategoriesAdminCache,
+  clearStatesAdminCache,
+  clearStatsAdminCache,
+  clearAdmissionsApiCache,
+  clearAnswerKeysApiCache,
+  clearBlogsApiCache,
+  clearDesignationsAdminCache,
+  clearEducationsAdminCache,
+  clearScholarshipsApiCache,
+  clearSyllabusApiCache,
+  clearUniversityUpdatesApiCache,
+  clearYojanasApiCache,
+  clearMediaApiCache,
+  clearContactMessagesCache,
+} from "@/lib/route-caches";
 import { clearSettingsCache } from "@/lib/settings-db";
-import { clearJobsApiCache } from "@/app/api/jobs/route";
-import { clearAdmitCardsApiCache } from "@/app/api/admit-cards/route";
-import { clearResultsApiCache } from "@/app/api/results/route";
-import { clearCategoriesAdminCache } from "@/app/api/categories/route";
-import { clearStatesAdminCache } from "@/app/api/states/route";
-import { clearStatsAdminCache } from "@/app/api/stats/route";
-import { clearAdmissionsApiCache } from "@/app/api/admissions/route";
-import { clearAnswerKeysApiCache } from "@/app/api/answer-keys/route";
-import { clearBlogsApiCache } from "@/app/api/blogs/route";
-import { clearDesignationsAdminCache } from "@/app/api/designations/route";
-import { clearEducationsAdminCache } from "@/app/api/educations/route";
-import { clearScholarshipsApiCache } from "@/app/api/scholarships/route";
-import { clearSyllabusApiCache } from "@/app/api/syllabus/route";
-import { clearUniversityUpdatesApiCache } from "@/app/api/university-updates/route";
-import { clearYojanasApiCache } from "@/app/api/yojanas/route";
-import { clearMediaApiCache } from "@/app/api/media/route";
-import { clearContactMessagesCache } from "@/app/api/contact-messages/route";
 
 // ── Granular Backend Cache Flushers ─────────────────────────────
 

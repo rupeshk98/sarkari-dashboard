@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sarkari-dashboard",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sarkari-dashboard"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  }
+  // Optional: Recommended for Next.js Data Cache / ISR (create a KV namespace in Cloudflare, then uncomment)
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "NEXT_CACHE_WORKERS_KV",
+  //     "id": "<YOUR_KV_NAMESPACE_ID>"
+  //   }
+  // ],
+  // Optional: Recommended for PostgreSQL edge connection pooling (create Hyperdrive in Cloudflare, then uncomment)
+  // "hyperdrive": [
+  //   {
+  //     "binding": "HYPERDRIVE",
+  //     "id": "<YOUR_HYPERDRIVE_CONFIG_ID>"
+  //   }
+  // ]
+}

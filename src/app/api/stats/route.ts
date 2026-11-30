@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getRouteCache } from "@/lib/route-caches";
 
 export const dynamic = "force-dynamic";
 
-const statsAdminCache = new Map<string, { data: any; timestamp: number }>();
+const statsAdminCache = getRouteCache<{ data: any; timestamp: number }>("stats-admin");
 const CACHE_TTL = 86400000; // 24 hours
 
-export const clearStatsAdminCache = () => {
-  statsAdminCache.clear();
-};
-
-export const GET = async (req?: Request) => {
+export const GET = async (req: Request) => {
   try {
     const url = req?.url || "http://localhost:3001/api/stats";
     const { searchParams } = new URL(url);

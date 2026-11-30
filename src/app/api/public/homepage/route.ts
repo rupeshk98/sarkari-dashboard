@@ -12,12 +12,6 @@ export const dynamic = "force-dynamic";
 const g = globalThis as any;
 const CACHE_DURATION = 86400000; // 24 hours in-memory cache
 
-export const clearHomepageCache = () => {
-  const g = globalThis as any;
-  g.__sarkari_homepageCache = null;
-  g.__sarkari_homepageCacheTime = 0;
-};
-
 export async function GET(req: Request) {
   const now = Date.now();
   const fetchHomepageFreshData = async () => {

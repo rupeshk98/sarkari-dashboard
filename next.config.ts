@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
 
 const cspHeader = `
   default-src 'self';
@@ -15,7 +20,14 @@ const cspHeader = `
 `.replace(/\s{2,}/g, ' ').trim();
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   reactStrictMode: false,
+  serverExternalPackages: [
+    "@prisma/client",
+    ".prisma/client",
+    "pg",
+    "@prisma/adapter-pg",
+  ],
   // Next.js 16 performance optimizations
   experimental: {
     // Enable React Compiler optimizations

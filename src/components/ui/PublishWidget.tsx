@@ -369,7 +369,7 @@ export const PublishWidget = ({
               type="button"
               onClick={onPublish}
               disabled={isSubmitting}
-              className="btn-primary-glow text-primary-foreground text-xs px-5 h-9 font-bold rounded-xl shadow-md shadow-primary/25"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs px-4 h-9 font-medium rounded-lg transition-colors"
             >
               {isSubmitting
                 ? "Saving..."

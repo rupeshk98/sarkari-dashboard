@@ -2,11 +2,33 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  Inbox, Mail, MailCheck, MailWarning, Search, Trash2, Eye,
-  Loader2, ChevronDown, ChevronUp, MessageSquare, X, Clock,
-  User, Tag, FileText, RefreshCw, CheckCheck, CheckCircle2,
-  Copy, ExternalLink, AlertTriangle, Sparkles, Briefcase,
-  HelpCircle, Send, CheckSquare, Square,
+  Inbox,
+  Mail,
+  MailCheck,
+  MailWarning,
+  Search,
+  Trash2,
+  Eye,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  MessageSquare,
+  X,
+  Clock,
+  User,
+  Tag,
+  FileText,
+  RefreshCw,
+  CheckCheck,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  AlertTriangle,
+  Briefcase,
+  HelpCircle,
+  Send,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +43,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface ContactMessage {
   id: string;
@@ -35,7 +58,13 @@ interface ContactMessage {
 
 const SUBJECT_CONFIG: Record<
   string,
-  { label: string; bg: string; text: string; border: string; icon: React.ElementType }
+  {
+    label: string;
+    bg: string;
+    text: string;
+    border: string;
+    icon: React.ElementType;
+  }
 > = {
   general: {
     label: "General Query",
@@ -56,7 +85,7 @@ const SUBJECT_CONFIG: Record<
     bg: "bg-emerald-500/10",
     text: "text-emerald-500 dark:text-emerald-400",
     border: "border-emerald-500/20",
-    icon: Sparkles,
+    icon: MessageSquare,
   },
   business: {
     label: "Business Inquiry",
@@ -114,7 +143,9 @@ const ContactMessages = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "unread" | "read">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unread" | "read">(
+    "all",
+  );
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
 
@@ -123,17 +154,26 @@ const ContactMessages = () => {
   const [batchActionLoading, setBatchActionLoading] = useState(false);
 
   // Single active detail modal & inline expand
-  const [viewingMessage, setViewingMessage] = useState<ContactMessage | null>(null);
+  const [viewingMessage, setViewingMessage] = useState<ContactMessage | null>(
+    null,
+  );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Confirm delete dialog state
-  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<"single" | "batch" | null>(null);
-  const [singleDeleteCandidate, setSingleDeleteCandidate] = useState<string | null>(null);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<
+    "single" | "batch" | null
+  >(null);
+  const [singleDeleteCandidate, setSingleDeleteCandidate] = useState<
+    string | null
+  >(null);
 
   // Auth gate
   useEffect(() => {
-    if (!sessionLoading && (!currentUser || (currentUser as any).role !== "admin")) {
+    if (
+      !sessionLoading &&
+      (!currentUser || (currentUser as any).role !== "admin")
+    ) {
       router.push("/");
     }
   }, [currentUser, sessionLoading, router]);
@@ -161,7 +201,11 @@ const ContactMessages = () => {
   }, []);
 
   useEffect(() => {
-    if (!sessionLoading && currentUser && (currentUser as any).role === "admin") {
+    if (
+      !sessionLoading &&
+      currentUser &&
+      (currentUser as any).role === "admin"
+    ) {
       fetchMessages();
     } else if (!sessionLoading && !currentUser) {
       setLoading(false);
@@ -170,9 +214,21 @@ const ContactMessages = () => {
 
   // Telemetry computations
   const totalCount = messages.length;
-  const unreadCount = useMemo(() => messages.filter((m) => !m.isRead).length, [messages]);
-  const correctionCount = useMemo(() => messages.filter((m) => m.subject === "correction").length, [messages]);
-  const feedbackCount = useMemo(() => messages.filter((m) => m.subject === "feedback" || m.subject === "business").length, [messages]);
+  const unreadCount = useMemo(
+    () => messages.filter((m) => !m.isRead).length,
+    [messages],
+  );
+  const correctionCount = useMemo(
+    () => messages.filter((m) => m.subject === "correction").length,
+    [messages],
+  );
+  const feedbackCount = useMemo(
+    () =>
+      messages.filter(
+        (m) => m.subject === "feedback" || m.subject === "business",
+      ).length,
+    [messages],
+  );
 
   // Filtered & sorted messages
   const filteredMessages = useMemo(() => {
@@ -192,7 +248,8 @@ const ContactMessages = () => {
           (statusFilter === "unread" ? !m.isRead : m.isRead);
 
         const matchesSubject =
-          subjectFilter === "all" || m.subject.toLowerCase() === subjectFilter.toLowerCase();
+          subjectFilter === "all" ||
+          m.subject.toLowerCase() === subjectFilter.toLowerCase();
 
         return matchesSearch && matchesStatus && matchesSubject;
       })
@@ -208,7 +265,7 @@ const ContactMessages = () => {
     try {
       // Optimistic update
       setMessages((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, isRead: true } : m))
+        prev.map((m) => (m.id === id ? { ...m, isRead: true } : m)),
       );
       if (viewingMessage && viewingMessage.id === id) {
         setViewingMessage((prev) => (prev ? { ...prev, isRead: true } : null));
@@ -254,8 +311,8 @@ const ContactMessages = () => {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id: m.id }),
-          })
-        )
+          }),
+        ),
       );
       toast.success(`Marked ${unreadMessages.length} messages as read`);
     } catch (err: any) {
@@ -285,7 +342,9 @@ const ContactMessages = () => {
 
     // Optimistic
     setMessages((prev) =>
-      prev.map((m) => (selectedIds.includes(m.id) ? { ...m, isRead: true } : m))
+      prev.map((m) =>
+        selectedIds.includes(m.id) ? { ...m, isRead: true } : m,
+      ),
     );
 
     try {
@@ -295,8 +354,8 @@ const ContactMessages = () => {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id }),
-          })
-        )
+          }),
+        ),
       );
       toast.success(`Marked ${toUpdate.length} message(s) as read`);
       setSelectedIds([]);
@@ -313,7 +372,9 @@ const ContactMessages = () => {
   const executeDeleteSingle = async (id: string) => {
     setDeletingId(id);
     try {
-      const res = await fetch(`/api/contact-messages?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/contact-messages?id=${id}`, {
+        method: "DELETE",
+      });
       if (res.ok) {
         setMessages((prev) => prev.filter((m) => m.id !== id));
         setSelectedIds((prev) => prev.filter((item) => item !== id));
@@ -343,8 +404,8 @@ const ContactMessages = () => {
     try {
       await Promise.all(
         selectedIds.map((id) =>
-          fetch(`/api/contact-messages?id=${id}`, { method: "DELETE" })
-        )
+          fetch(`/api/contact-messages?id=${id}`, { method: "DELETE" }),
+        ),
       );
       setMessages((prev) => prev.filter((m) => !selectedIds.includes(m.id)));
       if (viewingMessage && selectedIds.includes(viewingMessage.id)) {
@@ -384,12 +445,15 @@ const ContactMessages = () => {
   const toggleSelect = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === filteredMessages.length && filteredMessages.length > 0) {
+    if (
+      selectedIds.length === filteredMessages.length &&
+      filteredMessages.length > 0
+    ) {
       setSelectedIds([]);
     } else {
       setSelectedIds(filteredMessages.map((m) => m.id));
@@ -403,7 +467,12 @@ const ContactMessages = () => {
   };
 
   // Loading state
-  if (sessionLoading || loading || !currentUser || (currentUser as any).role !== "admin") {
+  if (
+    sessionLoading ||
+    loading ||
+    !currentUser ||
+    (currentUser as any).role !== "admin"
+  ) {
     return (
       <div className="flex h-[55vh] items-center justify-center">
         <div className="flex items-center gap-3.5 px-6 py-4 rounded-3xl border border-blue-500/20 bg-card/80 backdrop-blur-xl shadow-xl">
@@ -417,299 +486,286 @@ const ContactMessages = () => {
   }
 
   const allFilteredSelected =
-    filteredMessages.length > 0 && selectedIds.length === filteredMessages.length;
+    filteredMessages.length > 0 &&
+    selectedIds.length === filteredMessages.length;
 
   return (
-    <div className="space-y-7 pb-16">
-      {/* ── Glassmorphic Command Hero Header ── */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/30 p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] backdrop-blur-xl">
-        {/* Glow backlight */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -left-16 -bottom-16 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-white/20">
-              <MessageSquare className="h-7 w-7" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-                  Contact Inquiries & Feedback
-                </h1>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-sm">
-                  <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
-                  Live Sync
-                </span>
-              </div>
-              <p className="text-sm font-medium text-muted-foreground mt-1 max-w-2xl">
-                Real-time communications hub for applicant queries, candidate support, portal feedback, and post error corrections.
-              </p>
-            </div>
+    <div className="space-y-6 pb-12">
+      {/* ── 1. Hero Header ─────────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <MessageSquare className="h-5 w-5" />
           </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                Contact Messages
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-normal bg-muted/50 text-muted-foreground border border-border">
+                Inbox
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Candidate support inquiries, feedback, and post correction reports
+            </p>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-2.5 self-start md:self-center flex-wrap">
-            {unreadCount > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={markAllAsRead}
-                disabled={batchActionLoading}
-                className="h-10 px-4 rounded-xl border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold flex items-center gap-2 shadow-sm transition-all"
-              >
-                <CheckCheck className="h-4 w-4" />
-                Mark All Read ({unreadCount})
-              </Button>
-            )}
-
+        <div className="flex flex-wrap items-center gap-2">
+          {unreadCount > 0 && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fetchMessages(true)}
-              disabled={refreshing}
-              className="h-10 px-4 rounded-xl border-border/70 bg-background/80 hover:bg-muted font-bold flex items-center gap-2 shadow-sm transition-all"
+              onClick={markAllAsRead}
+              disabled={batchActionLoading}
+              className="h-9 px-3 rounded-lg border-border hover:bg-muted text-xs font-medium gap-1.5"
             >
-              <RefreshCw className={`h-4 w-4 text-muted-foreground ${refreshing ? "animate-spin" : ""}`} />
-              Refresh
+              <CheckCheck className="h-3.5 w-3.5 text-primary" />
+              Mark All Read ({unreadCount})
             </Button>
+          )}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchMessages(true)}
+            disabled={refreshing}
+            className="h-9 px-3 rounded-lg border-border hover:bg-muted text-xs font-medium gap-1.5"
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+            />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      {/* ── 2. Telemetry KPI Cards ────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Total Inquiries */}
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Total Inquiries
+            </span>
+            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Inbox className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight tabular-nums mt-1 text-foreground">
+            {totalCount}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Lifetime candidate submissions
+          </p>
+        </div>
+
+        {/* Action Needed / Unread */}
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Action Needed
+            </span>
+            <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <MailWarning className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-amber-600 dark:text-amber-400 tabular-nums mt-1">
+            {unreadCount}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            {totalCount > 0
+              ? `${Math.round((unreadCount / totalCount) * 100)}% pending review`
+              : "Inbox clear"}
+          </p>
+        </div>
+
+        {/* Post Corrections */}
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Post Corrections
+            </span>
+            <div className="h-9 w-9 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-foreground tabular-nums mt-1">
+            {correctionCount}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Content reports & errata
+          </p>
+        </div>
+
+        {/* Feedback & Business */}
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Feedback & Inquiries
+            </span>
+            <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-foreground tabular-nums mt-1">
+            {feedbackCount}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Suggestions & proposals
+          </p>
+        </div>
+      </div>
+
+      {/* ── 3. Filters & Search Hub ───────────────────────────────────────── */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3.5">
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search by name, email, subject, or keyword..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-8 h-9 rounded-lg bg-background border-border text-sm"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Read/Unread Tabs */}
+          <div className="flex gap-1 p-0.5 bg-muted rounded-lg border border-border shrink-0">
+            {(["all", "unread", "read"] as const).map((status) => {
+              const count =
+                status === "all"
+                  ? totalCount
+                  : status === "unread"
+                    ? unreadCount
+                    : totalCount - unreadCount;
+              const isActive = statusFilter === status;
+
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={cn(
+                    "px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors flex items-center gap-1.5",
+                    isActive
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span>{status}</span>
+                  <span
+                    className={cn(
+                      "text-[10px] px-1.5 py-0.2 rounded-full",
+                      isActive
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Secondary Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/40 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-medium text-muted-foreground">
+              Topic:
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { id: "all", label: "All Topics" },
+                { id: "general", label: "General" },
+                { id: "correction", label: "Correction" },
+                { id: "feedback", label: "Feedback" },
+                { id: "business", label: "Business" },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSubjectFilter(s.id)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                    subjectFilter === s.id
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))
+              }
+              className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-medium px-2 py-1 rounded-md transition-colors"
+              title="Toggle sort direction"
+            >
+              <Clock className="h-3.5 w-3.5" />
+              <span>
+                {sortOrder === "desc" ? "Newest First" : "Oldest First"}
+              </span>
+            </button>
+
+            {filteredMessages.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-medium px-2 py-1 rounded-md transition-colors"
+              >
+                {allFilteredSelected ? (
+                  <CheckSquare className="h-3.5 w-3.5 text-primary" />
+                ) : (
+                  <Square className="h-3.5 w-3.5" />
+                )}
+                <span>Select All ({filteredMessages.length})</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── 4 Executive Telemetry & KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Inquiries */}
-        <Card className="rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card/95 to-blue-500/5 shadow-sm hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Total Inquiries
-              </p>
-              <h3 className="text-3xl font-extrabold text-foreground mt-1 tabular-nums">
-                {totalCount}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                Lifetime submissions
-              </p>
-            </div>
-            <div className="h-12 w-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-500 shrink-0">
-              <Inbox className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action Needed / Unread */}
-        <Card className="rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card/95 to-amber-500/5 shadow-sm hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Action Needed
-              </p>
-              <div className="flex items-center gap-2 mt-1">
-                <h3 className="text-3xl font-extrabold text-foreground tabular-nums">
-                  {unreadCount}
-                </h3>
-                {unreadCount > 0 && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    Unread
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                {totalCount > 0
-                  ? `${Math.round((unreadCount / totalCount) * 100)}% pending review`
-                  : "Inbox completely clear"}
-              </p>
-            </div>
-            <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
-              <MailWarning className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Post Corrections */}
-        <Card className="rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card/95 to-rose-500/5 shadow-sm hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Post Corrections
-              </p>
-              <h3 className="text-3xl font-extrabold text-foreground mt-1 tabular-nums">
-                {correctionCount}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                Content reports & typos
-              </p>
-            </div>
-            <div className="h-12 w-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 shrink-0">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Feedback & Business */}
-        <Card className="rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card/95 to-emerald-500/5 shadow-sm hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Feedback & Partnerships
-              </p>
-              <h3 className="text-3xl font-extrabold text-foreground mt-1 tabular-nums">
-                {feedbackCount}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                Suggestions & proposals
-              </p>
-            </div>
-            <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
-              <Sparkles className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Advanced Control, Search & Filter Bar ── */}
-      <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
-        <CardContent className="p-4 sm:p-5 space-y-3.5">
-          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-            {/* Search input */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search candidates by name, email, subject, or message keyword..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 pr-9 h-11 rounded-xl bg-background/80 border-input/80 text-sm focus-visible:ring-primary/20 shadow-sm"
-              />
-              {search && (
-                <button
-                  onClick={() => setSearch("")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-md"
-                  title="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Read/Unread Filter Tabs */}
-            <div className="flex gap-1 p-1 bg-muted/50 rounded-xl border border-border/60 shrink-0">
-              {(["all", "unread", "read"] as const).map((status) => {
-                const count =
-                  status === "all"
-                    ? totalCount
-                    : status === "unread"
-                    ? unreadCount
-                    : totalCount - unreadCount;
-                const isActive = statusFilter === status;
-
-                return (
-                  <button
-                    key={status}
-                    onClick={() => setStatusFilter(status)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize transition-all duration-200 flex items-center gap-1.5 ${
-                      isActive
-                        ? "bg-card text-foreground shadow-sm border border-border/70"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <span>{status}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Secondary Controls: Subject Filter + Sort Order + Batch Checkbox */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border/40 text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">
-                Topic:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: "all", label: "All Topics" },
-                  { id: "general", label: "General" },
-                  { id: "correction", label: "Correction" },
-                  { id: "feedback", label: "Feedback" },
-                  { id: "business", label: "Business" },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setSubjectFilter(s.id)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                      subjectFilter === s.id
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Sort Order */}
-              <button
-                onClick={() => setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))}
-                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-semibold px-2.5 py-1 rounded-lg bg-muted/40 hover:bg-muted/70 transition-colors"
-                title="Toggle sort direction"
-              >
-                <Clock className="h-3.5 w-3.5" />
-                <span>{sortOrder === "desc" ? "Newest First" : "Oldest First"}</span>
-              </button>
-
-              {/* Select All Checkbox */}
-              {filteredMessages.length > 0 && (
-                <button
-                  onClick={toggleSelectAll}
-                  className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-semibold px-2.5 py-1 rounded-lg bg-muted/40 hover:bg-muted/70 transition-colors"
-                >
-                  {allFilteredSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-blue-500" />
-                  ) : (
-                    <Square className="h-3.5 w-3.5" />
-                  )}
-                  <span>Select All ({filteredMessages.length})</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Floating Batch Action Bar (When Items Selected) ── */}
+      {/* ── Floating Batch Action Bar ── */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-20 z-30 flex items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl border border-blue-500/30 bg-card/95 backdrop-blur-xl shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 px-2.5 items-center justify-center rounded-xl bg-blue-500 text-white text-xs font-bold shadow-sm">
+        <div className="sticky top-20 z-30 flex items-center justify-between gap-3 p-3 rounded-xl border border-primary/30 bg-card shadow-lg animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 px-2 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-medium">
               {selectedIds.length}
             </span>
-            <span className="text-xs sm:text-sm font-bold text-foreground">
-              message{selectedIds.length > 1 ? "s" : ""} selected
+            <span className="text-xs font-medium text-foreground">
+              selected
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
               onClick={markSelectedAsRead}
               disabled={batchActionLoading}
-              className="h-9 px-3 rounded-xl border-border/80 font-bold text-xs flex items-center gap-1.5 bg-background hover:bg-muted"
+              className="h-8 px-2.5 rounded-lg text-xs font-medium gap-1"
             >
               {batchActionLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <MailCheck className="h-3.5 w-3.5 text-emerald-500" />
               )}
@@ -721,7 +777,7 @@ const ContactMessages = () => {
               size="sm"
               onClick={() => setConfirmDeleteTarget("batch")}
               disabled={batchActionLoading}
-              className="h-9 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm"
+              className="h-8 px-2.5 rounded-lg text-xs font-medium gap-1"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete Selected
@@ -731,7 +787,7 @@ const ContactMessages = () => {
               variant="ghost"
               size="sm"
               onClick={() => setSelectedIds([])}
-              className="h-9 px-2.5 rounded-xl text-xs text-muted-foreground hover:text-foreground font-semibold"
+              className="h-8 px-2 rounded-lg text-xs text-muted-foreground hover:text-foreground"
             >
               Deselect
             </Button>
@@ -741,15 +797,17 @@ const ContactMessages = () => {
 
       {/* ── Messages List ── */}
       {filteredMessages.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 px-4 text-center text-muted-foreground gap-3.5 bg-card rounded-3xl border border-dashed border-border/70 shadow-sm">
-          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-muted/50 border border-border/60">
-            <Mail className="h-8 w-8 text-muted-foreground/60" />
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center text-muted-foreground gap-3 bg-card rounded-xl border border-border">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <Mail className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-base font-bold text-foreground">No inquiries match your criteria</p>
+            <p className="text-sm font-medium text-foreground">
+              No inquiries match your criteria
+            </p>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm">
               {search || statusFilter !== "all" || subjectFilter !== "all"
-                ? "Try adjusting your search terms or filters to see more results."
+                ? "Try adjusting your search terms or filters."
                 : "No candidate messages have been submitted yet."}
             </p>
           </div>
@@ -762,14 +820,14 @@ const ContactMessages = () => {
                 setStatusFilter("all");
                 setSubjectFilter("all");
               }}
-              className="mt-2 h-9 px-4 rounded-xl text-xs font-bold border-border/70"
+              className="mt-1 h-8 px-3 rounded-lg text-xs font-medium"
             >
               Clear All Filters
             </Button>
           )}
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-2.5">
           {filteredMessages.map((msg) => {
             const isSelected = selectedIds.includes(msg.id);
             const isExpanded = expandedId === msg.id;
@@ -785,43 +843,44 @@ const ContactMessages = () => {
             return (
               <div
                 key={msg.id}
-                className={`group rounded-2xl border transition-all duration-300 overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] ${
+                className={cn(
+                  "rounded-xl border transition-colors overflow-hidden",
                   isSelected
-                    ? "border-blue-500 ring-2 ring-blue-500/20 bg-blue-500/[0.03]"
+                    ? "border-primary bg-primary/5"
                     : !msg.isRead
-                    ? "border-blue-500/40 bg-gradient-to-r from-blue-500/[0.07] via-card to-card hover:border-blue-500/60"
-                    : "border-border/60 bg-card hover:border-border"
-                }`}
+                      ? "border-primary/30 bg-card hover:border-primary/50"
+                      : "border-border bg-card hover:border-border/80",
+                )}
               >
                 {/* Row Header */}
                 <div
-                  className="flex items-center gap-3.5 p-4 sm:p-5 cursor-pointer hover:bg-muted/20 transition-colors"
+                  className="flex items-center gap-3 p-3.5 sm:p-4 cursor-pointer hover:bg-muted/30 transition-colors"
                   onClick={() => toggleExpand(msg.id)}
                 >
                   {/* Select Checkbox */}
                   <div
                     onClick={(e) => toggleSelect(msg.id, e)}
-                    className="shrink-0 p-1 rounded-lg hover:bg-muted transition-colors cursor-pointer text-muted-foreground"
+                    className="shrink-0 p-0.5 rounded hover:bg-muted transition-colors cursor-pointer text-muted-foreground"
                     title={isSelected ? "Deselect" : "Select"}
                   >
                     {isSelected ? (
-                      <CheckSquare className="h-4 w-4 text-blue-500" />
+                      <CheckSquare className="h-4 w-4 text-primary" />
                     ) : (
                       <Square className="h-4 w-4 text-muted-foreground/60 hover:text-foreground" />
                     )}
                   </div>
 
-                  {/* Unread Glow Dot */}
-                  <div className="shrink-0 flex items-center justify-center w-2.5">
+                  {/* Unread indicator */}
+                  <div className="shrink-0 flex items-center justify-center w-2">
                     {!msg.isRead ? (
-                      <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.9)] animate-pulse" />
+                      <div className="w-2 h-2 rounded-full bg-primary" />
                     ) : (
-                      <div className="w-2 h-2 rounded-full bg-muted-foreground/20" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
                     )}
                   </div>
 
                   {/* Avatar */}
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-extrabold shrink-0 shadow-sm ring-1 ring-white/20">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">
                     {msg.name ? msg.name.charAt(0).toUpperCase() : "?"}
                   </div>
 
@@ -829,33 +888,41 @@ const ContactMessages = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`font-extrabold text-sm tracking-tight ${
-                          !msg.isRead ? "text-foreground" : "text-muted-foreground font-semibold"
-                        }`}
+                        className={cn(
+                          "text-sm tracking-tight",
+                          !msg.isRead
+                            ? "font-semibold text-foreground"
+                            : "font-normal text-muted-foreground",
+                        )}
                       >
                         {msg.name}
                       </span>
 
-                      <span className="text-xs text-muted-foreground/80 font-medium hidden md:inline truncate max-w-[200px]">
+                      <span className="text-xs text-muted-foreground hidden md:inline truncate max-w-[200px]">
                         {msg.email}
                       </span>
 
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${subjectCfg.bg} ${subjectCfg.text} ${subjectCfg.border}`}
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border",
+                          subjectCfg.bg,
+                          subjectCfg.text,
+                          subjectCfg.border,
+                        )}
                       >
                         <SubjectIcon className="h-3 w-3" />
                         {subjectCfg.label}
                       </span>
 
                       {msg.title && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-muted text-muted-foreground border border-border/70 truncate max-w-[220px]">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border truncate max-w-[220px]">
                           <FileText className="h-2.5 w-2.5 shrink-0" />
                           <span className="truncate">{msg.title}</span>
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-muted-foreground line-clamp-1 mt-1 font-medium">
+                    <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                       {msg.message}
                     </p>
                   </div>
@@ -863,7 +930,7 @@ const ContactMessages = () => {
                   {/* Timestamp & Actions */}
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                     <div className="text-right hidden sm:block">
-                      <p className="text-xs font-bold text-foreground tabular-nums">
+                      <p className="text-xs font-medium text-foreground tabular-nums">
                         {formatRelativeTime(msg.createdAt)}
                       </p>
                       <p className="text-[10px] text-muted-foreground tabular-nums">
@@ -874,25 +941,23 @@ const ContactMessages = () => {
                       </p>
                     </div>
 
-                    {/* Quick View Button */}
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         openDetailModal(msg);
                       }}
-                      className="h-8 w-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10 transition-colors"
+                      className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                       title="Inspect full inquiry"
                     >
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-3.5 w-3.5" />
                     </button>
 
-                    {/* Expand icon */}
-                    <div className="p-1 rounded-lg text-muted-foreground">
+                    <div className="p-0.5 text-muted-foreground">
                       {isExpanded ? (
-                        <ChevronUp className="h-4 w-4" />
+                        <ChevronUp className="h-3.5 w-3.5" />
                       ) : (
-                        <ChevronDown className="h-4 w-4" />
+                        <ChevronDown className="h-3.5 w-3.5" />
                       )}
                     </div>
                   </div>
@@ -900,23 +965,29 @@ const ContactMessages = () => {
 
                 {/* Expanded Inline Detail Drawer */}
                 {isExpanded && (
-                  <div className="px-5 pb-5 pt-3 border-t border-border/50 space-y-4 bg-muted/15 animate-in fade-in-50 duration-200">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background/80 border border-border/60">
-                        <User className="h-4 w-4 text-blue-500 shrink-0" />
+                  <div className="px-4 pb-4 pt-3 border-t border-border/50 space-y-3 bg-muted/20">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
+                        <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">Candidate</p>
-                          <p className="font-bold text-foreground truncate">{msg.name}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                            Candidate
+                          </p>
+                          <p className="font-medium text-foreground truncate">
+                            {msg.name}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background/80 border border-border/60">
-                        <Mail className="h-4 w-4 text-blue-500 shrink-0" />
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
+                        <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">Email</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                            Email
+                          </p>
                           <a
                             href={`mailto:${msg.email}`}
-                            className="font-bold text-blue-500 hover:underline truncate block"
+                            className="font-medium text-primary hover:underline truncate block"
                           >
                             {msg.email}
                           </a>
@@ -924,92 +995,106 @@ const ContactMessages = () => {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(msg.email, "Email")}
-                          className="p-1 text-muted-foreground hover:text-foreground rounded"
+                          className="p-1 text-muted-foreground hover:text-foreground"
                           title="Copy email"
                         >
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background/80 border border-border/60">
-                        <Tag className="h-4 w-4 text-purple-500 shrink-0" />
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
+                        <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">Subject Category</p>
-                          <p className="font-bold text-foreground truncate">{subjectCfg.label}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                            Topic
+                          </p>
+                          <p className="font-medium text-foreground truncate">
+                            {subjectCfg.label}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background/80 border border-border/60">
-                        <Clock className="h-4 w-4 text-amber-500 shrink-0" />
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border">
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">Submitted At</p>
-                          <p className="font-bold text-foreground truncate">{formatDate(msg.createdAt)}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                            Submitted
+                          </p>
+                          <p className="font-medium text-foreground truncate">
+                            {formatDate(msg.createdAt)}
+                          </p>
                         </div>
                       </div>
 
                       {msg.title && (
-                        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background/80 border border-border/60 sm:col-span-2 lg:col-span-4">
-                          <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
+                        <div className="flex items-center gap-2 p-2 rounded-lg bg-background border border-border sm:col-span-2 lg:col-span-4">
+                          <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold">Related Post Reference</p>
-                            <p className="font-bold text-foreground italic truncate">{msg.title}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                              Related Reference
+                            </p>
+                            <p className="font-medium text-foreground truncate">
+                              {msg.title}
+                            </p>
                           </div>
                         </div>
                       )}
                     </div>
 
                     {/* Message Body */}
-                    <div className="relative group/msg bg-background/90 rounded-2xl p-4 sm:p-5 text-sm text-foreground leading-relaxed whitespace-pre-wrap border border-border/70 shadow-inner">
-                      <div className="absolute top-3 right-3 opacity-0 group-hover/msg:opacity-100 transition-opacity">
+                    <div className="relative group/msg bg-background rounded-lg p-3.5 text-xs text-foreground leading-relaxed whitespace-pre-wrap border border-border">
+                      <div className="absolute top-2 right-2 opacity-0 group-hover/msg:opacity-100 transition-opacity">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => copyToClipboard(msg.message, "Message text")}
-                          className="h-7 px-2 text-xs font-semibold flex items-center gap-1 rounded-lg bg-card/90 border border-border/60 shadow-sm"
+                          onClick={() =>
+                            copyToClipboard(msg.message, "Message text")
+                          }
+                          className="h-6 px-1.5 text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground"
                         >
                           <Copy className="h-3 w-3" />
-                          Copy Text
+                          Copy
                         </Button>
                       </div>
-                      <p className="pr-12">{msg.message}</p>
+                      <p className="pr-10">{msg.message}</p>
                     </div>
 
                     {/* Actions Dock */}
-                    <div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
+                    <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                       <div className="flex items-center gap-2">
                         <a
                           href={`mailto:${msg.email}?subject=${encodeURIComponent(
-                            `Re: [SarkariResult Support] ${subjectCfg.label}${msg.title ? ` - ${msg.title}` : ""}`
+                            `Re: [SarkariResult Support] ${subjectCfg.label}${msg.title ? ` - ${msg.title}` : ""}`,
                           )}&body=${encodeURIComponent(
-                            `Hi ${msg.name},\n\nThank you for reaching out regarding: "${msg.message.slice(0, 80)}..."\n\n`
+                            `Hi ${msg.name},\n\nThank you for reaching out regarding: "${msg.message.slice(0, 80)}..."\n\n`,
                           )}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-500 text-white hover:bg-blue-600 transition-all shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                         >
-                          <Send className="h-3.5 w-3.5" />
-                          Reply via Email Client
+                          <Send className="h-3 w-3" />
+                          Reply via Email
                         </a>
 
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => openDetailModal(msg)}
-                          className="h-8 rounded-xl text-xs font-bold flex items-center gap-1.5 border-border/70"
+                          className="h-8 rounded-lg text-xs font-medium gap-1"
                         >
                           <ExternalLink className="h-3 w-3" />
-                          Full Modal View
+                          Modal View
                         </Button>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {!msg.isRead && (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => markAsRead(msg.id, true)}
-                            className="h-8 rounded-xl text-xs font-bold flex items-center gap-1.5 border-border/70 hover:bg-muted"
+                            className="h-8 rounded-lg text-xs font-medium gap-1"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" />
-                            Mark as Read
+                            <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                            Mark Read
                           </Button>
                         )}
 
@@ -1021,10 +1106,10 @@ const ContactMessages = () => {
                             setConfirmDeleteTarget("single");
                           }}
                           disabled={deletingId === msg.id}
-                          className="h-8 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                          className="h-8 rounded-lg text-xs font-medium gap-1"
                         >
                           {deletingId === msg.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="h-3 w-3 animate-spin" />
                           ) : (
                             <Trash2 className="h-3.5 w-3.5" />
                           )}
@@ -1041,124 +1126,150 @@ const ContactMessages = () => {
       )}
 
       {/* ── View Detail Modal ── */}
-      <Dialog open={!!viewingMessage} onOpenChange={(open) => !open && setViewingMessage(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border/70 bg-card p-6 shadow-2xl">
+      <Dialog
+        open={!!viewingMessage}
+        onOpenChange={(open) => !open && setViewingMessage(null)}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card p-6">
           {viewingMessage && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <DialogHeader>
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-lg font-black shadow-md">
-                      {viewingMessage.name ? viewingMessage.name.charAt(0).toUpperCase() : "?"}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">
+                      {viewingMessage.name
+                        ? viewingMessage.name.charAt(0).toUpperCase()
+                        : "?"}
                     </div>
                     <div>
-                      <DialogTitle className="text-xl font-black text-foreground">
+                      <DialogTitle className="text-base font-semibold text-foreground">
                         {viewingMessage.name}
                       </DialogTitle>
-                      <DialogDescription className="text-xs font-medium text-muted-foreground mt-0.5">
+                      <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                         Received {formatDate(viewingMessage.createdAt)}
                       </DialogDescription>
                     </div>
                   </div>
 
                   <span
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${
-                      (SUBJECT_CONFIG[viewingMessage.subject] || SUBJECT_CONFIG.general).bg
-                    } ${
-                      (SUBJECT_CONFIG[viewingMessage.subject] || SUBJECT_CONFIG.general).text
-                    } ${
-                      (SUBJECT_CONFIG[viewingMessage.subject] || SUBJECT_CONFIG.general).border
-                    }`}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border",
+                      (
+                        SUBJECT_CONFIG[viewingMessage.subject] ||
+                        SUBJECT_CONFIG.general
+                      ).bg,
+                      (
+                        SUBJECT_CONFIG[viewingMessage.subject] ||
+                        SUBJECT_CONFIG.general
+                      ).text,
+                      (
+                        SUBJECT_CONFIG[viewingMessage.subject] ||
+                        SUBJECT_CONFIG.general
+                      ).border,
+                    )}
                   >
-                    {SUBJECT_CONFIG[viewingMessage.subject]?.label || viewingMessage.subject}
+                    {SUBJECT_CONFIG[viewingMessage.subject]?.label ||
+                      viewingMessage.subject}
                   </span>
                 </div>
               </DialogHeader>
 
               {/* Meta Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-2xl bg-muted/30 border border-border/60">
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold">Email Address</p>
-                  <div className="flex items-center justify-between gap-2 mt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                    Email Address
+                  </p>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
                     <a
                       href={`mailto:${viewingMessage.email}`}
-                      className="font-bold text-blue-500 hover:underline truncate"
+                      className="font-medium text-primary hover:underline truncate"
                     >
                       {viewingMessage.email}
                     </a>
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(viewingMessage.email, "Email")}
-                      className="p-1 text-muted-foreground hover:text-foreground rounded"
+                      onClick={() =>
+                        copyToClipboard(viewingMessage.email, "Email")
+                      }
+                      className="p-1 text-muted-foreground hover:text-foreground"
                     >
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-muted/30 border border-border/60">
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold">Status</p>
-                  <div className="flex items-center gap-2 mt-1">
+                <div className="p-2.5 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                    Status
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
                     {viewingMessage.isRead ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                        <CheckCheck className="h-4 w-4" />
-                        Marked as Read
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        <CheckCheck className="h-3.5 w-3.5" />
+                        Read
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-500">
-                        <MailWarning className="h-4 w-4" />
-                        Unread Message
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-500">
+                        <MailWarning className="h-3.5 w-3.5" />
+                        Unread
                       </span>
                     )}
                   </div>
                 </div>
 
                 {viewingMessage.title && (
-                  <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 sm:col-span-2">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold">Associated Post</p>
-                    <p className="font-bold text-foreground mt-1 italic">{viewingMessage.title}</p>
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border sm:col-span-2">
+                    <p className="text-[10px] text-muted-foreground uppercase font-medium">
+                      Associated Reference
+                    </p>
+                    <p className="font-medium text-foreground mt-0.5 truncate">
+                      {viewingMessage.title}
+                    </p>
                   </div>
                 )}
               </div>
 
               {/* Message Content */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center justify-between mb-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Message Body
                   </p>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => copyToClipboard(viewingMessage.message, "Message content")}
-                    className="h-7 px-2 text-xs font-semibold flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                    onClick={() =>
+                      copyToClipboard(viewingMessage.message, "Message content")
+                    }
+                    className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                   >
-                    <Copy className="h-3 w-3" />
+                    <Copy className="h-3 w-3 mr-1" />
                     Copy
                   </Button>
                 </div>
-                <div className="rounded-2xl bg-muted/20 border border-border/70 p-4 sm:p-5 text-sm text-foreground leading-relaxed whitespace-pre-wrap shadow-inner font-sans">
+                <div className="rounded-lg bg-muted/20 border border-border p-3.5 text-xs text-foreground leading-relaxed whitespace-pre-wrap">
                   {viewingMessage.message}
                 </div>
               </div>
 
               {/* Modal Actions */}
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/60 flex-wrap">
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-border flex-wrap">
                 <a
                   href={`mailto:${viewingMessage.email}?subject=${encodeURIComponent(
                     `Re: [SarkariResult Support] ${SUBJECT_CONFIG[viewingMessage.subject]?.label || viewingMessage.subject}${
                       viewingMessage.title ? ` - ${viewingMessage.title}` : ""
-                    }`
+                    }`,
                   )}&body=${encodeURIComponent(
                     `Hi ${viewingMessage.name},\n\nThank you for contacting Sarkari Result regarding: "${viewingMessage.message.slice(
                       0,
-                      100
-                    )}..."\n\n`
+                      100,
+                    )}..."\n\n`,
                   )}`}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-blue-500 text-white hover:bg-blue-600 transition-all shadow-md shadow-blue-500/20"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  Reply via Email Client
+                  <Send className="h-3 w-3" />
+                  Reply via Email
                 </a>
 
                 <div className="flex items-center gap-2">
@@ -1169,7 +1280,7 @@ const ContactMessages = () => {
                       setSingleDeleteCandidate(viewingMessage.id);
                       setConfirmDeleteTarget("single");
                     }}
-                    className="h-9 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                    className="h-8 rounded-lg text-xs font-medium gap-1"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -1179,7 +1290,7 @@ const ContactMessages = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setViewingMessage(null)}
-                    className="h-9 rounded-xl text-xs font-bold border-border/70"
+                    className="h-8 rounded-lg text-xs font-medium"
                   >
                     Close
                   </Button>
@@ -1195,38 +1306,38 @@ const ContactMessages = () => {
         open={confirmDeleteTarget !== null}
         onOpenChange={(open) => !open && setConfirmDeleteTarget(null)}
       >
-        <DialogContent className="max-w-md rounded-3xl border border-border/70 bg-card p-6 shadow-2xl">
+        <DialogContent className="max-w-md rounded-xl border border-border bg-card p-6">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-4 w-4" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-black text-foreground">
+                <DialogTitle className="text-base font-semibold text-foreground">
                   {confirmDeleteTarget === "batch"
                     ? `Delete ${selectedIds.length} Messages?`
                     : "Delete Message?"}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  This action is permanent and cannot be undone.
+                  This action cannot be undone.
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {confirmDeleteTarget === "batch"
-              ? `You are about to permanently remove ${selectedIds.length} selected message(s) from the server database and local archives.`
+              ? `You are about to permanently delete ${selectedIds.length} selected message(s).`
               : "Are you sure you want to permanently delete this contact submission?"}
           </p>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border/60">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setConfirmDeleteTarget(null)}
               disabled={batchActionLoading || !!deletingId}
-              className="h-9 rounded-xl text-xs font-bold border-border/70"
+              className="h-8 rounded-lg text-xs font-medium"
             >
               Cancel
             </Button>
@@ -1241,10 +1352,10 @@ const ContactMessages = () => {
                 }
               }}
               disabled={batchActionLoading || !!deletingId}
-              className="h-9 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="h-8 rounded-lg text-xs font-medium gap-1"
             >
               {batchActionLoading || deletingId ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <Trash2 className="h-3.5 w-3.5" />
               )}

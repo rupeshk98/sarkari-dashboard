@@ -15,6 +15,8 @@ export const getCorsHeaders = (req?: Request) => {
     (frontendHost && origin.includes(frontendHost)) ||
     origin.includes("localhost") ||
     origin.includes("127.0.0.1") ||
+    origin.includes("workers.dev") ||
+    origin.includes("pages.dev") ||
     origin.includes("vercel.app");
 
   const corsOrigin = isTrusted ? (origin || "*") : "*";

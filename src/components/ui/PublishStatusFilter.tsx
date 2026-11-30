@@ -59,12 +59,12 @@ export const PublishStatusTabs: React.FC<PublishStatusTabsProps> = ({
   counts,
 }) => {
   return (
-    <div className="flex items-center gap-1.5 text-xs border-b border-border/40 pb-3 overflow-x-auto">
+    <div className="flex items-center gap-1.5 text-xs border-b border-border/40 pb-3 overflow-x-auto scrollbar-none max-w-full -mx-1 px-1">
       <button
         type="button"
         onClick={() => onChange("all")}
         className={cn(
-          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs",
+          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs shrink-0",
           value === "all"
             ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -77,7 +77,7 @@ export const PublishStatusTabs: React.FC<PublishStatusTabsProps> = ({
         type="button"
         onClick={() => onChange("published")}
         className={cn(
-          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs",
+          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs shrink-0",
           value === "published"
             ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -94,7 +94,7 @@ export const PublishStatusTabs: React.FC<PublishStatusTabsProps> = ({
         type="button"
         onClick={() => onChange("scheduled")}
         className={cn(
-          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs",
+          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs shrink-0",
           value === "scheduled"
             ? "bg-amber-600 text-white shadow-sm shadow-amber-600/20"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -108,7 +108,7 @@ export const PublishStatusTabs: React.FC<PublishStatusTabsProps> = ({
         type="button"
         onClick={() => onChange("draft")}
         className={cn(
-          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs",
+          "px-3.5 py-1.5 rounded-xl font-semibold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer text-xs shrink-0",
           value === "draft"
             ? "bg-zinc-700 text-white shadow-sm shadow-zinc-700/20"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/60"

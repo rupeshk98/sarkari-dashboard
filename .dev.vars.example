@@ -1,0 +1,38 @@
+# Copy this file to .dev.vars for local Wrangler/OpenNext preview (`npm run preview`)
+# Do NOT commit .dev.vars with real secrets.
+
+NEXTJS_ENV=development
+
+# Database (PostgreSQL / Supabase / Neon)
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:6543/postgres?pgbouncer=true
+DIRECT_URL=postgresql://USER:PASSWORD@HOST:5432/postgres
+
+# Better Auth
+BETTER_AUTH_SECRET=replace-with-32-plus-char-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8787
+
+# Frontend URL & Cache Revalidation
+FRONTEND_URL=http://localhost:3000
+NEXT_PUBLIC_FRONTEND_URL=http://localhost:3000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+REVALIDATE_SECRET=replace-with-revalidate-secret
+
+# ImageKit
+IMAGEKIT_PUBLIC_KEY=
+IMAGEKIT_PRIVATE_KEY=
+IMAGEKIT_URL_ENDPOINT=
+NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY=
+NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT=
+
+# Gemini AI
+GEMINI_API_KEY=
+NEXT_PUBLIC_GEMINI_API_KEY=
+
+# Email (Note: On Cloudflare Workers, use an HTTP email API or worker-mailer; raw SMTP sockets are unsupported)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=Fast Sarkari Alert <no-reply@example.com>

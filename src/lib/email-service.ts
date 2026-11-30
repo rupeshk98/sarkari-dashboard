@@ -57,6 +57,32 @@ const getSmtpConfig = async () => {
  * Send an email using SMTP transporter, or log to console if SMTP is not configured
  */
 export const sendEmail = async (options: SendEmailOptions): Promise<{ success: boolean; simulated?: boolean; messageId?: string }> => {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (resendApiKey) {
+    const from = process.env.SMTP_FROM || process.env.EMAIL_FROM || "Fast Sarkari Alert <onboarding@resend.dev>";
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [options.to],
+        subject: options.subject,
+        html: options.html,
+        ...(options.text ? { text: options.text } : {}),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    const data = await res.json().catch(() => ({})) as { id?: string; message?: string };
+    if (!res.ok) {
+      throw new Error(`Failed to deliver email via Resend: ${data.message || res.statusText}`);
+    }
+    return { success: true, messageId: data.id };
+  }
+
   const config = await getSmtpConfig();
 
   if (!config) {

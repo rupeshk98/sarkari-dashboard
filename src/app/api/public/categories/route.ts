@@ -11,12 +11,6 @@ export const dynamic = "force-dynamic";
 const g = globalThis as any;
 const CACHE_TTL = 86400000; // 24 hours
 
-export const clearCategoriesCache = () => {
-  const g = globalThis as any;
-  g.__sarkari_categoriesCache = null;
-  g.__sarkari_categoriesCacheTime = 0;
-};
-
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);

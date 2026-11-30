@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
+import { getRouteCache, clearCategoriesAdminCache } from "@/lib/route-caches";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -14,12 +15,8 @@ const categorySchema = z.object({
   icon: z.string().optional().default("Briefcase"),
 });
 
-const categoriesAdminCache = new Map<string, { data: any; timestamp: number }>();
+const categoriesAdminCache = getRouteCache<{ data: any; timestamp: number }>("categories-admin");
 const CACHE_TTL = 86400000; // 24 hours
-
-export const clearCategoriesAdminCache = () => {
-  categoriesAdminCache.clear();
-};
 
 export const GET = async (req: Request) => {
   try {

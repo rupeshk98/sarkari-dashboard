@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { getSessionCached } from "@/lib/auth-cache";
+import { getRouteCache, clearMediaApiCache } from "@/lib/route-caches";
 import prisma from "@/lib/prisma";
 import fs from "fs";
 import path from "path";
 
 const IMAGEKIT_API_BASE = "https://api.imagekit.io/v1";
 
-const mediaApiCache = new Map<string, { data: any; timestamp: number }>();
+const mediaApiCache = getRouteCache<{ data: any; timestamp: number }>("media-api");
 const MEDIA_CACHE_TTL = 86400000; // 24 hours (86400000 ms)
-
-export const clearMediaApiCache = () => {
-  mediaApiCache.clear();
-};
 
 const getBasicAuth = () => {
   const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;

@@ -64,9 +64,9 @@ export const AuthShell = ({
       <header className="relative z-20 flex w-full items-center justify-between px-6 py-4 sm:px-10">
         <Link
           href="/"
-          className="flex items-center gap-3 group transition-transform hover:scale-[1.01]"
+          className="flex items-center gap-3 group transition-colors"
         >
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card border border-border/60 shadow-sm p-1.5 transition-shadow group-hover:shadow-md">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card border border-border/60 shadow-sm p-1.5 transition-colors group-hover:border-primary/40">
             <NextImage
               src={logoUrl}
               alt="Fast Sarkari Alert Logo"
@@ -78,10 +78,10 @@ export const AuthShell = ({
           </div>
           <div className="flex flex-col leading-tight">
             <div className="flex items-center gap-2">
-              <span className="text-base font-bold tracking-tight text-foreground">
+              <span className="text-base font-semibold tracking-tight text-foreground">
                 Fast Sarkari Alert
               </span>
-              <span className="hidden sm:inline-flex rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary uppercase tracking-wide">
+              <span className="hidden sm:inline-flex rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                 Admin
               </span>
             </div>
@@ -98,7 +98,7 @@ export const AuthShell = ({
             href={frontendUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border/60 bg-card/60 backdrop-blur-md px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:border-primary/40 shadow-xs cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground hover:border-primary/40 shadow-xs cursor-pointer"
             title="Open Public Candidate Portal"
           >
             <span>Live Portal</span>
@@ -113,12 +113,12 @@ export const AuthShell = ({
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")
               }
               aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 bg-card/60 backdrop-blur-md text-foreground transition-all hover:bg-card hover:border-primary/40 hover:scale-105 shadow-xs cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted hover:border-primary/40 shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {resolvedTheme === "dark" ? (
-                <Sun className="h-4 w-4 text-amber-400 transition-transform" />
+                <Sun className="h-4 w-4 text-amber-400" />
               ) : (
-                <Moon className="h-4 w-4 text-indigo-600 transition-transform" />
+                <Moon className="h-4 w-4 text-primary" />
               )}
             </button>
           )}
@@ -158,12 +158,12 @@ export const AuthShell = ({
             {/* Feature Cards Showcase */}
             <div className="grid grid-cols-1 gap-3.5 max-w-lg">
               {/* Feature 1 */}
-              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-xl p-4 transition-all duration-300 hover:border-primary/40 hover:bg-card/75 hover:shadow-lg hover:shadow-primary/5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20 transition-transform group-hover:scale-105">
+              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl p-4 transition-colors hover:border-border hover:bg-card/85">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
                   <Zap className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Instant Indexing Engine
                   </h2>
                   <p className="text-xs text-muted-foreground leading-normal">
@@ -174,12 +174,12 @@ export const AuthShell = ({
               </div>
 
               {/* Feature 2 */}
-              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-xl p-4 transition-all duration-300 hover:border-indigo-500/40 hover:bg-card/75 hover:shadow-lg hover:shadow-indigo-500/5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 transition-transform group-hover:scale-105">
+              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl p-4 transition-colors hover:border-border hover:bg-card/85">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Zero-Trust Access & 2FA
                   </h2>
                   <p className="text-xs text-muted-foreground leading-normal">
@@ -190,12 +190,12 @@ export const AuthShell = ({
               </div>
 
               {/* Feature 3 */}
-              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-xl p-4 transition-all duration-300 hover:border-amber-500/40 hover:bg-card/75 hover:shadow-lg hover:shadow-amber-500/5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 transition-transform group-hover:scale-105">
+              <div className="group flex items-start gap-3.5 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl p-4 transition-colors hover:border-border hover:bg-card/85">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
                   <Layers className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     ImageKit AI CDN Acceleration
                   </h2>
                   <p className="text-xs text-muted-foreground leading-normal">
@@ -228,7 +228,7 @@ export const AuthShell = ({
           <div className="w-full lg:col-span-6 flex flex-col items-center">
             <div className="w-full max-w-[480px]">
               {/* Card Container */}
-              <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card/85 backdrop-blur-2xl shadow-2xl transition-all duration-300 hover:shadow-primary/5">
+              <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-card/90 backdrop-blur-2xl shadow-xl">
                 {/* Top Subtle Accent Gradient */}
                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary via-amber-500 to-indigo-600" />
 
@@ -240,7 +240,7 @@ export const AuthShell = ({
                       <div className="flex justify-center">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider",
+                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider",
                             badge.variant === "gold"
                               ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
                               : badge.variant === "warning"
@@ -254,7 +254,7 @@ export const AuthShell = ({
                       </div>
                     )}
 
-                    <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                    <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                       {title}
                     </h2>
                     <p className="text-xs sm:text-sm text-muted-foreground font-medium max-w-sm mx-auto">
@@ -264,13 +264,13 @@ export const AuthShell = ({
                     {/* Mode Navigation Switcher (Sign In vs Register) */}
                     {(currentTab === "login" || currentTab === "signup") && (
                       <div className="mt-4 pt-2 flex justify-center">
-                        <div className="inline-flex items-center rounded-2xl bg-muted/60 p-1 border border-border/50 text-xs font-semibold">
+                        <div className="inline-flex items-center rounded-2xl bg-muted/60 p-1 border border-border/50 text-xs font-medium">
                           <Link
                             href="/login"
                             className={cn(
-                              "flex items-center gap-1.5 rounded-xl px-4 py-1.5 transition-all duration-200 cursor-pointer",
+                              "flex items-center gap-1.5 rounded-xl px-4 py-1.5 transition-colors cursor-pointer",
                               currentTab === "login"
-                                ? "bg-background text-foreground shadow-xs font-bold"
+                                ? "bg-background text-foreground shadow-xs font-semibold"
                                 : "text-muted-foreground hover:text-foreground"
                             )}
                           >
@@ -280,9 +280,9 @@ export const AuthShell = ({
                           <Link
                             href="/signup"
                             className={cn(
-                              "flex items-center gap-1.5 rounded-xl px-4 py-1.5 transition-all duration-200 cursor-pointer",
+                              "flex items-center gap-1.5 rounded-xl px-4 py-1.5 transition-colors cursor-pointer",
                               currentTab === "signup"
-                                ? "bg-background text-foreground shadow-xs font-bold"
+                                ? "bg-background text-foreground shadow-xs font-semibold"
                                 : "text-muted-foreground hover:text-foreground"
                             )}
                           >

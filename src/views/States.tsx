@@ -105,7 +105,10 @@ const States = () => {
     const total = items.length;
     const active = items.filter((s) => s.isActive).length;
     const inactive = items.filter((s) => !s.isActive).length;
-    const totalJobs = items.reduce((acc, curr) => acc + (curr.jobCount || 0), 0);
+    const totalJobs = items.reduce(
+      (acc, curr) => acc + (curr.jobCount || 0),
+      0,
+    );
     return { total, active, inactive, totalJobs };
   }, [items]);
 
@@ -120,7 +123,8 @@ const States = () => {
 
         let matchStatus = true;
         if (statusFilter === "active") matchStatus = item.isActive === true;
-        else if (statusFilter === "inactive") matchStatus = item.isActive === false;
+        else if (statusFilter === "inactive")
+          matchStatus = item.isActive === false;
 
         return matchSearch && matchStatus;
       })
@@ -145,7 +149,9 @@ const States = () => {
   const handleToggleActive = async (id: string, active: boolean) => {
     // Optimistic update
     setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, isActive: active } : item))
+      prev.map((item) =>
+        item.id === id ? { ...item, isActive: active } : item,
+      ),
     );
     try {
       const response = await fetch("/api/states", {
@@ -162,7 +168,9 @@ const States = () => {
       toast.error(err.message || "Failed to update state status");
       // Revert status
       setItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, isActive: !active } : item))
+        prev.map((item) =>
+          item.id === id ? { ...item, isActive: !active } : item,
+        ),
       );
     }
   };
@@ -194,7 +202,7 @@ const States = () => {
         throw new Error(data.error || "Failed to update state");
       }
       setItems((prev) =>
-        prev.map((item) => (item.id === selectedItem.id ? data : item))
+        prev.map((item) => (item.id === selectedItem.id ? data : item)),
       );
       toast.success("State updated successfully");
       setEditDialogOpen(false);
@@ -276,308 +284,288 @@ const States = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* ── 1. Hero Command Header ────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/95 to-muted/20 p-6 sm:p-7 shadow-[0_10px_35px_rgba(0,0,0,0.05)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur-xl">
-        {/* Ambient indigo/violet backlight glow */}
-        <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/25 to-violet-500/15 text-indigo-500 ring-1 ring-indigo-500/30 shadow-md shadow-indigo-500/10">
-              <Map className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-                  States
-                </h1>
-                <Badge
-                  variant="outline"
-                  className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25 text-xs font-bold"
-                >
-                  Regional & UTs
-                </Badge>
-              </div>
-              <p className="text-sm font-medium text-muted-foreground mt-0.5">
-                Manage states and union territories for regional government recruitment and portal browsing
-              </p>
-            </div>
+      {/* ── 1. Hero Header ─────────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Map className="h-5 w-5" />
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="default"
-              onClick={() => fetchStates(true)}
-              disabled={isRefreshing}
-              className="h-11 px-4 rounded-2xl border-border/70 hover:bg-muted text-xs font-bold transition-all gap-2"
-              title="Reload states"
-            >
-              <RefreshCw
-                className={cn("h-4 w-4 text-indigo-500", isRefreshing && "animate-spin")}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
-
-            <Button
-              onClick={() => setAddDialogOpen(true)}
-              className="btn-primary-glow h-11 px-5 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
-            >
-              <Plus className="h-4 w-4" />
-              Add State
-            </Button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                States & UTs
+              </h1>
+              <Badge variant="outline" className="text-xs font-normal bg-muted/50 border-border text-muted-foreground">
+                Regional Directory
+              </Badge>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Manage states and union territories for regional government recruitment and portal browsing
+            </p>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchStates(true)}
+            disabled={isRefreshing}
+            className="h-9 px-3 rounded-lg border-border hover:bg-muted text-xs font-medium gap-1.5"
+            title="Reload states"
+          >
+            <RefreshCw
+              className={cn(
+                "h-3.5 w-3.5",
+                isRefreshing && "animate-spin",
+              )}
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={() => setAddDialogOpen(true)}
+            className="h-9 px-3.5 rounded-lg text-xs font-medium gap-1.5 shadow-none"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add State
+          </Button>
         </div>
       </div>
 
       {/* ── 2. Telemetry KPI Cards ────────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4">
         {/* Total States */}
-        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Total Regions
-              </span>
-              <div className="text-2xl font-black text-foreground tabular-nums mt-0.5">
-                {formatNumber(kpiStats.total)}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1">States & Union Territories</p>
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Regions</span>
+            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Globe className="h-4 w-4" />
             </div>
-            <div className="h-11 w-11 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
-              <Globe className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight tabular-nums mt-1 text-foreground">
+            {formatNumber(kpiStats.total)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">States & Union Territories</p>
+        </div>
 
         {/* Active States */}
-        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Active & Live
-              </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
-                {formatNumber(kpiStats.active)}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Visible on user state filters</p>
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Active & Live</span>
+            <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <Activity className="h-4 w-4" />
             </div>
-            <div className="h-11 w-11 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold">
-              <Activity className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">
+            {formatNumber(kpiStats.active)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">Visible on user state filters</p>
+        </div>
 
         {/* Inactive States */}
-        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Hidden / Draft
-              </span>
-              <div className="text-2xl font-black text-amber-500 tabular-nums mt-0.5">
-                {formatNumber(kpiStats.inactive)}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Temporarily disabled regions</p>
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Hidden / Draft</span>
+            <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Layers className="h-4 w-4" />
             </div>
-            <div className="h-11 w-11 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
-              <Layers className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-amber-600 dark:text-amber-400 tabular-nums mt-1">
+            {formatNumber(kpiStats.inactive)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">Temporarily disabled regions</p>
+        </div>
 
         {/* Total Associated Jobs */}
-        <Card className="rounded-2xl border border-border/60 bg-card p-4 hover:shadow-lg transition-all duration-300">
-          <CardContent className="p-0 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                State Vacancies
-              </span>
-              <div className="text-2xl font-black text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">
-                {formatNumber(kpiStats.totalJobs)}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
-                <TrendingUp className="h-3 w-3 text-emerald-500" />
-                Aggregated state opportunities
-              </p>
+        <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">State Vacancies</span>
+            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Briefcase className="h-4 w-4" />
             </div>
-            <div className="h-11 w-11 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
-              <Briefcase className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-foreground tabular-nums mt-1">
+            {formatNumber(kpiStats.totalJobs)}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+            <TrendingUp className="h-3 w-3 text-emerald-500" />
+            Aggregated state opportunities
+          </p>
+        </div>
       </div>
 
       {/* ── 3. Filters & Search Hub ───────────────────────────────────────── */}
-      <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
-        <CardContent className="p-4 sm:p-5 space-y-4">
-          {/* Quick Segment Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-border/40 pb-3">
-            <button
-              type="button"
-              onClick={() => setStatusFilter("all")}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5",
-                statusFilter === "all"
-                  ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
-                  : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted"
-              )}
-            >
-              All Regions
-              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
-                {kpiStats.total}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("active")}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5",
-                statusFilter === "active"
-                  ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/25"
-                  : "bg-muted/50 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/10"
-              )}
-            >
-              Active Only
-              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
-                {kpiStats.active}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("inactive")}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5",
-                statusFilter === "inactive"
-                  ? "bg-amber-600 text-white shadow-sm shadow-amber-600/25"
-                  : "bg-muted/50 text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10"
-              )}
-            >
-              Inactive Only
-              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
-                {kpiStats.inactive}
-              </span>
-            </button>
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3.5">
+        {/* Quick Segment Tabs */}
+        <div className="flex flex-wrap gap-1.5 border-b border-border/50 pb-3">
+          <button
+            type="button"
+            onClick={() => setStatusFilter("all")}
+            className={cn(
+              "px-3 py-1 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5",
+              statusFilter === "all"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted",
+            )}
+          >
+            All Regions
+            <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
+              {kpiStats.total}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("active")}
+            className={cn(
+              "px-3 py-1 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5",
+              statusFilter === "active"
+                ? "bg-emerald-600 text-white"
+                : "bg-muted/50 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/10",
+            )}
+          >
+            Active Only
+            <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
+              {kpiStats.active}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter("inactive")}
+            className={cn(
+              "px-3 py-1 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5",
+              statusFilter === "inactive"
+                ? "bg-amber-600 text-white"
+                : "bg-muted/50 text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10",
+            )}
+          >
+            Inactive Only
+            <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-background/25">
+              {kpiStats.inactive}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search state by name, code, or slug..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-8 h-9 rounded-lg bg-background border-border text-sm"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:max-w-md">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <Input
-                placeholder="Search state by name, code, or slug..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 pr-9 h-10 rounded-xl bg-background/80 border-border/70 text-sm focus:ring-2 focus:ring-primary/20"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            {isAnyFilterActive && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-9 px-2.5 rounded-lg text-xs font-medium text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
+                onClick={clearAllFilters}
+              >
+                <X className="h-3.5 w-3.5 mr-1" /> Clear
+              </Button>
+            )}
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              {isAnyFilterActive && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-10 px-3 rounded-xl text-xs font-semibold text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
-                  onClick={clearAllFilters}
-                >
-                  <X className="h-3.5 w-3.5 mr-1" /> Clear Filter
-                </Button>
-              )}
-
-              {/* View Mode Toggle */}
-              <div className="flex items-center p-1 rounded-xl bg-muted/60 border border-border/60">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  className={cn(
-                    "p-1.5 rounded-lg transition-all",
-                    viewMode === "grid"
-                      ? "bg-card text-foreground shadow-xs font-bold"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title="Grid Cards View"
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  className={cn(
-                    "p-1.5 rounded-lg transition-all",
-                    viewMode === "table"
-                      ? "bg-card text-foreground shadow-xs font-bold"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title="Table View"
-                >
-                  <List className="h-4 w-4" />
-                </button>
-              </div>
+            {/* View Mode Toggle */}
+            <div className="flex items-center p-0.5 rounded-lg bg-muted border border-border">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={cn(
+                  "p-1.5 rounded-md transition-colors",
+                  viewMode === "grid"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                title="Grid Cards View"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={cn(
+                  "p-1.5 rounded-md transition-colors",
+                  viewMode === "table"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                title="Table View"
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* ── 4. Main Content (Grid vs Table) ───────────────────────────────── */}
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center gap-3">
-          <span className="h-7 w-7 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-          <span className="text-sm font-semibold tracking-wide text-muted-foreground">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span className="text-xs font-medium text-muted-foreground">
             Loading states and union territories...
           </span>
         </div>
       ) : filteredItems.length === 0 ? (
-        <Card className="rounded-2xl border border-border/60 bg-card p-12 text-center shadow-xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground mb-3">
-            <Map className="h-7 w-7" />
+        <div className="rounded-xl border border-border bg-card p-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-3">
+            <Map className="h-6 w-6" />
           </div>
-          <p className="text-base font-bold text-foreground">No states found</p>
+          <p className="text-sm font-medium text-foreground">No states found</p>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Try adjusting your search query, clearing your active filter, or add a new state.
+            Try adjusting your search query, clearing your active filter, or add
+            a new state.
           </p>
           {isAnyFilterActive && (
             <Button
               variant="outline"
               size="sm"
-              className="mt-4 rounded-xl text-xs font-semibold"
+              className="mt-4 rounded-lg text-xs font-medium"
               onClick={clearAllFilters}
             >
               Clear Active Filters
             </Button>
           )}
-        </Card>
+        </div>
       ) : viewMode === "grid" ? (
         /* ── Grid View ── */
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredItems.map((item) => (
-            <Card
+            <div
               key={item.id}
-              className="rounded-2xl border border-border/60 bg-card hover:border-indigo-500/40 transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] hover:shadow-lg hover:-translate-y-0.5 overflow-hidden group"
+              className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30 flex flex-col justify-between group"
             >
-              <CardContent className="p-4">
+              <div>
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 to-violet-500/10 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 font-black text-xs shadow-inner group-hover:scale-105 transition-transform">
-                      {item.code || <MapPin className="h-5 w-5" />}
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-semibold text-xs">
+                      {item.code || <MapPin className="h-4 w-4" />}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-foreground text-sm tracking-tight truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      <h3 className="font-medium text-foreground text-sm truncate group-hover:text-primary transition-colors">
                         {item.name}
                       </h3>
                       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono mt-0.5">
                         <span className="truncate">/{item.slug}</span>
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(item.slug, "State Slug")}
+                          onClick={() =>
+                            copyToClipboard(item.slug, "State Slug")
+                          }
                           className="opacity-50 hover:opacity-100 transition-opacity"
                           title="Copy Slug"
                         >
@@ -589,203 +577,216 @@ const States = () => {
 
                   <Switch
                     checked={item.isActive}
-                    onCheckedChange={(checked) => handleToggleActive(item.id, checked)}
-                    className="data-[state=checked]:bg-emerald-500 shrink-0 scale-90"
-                    title={item.isActive ? "Active (Click to disable)" : "Inactive (Click to activate)"}
+                    onCheckedChange={(checked) =>
+                      handleToggleActive(item.id, checked)
+                    }
+                    className="shrink-0 scale-75"
+                    title={
+                      item.isActive
+                        ? "Active (Click to disable)"
+                        : "Inactive (Click to activate)"
+                    }
                   />
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-xs">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground/80">
-                    <Briefcase className="h-3.5 w-3.5 text-indigo-500" />
-                    <span className="tabular-nums">{item.jobCount}</span>
-                    <span className="text-[11px] text-muted-foreground">vacancies</span>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 rounded-lg text-xs font-semibold gap-1 text-muted-foreground hover:text-foreground hover:bg-muted"
-                      onClick={() => handleOpenEdit(item)}
-                    >
-                      <Pencil className="h-3 w-3" /> Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 rounded-lg text-xs font-semibold gap-1 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
-                      onClick={() => {
-                        setSelectedItem(item);
-                        setDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3" /> Delete
-                    </Button>
-                  </div>
+              <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-xs">
+                <div className="flex items-center gap-1.5 font-medium text-foreground/80">
+                  <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="tabular-nums">{item.jobCount}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    vacancies
+                  </span>
                 </div>
-              </CardContent>
-            </Card>
+
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 rounded-md text-xs font-medium gap-1 text-muted-foreground hover:text-foreground"
+                    onClick={() => handleOpenEdit(item)}
+                  >
+                    <Pencil className="h-3 w-3" /> Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 rounded-md text-xs font-medium gap-1 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setDeleteDialogOpen(true);
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" /> Delete
+                  </Button>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
         /* ── Table View ── */
-        <Card className="rounded-2xl border border-border/60 overflow-hidden bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/50 bg-muted/30">
-                    <th
-                      className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-5 cursor-pointer select-none hover:text-foreground transition-colors"
-                      onClick={() => toggleSort("name")}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        State / Territory <ArrowUpDown className="h-3 w-3" />
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/40">
+                  <th
+                    className="text-left font-medium text-xs text-muted-foreground py-3 px-4 cursor-pointer select-none hover:text-foreground transition-colors"
+                    onClick={() => toggleSort("name")}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      State / Territory <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th
+                    className="text-center font-medium text-xs text-muted-foreground py-3 px-3 cursor-pointer select-none hover:text-foreground transition-colors"
+                    onClick={() => toggleSort("code")}
+                  >
+                    <div className="flex items-center justify-center gap-1.5">
+                      Code <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th className="text-left font-medium text-xs text-muted-foreground py-3 px-3">
+                    Slug
+                  </th>
+                  <th className="text-left font-medium text-xs text-muted-foreground py-3 px-3">
+                    Status
+                  </th>
+                  <th
+                    className="text-center font-medium text-xs text-muted-foreground py-3 px-3 cursor-pointer select-none hover:text-foreground transition-colors"
+                    onClick={() => toggleSort("jobCount")}
+                  >
+                    <div className="flex items-center justify-center gap-1.5">
+                      Linked Jobs <ArrowUpDown className="h-3 w-3" />
+                    </div>
+                  </th>
+                  <th className="text-right font-medium text-xs text-muted-foreground py-3 px-4">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/30">
+                {filteredItems.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="group hover:bg-muted/40 transition-colors"
+                  >
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-medium text-xs">
+                          {item.code || <MapPin className="h-3.5 w-3.5" />}
+                        </div>
+                        <span className="font-medium text-foreground group-hover:text-primary transition-colors">
+                          {item.name}
+                        </span>
                       </div>
-                    </th>
-                    <th
-                      className="text-center font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-3 cursor-pointer select-none hover:text-foreground transition-colors"
-                      onClick={() => toggleSort("code")}
-                    >
-                      <div className="flex items-center justify-center gap-1.5">
-                        Code <ArrowUpDown className="h-3 w-3" />
+                    </td>
+
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <Badge
+                        variant="outline"
+                        className="bg-muted/50 text-foreground font-mono font-medium text-xs px-2 py-0.5 rounded-md border-border uppercase"
+                      >
+                        {item.code}
+                      </Badge>
+                    </td>
+
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-1 text-xs font-mono text-muted-foreground">
+                        <span>/{item.slug}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyToClipboard(item.slug, "State Slug")
+                          }
+                          className="opacity-50 hover:opacity-100 transition-opacity"
+                          title="Copy Slug"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </button>
                       </div>
-                    </th>
-                    <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-3">
-                      Slug
-                    </th>
-                    <th className="text-left font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-3">
-                      Status
-                    </th>
-                    <th
-                      className="text-center font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-3 cursor-pointer select-none hover:text-foreground transition-colors"
-                      onClick={() => toggleSort("jobCount")}
-                    >
-                      <div className="flex items-center justify-center gap-1.5">
-                        Linked Jobs <ArrowUpDown className="h-3 w-3" />
+                    </td>
+
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={item.isActive}
+                          onCheckedChange={(checked) =>
+                            handleToggleActive(item.id, checked)
+                          }
+                          className="scale-75"
+                        />
+                        <span
+                          className={cn(
+                            "text-xs font-medium",
+                            item.isActive
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {item.isActive ? "Active" : "Inactive"}
+                        </span>
                       </div>
-                    </th>
-                    <th className="text-right font-bold uppercase tracking-wider text-[11px] text-muted-foreground py-4 px-5">
-                      Actions
-                    </th>
+                    </td>
+
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <Badge
+                        variant="outline"
+                        className="bg-muted/50 text-foreground font-medium text-xs px-2 py-0.5 rounded-md border-border"
+                      >
+                        {formatNumber(item.jobCount)} vacancies
+                      </Badge>
+                    </td>
+
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+                          onClick={() => handleOpenEdit(item)}
+                          title="Edit State"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                          onClick={() => {
+                            setSelectedItem(item);
+                            setDeleteDialogOpen(true);
+                          }}
+                          title="Delete State"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border/20">
-                  {filteredItems.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="group border-b border-border/20 last:border-0 hover:bg-muted/30 dark:hover:bg-white/[0.02] transition-colors duration-150"
-                    >
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
-                            {item.code || <MapPin className="h-4 w-4" />}
-                          </div>
-                          <span className="font-bold text-foreground group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                            {item.name}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <Badge
-                          variant="outline"
-                          className="bg-muted/60 text-foreground font-mono font-bold text-xs px-2.5 py-0.5 rounded-lg border-border/60 uppercase"
-                        >
-                          {item.code}
-                        </Badge>
-                      </td>
-
-                      <td className="py-3.5 px-3">
-                        <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
-                          <span>/{item.slug}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyToClipboard(item.slug, "State Slug")}
-                            className="opacity-50 hover:opacity-100 transition-opacity"
-                            title="Copy Slug"
-                          >
-                            <Copy className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={item.isActive}
-                            onCheckedChange={(checked) => handleToggleActive(item.id, checked)}
-                            className="data-[state=checked]:bg-emerald-500 scale-90"
-                          />
-                          <span
-                            className={cn(
-                              "text-xs font-bold",
-                              item.isActive
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-muted-foreground"
-                            )}
-                          >
-                            {item.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <Badge
-                          variant="outline"
-                          className="bg-muted/50 text-foreground font-bold text-xs px-2.5 py-0.5 rounded-lg border-border/60"
-                        >
-                          {formatNumber(item.jobCount)} vacancies
-                        </Badge>
-                      </td>
-
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
-                            onClick={() => handleOpenEdit(item)}
-                            title="Edit State"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 rounded-xl text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-all"
-                            onClick={() => {
-                              setSelectedItem(item);
-                              setDeleteDialogOpen(true);
-                            }}
-                            title="Delete State"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
       {/* ── 5. Edit State Dialog ─────────────────────────────────────────── */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="rounded-2xl border-border/70 bg-card shadow-2xl max-w-md">
+        <DialogContent className="rounded-xl border-border bg-card max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-1">
-              <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                <MapPin className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                <MapPin className="h-4 w-4" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-bold">Edit State</DialogTitle>
+                <DialogTitle className="text-base font-semibold">
+                  Edit State
+                </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  Update state name, 2-letter abbreviation code, and portal visibility.
+                  Update state name, 2-letter abbreviation code, and portal
+                  visibility.
                 </DialogDescription>
               </div>
             </div>
@@ -794,20 +795,26 @@ const States = () => {
           {selectedItem && (
             <div className="space-y-4 mt-2">
               <div className="space-y-1.5">
-                <Label htmlFor="editName" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label
+                  htmlFor="editName"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   State Name
                 </Label>
                 <Input
                   id="editName"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="h-10 rounded-xl bg-background/80 border-border/70 text-sm"
+                  className="h-9 rounded-lg bg-background border-border text-sm"
                   disabled={saving}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="editCode" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label
+                  htmlFor="editCode"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   State Code (2-letter)
                 </Label>
                 <Input
@@ -815,14 +822,17 @@ const States = () => {
                   value={editCode}
                   onChange={(e) => setEditCode(e.target.value.toUpperCase())}
                   maxLength={2}
-                  className="h-10 rounded-xl bg-background/80 border-border/70 text-sm font-mono uppercase"
+                  className="h-9 rounded-lg bg-background border-border text-sm font-mono uppercase"
                   disabled={saving}
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3.5">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 p-3">
                 <div>
-                  <Label htmlFor="editActive" className="text-xs font-bold text-foreground cursor-pointer">
+                  <Label
+                    htmlFor="editActive"
+                    className="text-xs font-medium text-foreground cursor-pointer"
+                  >
                     Active for Regional Browsing
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
@@ -833,7 +843,6 @@ const States = () => {
                   id="editActive"
                   checked={editActive}
                   onCheckedChange={setEditActive}
-                  className="data-[state=checked]:bg-emerald-500"
                   disabled={saving}
                 />
               </div>
@@ -845,14 +854,14 @@ const States = () => {
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
               disabled={saving}
-              className="h-10 rounded-xl font-semibold text-xs"
+              className="h-9 rounded-lg text-xs font-medium"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSaveChanges}
               disabled={saving}
-              className="btn-primary-glow h-10 rounded-xl font-bold text-xs"
+              className="h-9 rounded-lg text-xs font-medium"
             >
               {saving ? "Saving..." : "Save Changes"}
             </Button>
@@ -862,16 +871,19 @@ const States = () => {
 
       {/* ── 6. Add State Dialog ──────────────────────────────────────────── */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className="rounded-2xl border-border/70 bg-card shadow-2xl max-w-md">
+        <DialogContent className="rounded-xl border-border bg-card max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-1">
-              <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                <Plus className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                <Plus className="h-4 w-4" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-bold">Add New State</DialogTitle>
+                <DialogTitle className="text-base font-semibold">
+                  Add New State
+                </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  Add a new State or Union Territory to regional job directories.
+                  Add a new State or Union Territory to regional job
+                  directories.
                 </DialogDescription>
               </div>
             </div>
@@ -879,7 +891,10 @@ const States = () => {
 
           <div className="space-y-4 mt-2">
             <div className="space-y-1.5">
-              <Label htmlFor="addName" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Label
+                htmlFor="addName"
+                className="text-xs font-medium text-muted-foreground"
+              >
                 State Name *
               </Label>
               <Input
@@ -900,19 +915,22 @@ const States = () => {
                       val
                         .toLowerCase()
                         .replace(/[^a-z0-9]+/g, "-")
-                        .replace(/(^-|-$)+/g, "")
+                        .replace(/(^-|-$)+/g, ""),
                     );
                   }
                 }}
                 placeholder="e.g., Puducherry"
-                className="h-10 rounded-xl bg-background/80 border-border/70 text-sm"
+                className="h-9 rounded-lg bg-background border-border text-sm"
                 disabled={creating}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="addCode" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label
+                  htmlFor="addCode"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   State Code *
                 </Label>
                 <Input
@@ -921,13 +939,16 @@ const States = () => {
                   onChange={(e) => setAddCode(e.target.value.toUpperCase())}
                   placeholder="e.g., PY"
                   maxLength={2}
-                  className="h-10 rounded-xl bg-background/80 border-border/70 text-sm font-mono uppercase"
+                  className="h-9 rounded-lg bg-background border-border text-sm font-mono uppercase"
                   disabled={creating}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="addSlug" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Label
+                  htmlFor="addSlug"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   URL Slug
                 </Label>
                 <Input
@@ -935,7 +956,7 @@ const States = () => {
                   value={addSlug}
                   onChange={(e) => setAddSlug(e.target.value)}
                   placeholder="e.g., puducherry"
-                  className="h-10 rounded-xl bg-background/80 border-border/70 text-sm font-mono"
+                  className="h-9 rounded-lg bg-background border-border text-sm font-mono"
                   disabled={creating}
                 />
               </div>
@@ -947,14 +968,14 @@ const States = () => {
               variant="outline"
               onClick={() => setAddDialogOpen(false)}
               disabled={creating}
-              className="h-10 rounded-xl font-semibold text-xs"
+              className="h-9 rounded-lg text-xs font-medium"
             >
               Cancel
             </Button>
             <Button
               onClick={handleAddState}
               disabled={creating}
-              className="btn-primary-glow h-10 rounded-xl font-bold text-xs"
+              className="h-9 rounded-lg text-xs font-medium"
             >
               {creating ? "Creating..." : "Create State"}
             </Button>
@@ -964,28 +985,29 @@ const States = () => {
 
       {/* ── 7. Delete Confirmation Dialog ─────────────────────────────────── */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="max-w-md rounded-xl">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-2">
-              <div className="h-10 w-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold">
-                <Trash2 className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
+                <Trash2 className="h-4 w-4" />
               </div>
-              <DialogTitle className="text-lg font-bold">
+              <DialogTitle className="text-base font-semibold">
                 Delete State
               </DialogTitle>
             </div>
             <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
               Are you sure you want to delete{" "}
-              <span className="font-bold text-foreground">
+              <span className="font-semibold text-foreground">
                 "{selectedItem?.name}" ({selectedItem?.code})
               </span>
-              ? This action will remove the regional tag from all associated job posts and candidate browse filters.
+              ? This action will remove the regional tag from all associated job
+              posts and candidate browse filters.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0 mt-4">
             <Button
               variant="outline"
-              className="rounded-xl"
+              className="rounded-lg text-xs font-medium h-9"
               onClick={() => setDeleteDialogOpen(false)}
               disabled={deleting}
             >
@@ -993,7 +1015,7 @@ const States = () => {
             </Button>
             <Button
               variant="destructive"
-              className="rounded-xl font-bold bg-rose-600 hover:bg-rose-700"
+              className="rounded-lg text-xs font-medium h-9"
               onClick={handleDeleteState}
               disabled={deleting}
             >

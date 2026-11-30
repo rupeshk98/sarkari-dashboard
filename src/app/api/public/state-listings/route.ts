@@ -16,21 +16,6 @@ if (!g.__sarkari_stateListingsCache) {
 const stateListingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_stateListingsCache;
 const CACHE_TTL = 86400000; // 24 hours
 
-export const clearStateListingsCache = (stateSlug?: string) => {
-  const g = globalThis as any;
-  if (!g.__sarkari_stateListingsCache) return;
-  if (stateSlug) {
-    const prefix = stateSlug.toLowerCase();
-    for (const key of Array.from(g.__sarkari_stateListingsCache.keys() as string[])) {
-      if (key.startsWith(prefix)) {
-        g.__sarkari_stateListingsCache.delete(key);
-      }
-    }
-  } else {
-    g.__sarkari_stateListingsCache.clear();
-  }
-};
-
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);

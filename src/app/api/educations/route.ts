@@ -2,15 +2,12 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authorizeAdmin } from "@/lib/auth-guard";
 import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
+import { getRouteCache, clearEducationsAdminCache } from "@/lib/route-caches";
 
 export const dynamic = "force-dynamic";
 
-const educationsAdminCache = new Map<string, { data: any; timestamp: number }>();
+const educationsAdminCache = getRouteCache<{ data: any; timestamp: number }>("educations-admin");
 const CACHE_TTL = 86400000; // 24 hours
-
-export const clearEducationsAdminCache = () => {
-  educationsAdminCache.clear();
-};
 
 export const GET = async (req: Request) => {
   try {

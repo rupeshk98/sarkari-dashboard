@@ -16,13 +16,6 @@ if (!g.__sarkari_listingsCache) {
 const listingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_listingsCache;
 const LISTINGS_CACHE_TTL = 86400000; // 24 hours
 
-export const clearListingsCache = () => {
-  const g = globalThis as any;
-  if (g.__sarkari_listingsCache) {
-    g.__sarkari_listingsCache.clear();
-  }
-};
-
 const getEducationConditions = (educationStr: string) => {
   const input = educationStr.trim().toLowerCase();
   const spaceInput = input.replace(/-/g, " ");

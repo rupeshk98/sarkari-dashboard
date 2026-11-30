@@ -184,12 +184,12 @@ export const WordPressDragDropContainer = ({
     return (
       <div className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-4">
-          <div className="lg:col-span-3 space-y-6">
+          <div className="lg:col-span-3 min-w-0 space-y-6">
             {defaultMain.map((box) => (
               <div key={box.id}>{box.component}</div>
             ))}
           </div>
-          <div className="lg:col-span-1 space-y-6">
+          <div className="lg:col-span-1 min-w-0 space-y-6">
             {defaultSidebar.map((box) => (
               <div key={box.id}>{box.component}</div>
             ))}
@@ -202,9 +202,9 @@ export const WordPressDragDropContainer = ({
   return (
     <div className="space-y-4">
       {/* Screen Options Reset Bar */}
-      <div className="flex items-center justify-between bg-card/70 backdrop-blur-xl border border-border/60 rounded-2xl px-4 py-2.5 text-xs text-muted-foreground shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-card/70 backdrop-blur-xl border border-border/60 rounded-2xl px-4 py-2.5 text-xs text-muted-foreground shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
         <span className="flex items-center gap-2 font-semibold text-foreground/85">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
             <LayoutGrid className="h-3.5 w-3.5" />
           </div>
           WordPress Meta Box Layout: Drag handles or use arrows to reorder sections.
@@ -214,7 +214,7 @@ export const WordPressDragDropContainer = ({
           variant="ghost"
           size="sm"
           onClick={handleResetLayout}
-          className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset Layout
@@ -229,7 +229,7 @@ export const WordPressDragDropContainer = ({
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
-                className={`lg:col-span-3 space-y-6 transition-colors duration-200 rounded-2xl p-1 ${
+                className={`lg:col-span-3 min-w-0 space-y-6 transition-colors duration-200 rounded-2xl p-1 ${
                   snapshot.isDraggingOver ? "bg-primary/5 border border-dashed border-primary/30" : ""
                 }`}
               >
@@ -282,7 +282,7 @@ export const WordPressDragDropContainer = ({
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
-                className={`lg:col-span-1 space-y-6 transition-colors duration-200 rounded-xl p-1 ${
+                className={`lg:col-span-1 min-w-0 space-y-6 transition-colors duration-200 rounded-xl p-1 ${
                   snapshot.isDraggingOver ? "bg-primary/5 border border-dashed border-primary/30" : ""
                 }`}
               >
