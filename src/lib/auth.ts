@@ -37,7 +37,12 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  trustedOrigins: getTrustedOrigins(),
+  trustedOrigins: () => getTrustedOrigins(),
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["cf-connecting-ip", "x-real-ip", "x-forwarded-for"],
+    },
+  },
   plugins: [
     twoFactor({
       issuer: "SCH Admin",

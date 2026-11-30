@@ -26,7 +26,12 @@ const normalizeConnectionString = (raw: string): string => {
   return raw;
 };
 
-const resolveConnectionString = (): string => {
+interface ResolvedDbConfig {
+  connectionString: string;
+  isHyperdrive: boolean;
+}
+
+const resolveConnectionConfig = (): ResolvedDbConfig => {
   try {
     const { env } = getCloudflareContext();
     const cfEnv = env as unknown as {
@@ -34,27 +39,48 @@ const resolveConnectionString = (): string => {
       DATABASE_URL?: string;
     };
     if (cfEnv?.HYPERDRIVE?.connectionString) {
-      return cfEnv.HYPERDRIVE.connectionString;
+      return {
+        connectionString: cfEnv.HYPERDRIVE.connectionString,
+        isHyperdrive: true,
+      };
     }
     if (cfEnv?.DATABASE_URL) {
-      return normalizeConnectionString(cfEnv.DATABASE_URL);
+      return {
+        connectionString: normalizeConnectionString(cfEnv.DATABASE_URL),
+        isHyperdrive: false,
+      };
     }
   } catch {
     // Not inside a live Cloudflare request context (e.g. local Node.js or build)
   }
-  return normalizeConnectionString(process.env.DATABASE_URL || "");
+  return {
+    connectionString: normalizeConnectionString(process.env.DATABASE_URL || ""),
+    isHyperdrive: false,
+  };
 };
 
-const createPoolAndClient = (connectionString: string): PrismaClient => {
+const createPoolAndClient = ({
+  connectionString,
+  isHyperdrive,
+}: ResolvedDbConfig): PrismaClient => {
   const isLocal =
     connectionString.includes("localhost") ||
     connectionString.includes("127.0.0.1");
+  const isHyperdriveProxy =
+    isHyperdrive && connectionString.includes(".hyperdrive.local");
   const isProduction = process.env.NODE_ENV === "production";
   const inWorkers = isCloudflareWorkers();
 
+  // Hyperdrive manages TLS to the origin DB itself; do not force pg SSL onto its local proxy socket.
+  const sslOption = isHyperdriveProxy
+    ? undefined
+    : isLocal
+      ? false
+      : { rejectUnauthorized: false };
+
   const pool = new pg.Pool({
     connectionString,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ...(sslOption !== undefined ? { ssl: sslOption } : {}),
     max: inWorkers ? 5 : isProduction ? 15 : 10,
     idleTimeoutMillis: inWorkers ? 2000 : 30000,
     connectionTimeoutMillis: 10000,
@@ -86,7 +112,7 @@ const getPrismaClient = (): PrismaClient => {
       if (ctx) {
         let client = workerRequestClients.get(ctx);
         if (!client) {
-          client = createPoolAndClient(resolveConnectionString());
+          client = createPoolAndClient(resolveConnectionConfig());
           workerRequestClients.set(ctx, client);
         }
         return client;
@@ -94,11 +120,11 @@ const getPrismaClient = (): PrismaClient => {
     } catch {
       // Outside request context during Worker initialization
     }
-    return createPoolAndClient(resolveConnectionString());
+    return createPoolAndClient(resolveConnectionConfig());
   }
 
   if (!globalThis.prismaGlobal) {
-    globalThis.prismaGlobal = createPoolAndClient(resolveConnectionString());
+    globalThis.prismaGlobal = createPoolAndClient(resolveConnectionConfig());
   }
   return globalThis.prismaGlobal;
 };

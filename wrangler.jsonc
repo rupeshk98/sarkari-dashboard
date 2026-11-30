@@ -29,19 +29,19 @@
   ],
   "images": {
     "binding": "IMAGES"
-  }
+  },
+  // Edge PostgreSQL connection pooling via Cloudflare Hyperdrive (avoids workerd raw-TLS UnknownIssuer with Supabase)
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "3f9a1528179b48018877fb8ee5cb7a54"
+    }
+  ]
   // Optional: Recommended for Next.js Data Cache / ISR (create a KV namespace in Cloudflare, then uncomment)
   // "kv_namespaces": [
   //   {
   //     "binding": "NEXT_CACHE_WORKERS_KV",
   //     "id": "<YOUR_KV_NAMESPACE_ID>"
-  //   }
-  // ],
-  // Optional: Recommended for PostgreSQL edge connection pooling (create Hyperdrive in Cloudflare, then uncomment)
-  // "hyperdrive": [
-  //   {
-  //     "binding": "HYPERDRIVE",
-  //     "id": "<YOUR_HYPERDRIVE_CONFIG_ID>"
   //   }
   // ]
 }
