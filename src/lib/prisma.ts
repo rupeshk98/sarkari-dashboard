@@ -81,8 +81,9 @@ const createPoolAndClient = ({
   const pool = new pg.Pool({
     connectionString,
     ...(sslOption !== undefined ? { ssl: sslOption } : {}),
-    max: inWorkers ? 5 : isProduction ? 15 : 10,
-    idleTimeoutMillis: inWorkers ? 2000 : 30000,
+    // Hyperdrive already pools connections globally; keep Worker pool tiny to stay within isolate socket limits
+    max: inWorkers ? (isHyperdriveProxy ? 2 : 3) : isProduction ? 15 : 10,
+    idleTimeoutMillis: inWorkers ? 250 : 30000,
     connectionTimeoutMillis: 10000,
     allowExitOnIdle: inWorkers,
     keepAlive: !inWorkers,

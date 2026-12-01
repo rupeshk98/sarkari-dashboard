@@ -185,9 +185,13 @@ export const revalidateFrontendResource = async (type: ResourceType, slug?: stri
   const slugParam = slug ? `&slug=${encodeURIComponent(slug)}` : "";
   const targets = [
     `${frontendUrl.replace(/\/$/, "")}/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-    `http://localhost:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-    `http://127.0.0.1:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
   ];
+  if (process.env.NODE_ENV !== "production") {
+    targets.push(
+      `http://localhost:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
+      `http://127.0.0.1:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`
+    );
+  }
 
   const uniqueUrls = Array.from(new Set(targets));
 
