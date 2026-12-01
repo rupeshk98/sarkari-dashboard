@@ -21,6 +21,8 @@ import {
   Send,
   Copy,
   Server,
+  Cloud,
+  BarChart3,
 } from "lucide-react";
 import {
   Card,
@@ -148,6 +150,14 @@ const Dashboard = () => {
   const [categoryStatsData, setCategoryStatsData] = useState<any[]>([]);
   const [stateStatsData, setStateStatsData] = useState<any[]>([]);
   const [recentActivityData, setRecentActivityData] = useState<ActivityLogItem[]>([]);
+  const [cfAnalytics, setCfAnalytics] = useState<{
+    configured: boolean;
+    pageViews: number;
+    visits: number;
+    todayRequests: number;
+    freeLimit: number;
+    portalViews: number;
+  } | null>(null);
 
   // Clock ticker
   useEffect(() => {
@@ -161,12 +171,28 @@ const Dashboard = () => {
     setIsRefreshing(true);
     try {
       const statsUrl = forcePurge ? "/api/stats?refresh=1" : "/api/stats";
-      const [statsRes, jobsRes, admitCardsRes, resultsRes] = await Promise.all([
+      const cfUrl = forcePurge ? "/api/cloudflare-analytics?range=7d&refresh=1" : "/api/cloudflare-analytics?range=7d";
+      const [statsRes, jobsRes, admitCardsRes, resultsRes, cfRes] = await Promise.all([
         fetch(statsUrl),
         fetch("/api/jobs"),
         fetch("/api/admit-cards"),
         fetch("/api/results"),
+        fetch(cfUrl).catch(() => null),
       ]);
+
+      if (cfRes && cfRes.ok) {
+        const cfData = await cfRes.json().catch(() => null);
+        if (cfData) {
+          setCfAnalytics({
+            configured: Boolean(cfData.configured),
+            pageViews: cfData.rum?.totalPageViews ?? 0,
+            visits: cfData.rum?.totalVisits ?? 0,
+            todayRequests: cfData.workers?.today?.totalRequests ?? 0,
+            freeLimit: cfData.workers?.today?.freeDailyLimit ?? 100000,
+            portalViews: cfData.portal?.totalViews ?? 0,
+          });
+        }
+      }
 
       if (statsRes.ok) {
         const data = await statsRes.json();
@@ -523,7 +549,73 @@ const Dashboard = () => {
         })}
       </div>
 
-       
+      {/* ── Cloudflare Web & Worker Analytics Strip ─────────────────────────────── */}
+      <Card className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="p-4 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Cloud className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Cloudflare Web &amp; Workers Analytics
+                </h2>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-[10px] font-medium",
+                    cfAnalytics?.configured
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
+                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25"
+                  )}
+                >
+                  {cfAnalytics?.configured ? "Live · 7d" : "Setup Token"}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {cfAnalytics?.configured
+                  ? "Live frontend pageviews, unique visits & Workers free-tier daily quota"
+                  : "Connect CLOUDFLARE_API_TOKEN to view live Cloudflare traffic graphs"}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 items-center">
+            <div>
+              <div className="text-[11px] text-muted-foreground">Pageviews (7d)</div>
+              <div className="text-base font-semibold tabular-nums text-foreground">
+                {formatNumber(cfAnalytics?.pageViews ?? 0)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-muted-foreground">Visits (7d)</div>
+              <div className="text-base font-semibold tabular-nums text-foreground">
+                {formatNumber(cfAnalytics?.visits ?? 0)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-muted-foreground">Today&apos;s Quota</div>
+              <div className="text-base font-semibold tabular-nums text-foreground">
+                {formatNumber(cfAnalytics?.todayRequests ?? 0)}
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  {" "}
+                  / 100k
+                </span>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/analytics")}
+              className="h-9 px-3 rounded-lg border-border text-xs font-medium gap-1.5"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-primary" />
+              Full Analytics
+            </Button>
+          </div>
+        </div>
+      </Card>
 
       {/* ── 3. Charts & Analytics Grid ───────────────────────────────────────────── */}
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-7">

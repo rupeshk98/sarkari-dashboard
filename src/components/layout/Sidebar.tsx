@@ -6,6 +6,7 @@ import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  BarChart3,
   Briefcase,
   FileCheck,
   Award,
@@ -67,6 +68,7 @@ const menuGroups: MenuGroup[] = [
     title: "Recruitment",
     items: [
       { icon: LayoutDashboard, label: "Dashboard", path: "/" },
+      { icon: BarChart3, label: "Analytics", path: "/analytics" },
       { icon: Briefcase, label: "Job Posts", path: "/jobs" },
       { icon: FileCheck, label: "Admit Cards", path: "/admit-cards" },
       { icon: Award, label: "Results", path: "/results" },
