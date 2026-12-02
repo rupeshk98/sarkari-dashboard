@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { syncJobStatusesInDb } from "@/lib/sync";
 import { flushJobBackendCaches } from "@/lib/cache-manager";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
+import { authorizeContentAction } from "@/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,9 @@ export const OPTIONS = async (req: Request) => {
 
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const result = await syncJobStatusesInDb();
     flushJobBackendCaches();
     return NextResponse.json(

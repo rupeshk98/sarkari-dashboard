@@ -315,7 +315,7 @@ export const Sidebar = ({
                   />
                 ) : (
                   <span className="text-xs font-semibold text-primary">
-                    {user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}
+                    {user?.name ? user.name.slice(0, 2).toUpperCase() : "—"}
                   </span>
                 )}
               </div>
@@ -323,7 +323,7 @@ export const Sidebar = ({
                 <div className="flex flex-col overflow-hidden text-left flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 justify-between">
                     <span className="text-xs font-medium sidebar-text truncate">
-                      {user?.name || "Admin User"}
+                      {user?.name || ""}
                     </span>
                     {(user as any)?.role && (
                       <span
@@ -342,7 +342,7 @@ export const Sidebar = ({
                     )}
                   </div>
                   <span className="text-[10px] sidebar-text-muted truncate mt-0.5">
-                    {user?.email || "admin@example.com"}
+                    {user?.email || ""}
                   </span>
                 </div>
               )}
@@ -367,16 +367,16 @@ export const Sidebar = ({
                   />
                 ) : (
                   <span className="text-xs font-semibold text-primary">
-                    {user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}
+                    {user?.name ? user.name.slice(0, 2).toUpperCase() : "—"}
                   </span>
                 )}
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-medium text-foreground truncate">
-                  {user?.name || "Admin User"}
+                  {user?.name || ""}
                 </span>
                 <span className="text-[10px] text-muted-foreground truncate">
-                  {user?.email || "admin@example.com"}
+                  {user?.email || ""}
                 </span>
               </div>
             </div>

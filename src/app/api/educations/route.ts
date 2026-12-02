@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { authorizeAdmin } from "@/lib/auth-guard";
+import { authorizeAdmin, authorizeContentAction } from "@/lib/auth-guard";
 import { flushAllBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 import { getRouteCache, clearEducationsAdminCache } from "@/lib/route-caches";
 
@@ -11,6 +11,9 @@ const CACHE_TTL = 86400000; // 24 hours
 
 export const GET = async (req: Request) => {
   try {
+    const authCheck = await authorizeContentAction();
+    if (authCheck instanceof NextResponse) return authCheck;
+
     const { searchParams } = new URL(req.url);
     const cacheKey = req.url;
     const now = Date.now();
@@ -20,7 +23,7 @@ export const GET = async (req: Request) => {
       if (now - cached.timestamp < CACHE_TTL) {
         return NextResponse.json(cached.data, {
           headers: {
-            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+            "Cache-Control": "private, no-store, max-age=0, must-revalidate",
           },
         });
       }
@@ -32,7 +35,7 @@ export const GET = async (req: Request) => {
 
     return NextResponse.json(educations, {
       headers: {
-        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "private, no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {

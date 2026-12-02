@@ -41,80 +41,35 @@ const BLOGS_CACHE_TTL = 86400000; // 24 hours
 
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
-    const now = Date.now();
 
     if (slug) {
-      const cacheKey = `slug_${slug.toLowerCase()}`;
-      if (blogsCache.has(cacheKey)) {
-        const cached = blogsCache.get(cacheKey)!;
-        if (now - cached.ts < BLOGS_CACHE_TTL) {
-          return NextResponse.json(cached.data, {
-            headers: {
-              "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
-            },
-          });
-        }
-      }
-
       const blog = await prisma.blogPost.findUnique({
         where: { slug },
       });
       if (!blog) {
         return NextResponse.json({ error: "Blog post not found" }, { status: 404 });
       }
-      if (blog.isDraft || blog.visibility === "private") {
-        const authCheck = await authorizeResourceAccess(blog);
-        if (authCheck !== true) return authCheck;
-      }
-      blogsCache.set(cacheKey, { data: blog, ts: now });
       return NextResponse.json(blog, {
         headers: {
-          "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          "Cache-Control": "private, no-store, max-age=0, must-revalidate",
         },
       });
     }
 
-    // Check for admin session to determine if drafts can be returned
-    let session = null;
-    const cookieHeader = req.headers.get("cookie") || "";
-    if (cookieHeader) {
-      try {
-        session = await getSessionCached();
-      } catch (e) {
-        console.error("Session lookup error in /api/blogs:", e);
-      }
-    }
-
     const isDraftParam = searchParams.get("isDraft");
-    let whereClause: any = { isDraft: false };
+    let whereClause: any = {};
 
-    if (session) {
-      if (isDraftParam === "true") {
-        whereClause = { isDraft: true };
-      } else if (isDraftParam === "false") {
-        whereClause = { isDraft: false };
-      } else if (isDraftParam === "all") {
-        whereClause = {};
-      } else {
-        // Return all blogs (published & draft) by default for admins on the dashboard
-        whereClause = {};
-      }
-    }
-
-    if (!session && !isDraftParam) {
-      const cacheKey = "public_list";
-      if (blogsCache.has(cacheKey)) {
-        const cached = blogsCache.get(cacheKey)!;
-        if (now - cached.ts < BLOGS_CACHE_TTL) {
-          return NextResponse.json(cached.data, {
-            headers: {
-              "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
-            },
-          });
-        }
-      }
+    if (isDraftParam === "true") {
+      whereClause = { isDraft: true };
+    } else if (isDraftParam === "false") {
+      whereClause = { isDraft: false };
+    } else {
+      whereClause = {};
     }
 
     const blogs = await prisma.blogPost.findMany({
@@ -149,13 +104,9 @@ export const GET = async (req: Request) => {
       },
     });
 
-    if (!session && !isDraftParam) {
-      blogsCache.set("public_list", { data: blogs, ts: now });
-    }
-
     return NextResponse.json(blogs, {
       headers: {
-        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "private, no-store, max-age=0, must-revalidate",
       },
     });
   } catch (error: any) {

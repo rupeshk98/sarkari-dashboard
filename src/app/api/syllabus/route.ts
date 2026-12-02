@@ -43,6 +43,9 @@ const clearSyllabusApiCache = () => {
 
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
 
@@ -53,8 +56,6 @@ export const GET = async (req: Request) => {
       if (!syllabus) {
         return NextResponse.json({ error: "Syllabus not found" }, { status: 404 });
       }
-      const authCheck = await authorizeResourceAccess(syllabus);
-      if (authCheck !== true) return authCheck;
       return NextResponse.json(syllabus, {
         headers: {
           "Cache-Control": "no-store, max-age=0, must-revalidate",
@@ -62,29 +63,15 @@ export const GET = async (req: Request) => {
       });
     }
 
-    // Check for admin session to determine if drafts can be returned
-    let session = null;
-    try {
-      session = await getSessionCached();
-    } catch (e) {
-      console.error("Session lookup error in /api/syllabus:", e);
-    }
-
     const isDraftParam = searchParams.get("isDraft");
     let whereClause: any = {};
 
-    if (!session) {
+    if (isDraftParam === "true") {
+      whereClause = { isDraft: true };
+    } else if (isDraftParam === "false") {
       whereClause = { isDraft: false };
     } else {
-      if (isDraftParam === "true") {
-        whereClause = { isDraft: true };
-      } else if (isDraftParam === "false") {
-        whereClause = { isDraft: false };
-      } else if (isDraftParam === "all") {
-        whereClause = {};
-      } else {
-        whereClause = {};
-      }
+      whereClause = {};
     }
 
     const syllabus = await prisma.syllabus.findMany({

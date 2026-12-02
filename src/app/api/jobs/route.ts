@@ -47,6 +47,9 @@ const clearJobsApiCache = () => {
 // GET: Retrieves a single job post by its unique URL slug (configured with public caching headers) if provided, or otherwise returns a list of all published, non-draft job posts ordered newest first.
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeAdminOrEditor();
+    if (authResult instanceof NextResponse) return authResult;
+
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
 
@@ -57,8 +60,6 @@ export const GET = async (req: Request) => {
       if (!job) {
         return NextResponse.json({ error: "Job post not found" }, { status: 404 });
       }
-      const authCheck = await authorizeResourceAccess(job);
-      if (authCheck !== true) return authCheck;
       return NextResponse.json(job, {
         headers: {
           "Cache-Control": "no-store, max-age=0, must-revalidate",
@@ -66,35 +67,15 @@ export const GET = async (req: Request) => {
       });
     }
 
-    // Check for admin session to determine if drafts can be returned
-    let session = null;
-    try {
-      session = await getSessionCached();
-    } catch (e) {
-      console.error("Session lookup error in /api/jobs:", e);
-    }
-
     const isDraftParam = searchParams.get("isDraft");
     let whereClause: any = {};
 
-    if (session) {
-      if (isDraftParam === "true") {
-        whereClause = { isDraft: true };
-      } else if (isDraftParam === "false") {
-        whereClause = { isDraft: false };
-      } else if (isDraftParam === "all") {
-        whereClause = {};
-      } else {
-        whereClause = {};
-      }
+    if (isDraftParam === "true") {
+      whereClause = { isDraft: true };
+    } else if (isDraftParam === "false") {
+      whereClause = { isDraft: false };
     } else {
-      whereClause = {
-        isDraft: false,
-        visibility: "public",
-        publishedAt: {
-          lte: new Date(),
-        },
-      };
+      whereClause = {};
     }
 
     const jobs = await prisma.jobPost.findMany({

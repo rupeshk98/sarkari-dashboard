@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getRouteCache } from "@/lib/route-caches";
+import { authorizeContentAction } from "@/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,9 @@ const CACHE_TTL = 86400000; // 24 hours
 
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const url = req?.url || "http://localhost:3001/api/stats";
     const { searchParams } = new URL(url);
     const cacheKey = url;

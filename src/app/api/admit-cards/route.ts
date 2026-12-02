@@ -44,6 +44,9 @@ const clearAdmitCardsApiCache = () => {
 // GET: Retrieves a single admit card by its unique URL slug if provided, or otherwise returns a list of all published, non-draft admit cards ordered newest first.
 export const GET = async (req: Request) => {
   try {
+    const authResult = await authorizeAdminOrEditor();
+    if (authResult instanceof NextResponse) return authResult;
+
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
 
@@ -54,8 +57,6 @@ export const GET = async (req: Request) => {
       if (!card) {
         return NextResponse.json({ error: "Admit card not found" }, { status: 404 });
       }
-      const authCheck = await authorizeResourceAccess(card);
-      if (authCheck !== true) return authCheck;
       return NextResponse.json(card, {
         headers: {
           "Cache-Control": "no-store, max-age=0, must-revalidate",
@@ -63,29 +64,15 @@ export const GET = async (req: Request) => {
       });
     }
 
-    // Check for admin session to determine if drafts can be returned
-    let session = null;
-    try {
-      session = await getSessionCached();
-    } catch (e) {
-      console.error("Session lookup error in /api/admit-cards:", e);
-    }
-
     const isDraftParam = searchParams.get("isDraft");
     let whereClause: any = {};
 
-    if (!session) {
+    if (isDraftParam === "true") {
+      whereClause = { isDraft: true };
+    } else if (isDraftParam === "false") {
       whereClause = { isDraft: false };
     } else {
-      if (isDraftParam === "true") {
-        whereClause = { isDraft: true };
-      } else if (isDraftParam === "false") {
-        whereClause = { isDraft: false };
-      } else if (isDraftParam === "all") {
-        whereClause = {};
-      } else {
-        whereClause = {};
-      }
+      whereClause = {};
     }
 
     const cards = await prisma.admitCard.findMany({

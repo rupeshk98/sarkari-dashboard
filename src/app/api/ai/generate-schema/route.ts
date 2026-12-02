@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authorizeContentAction } from "@/lib/auth-guard";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,9 @@ const callGeminiApi = async (apiKey: string, prompt: string): Promise<string> =>
 
 export const POST = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const body = await req.json();
     const { title, slug, description, content, state, selectedSchemas, faqs } = body;
 

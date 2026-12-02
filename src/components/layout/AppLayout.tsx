@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -14,6 +15,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();
+  const { data: session, isPending } = authClient.useSession();
 
   const isAuthPage =
     pathname === "/login" ||
@@ -21,7 +23,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     pathname === "/two-factor" ||
     pathname === "/forgot-password";
 
-  if (isAuthPage) {
+  if (isAuthPage || !session?.user) {
+    if (!isAuthPage && isPending) {
+      return <div className="min-h-screen bg-background" />;
+    }
     return <div className="min-h-screen bg-background">{children}</div>;
   }
 

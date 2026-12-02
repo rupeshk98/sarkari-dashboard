@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getSettings, saveSettings } from "@/lib/settings-db";
 import { submitToIndexNow, submitToGoogleIndexing, IndexingHistoryItem } from "@/lib/instant-indexing-service";
+import { authorizeContentAction } from "@/lib/auth-guard";
 
 export const GET = async () => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const settings = await getSettings();
     return NextResponse.json({
       siteUrl: process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000",
@@ -23,6 +27,9 @@ export const GET = async () => {
 
 export const POST = async (req: Request) => {
   try {
+    const authResult = await authorizeContentAction();
+    if (authResult instanceof NextResponse) return authResult;
+
     const body = await req.json();
     const { action } = body;
     const settings = await getSettings();
