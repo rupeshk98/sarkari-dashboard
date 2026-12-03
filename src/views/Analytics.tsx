@@ -138,6 +138,7 @@ const Analytics = () => {
   const quotaPct = Math.min(100, (todayTotal / freeDailyLimit) * 100);
 
   const getEditPath = (item: { type: string; slug: string }) => {
+    if (item.type === "Admit Card") return `/admit-cards/${item.slug}/edit`;
     if (item.type === "Result") return `/results/${item.slug}/edit`;
     if (item.type === "Blog") return `/blogs/${item.slug}/edit`;
     return `/jobs/${item.slug}/edit`;

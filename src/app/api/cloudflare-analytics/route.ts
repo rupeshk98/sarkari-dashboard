@@ -82,13 +82,18 @@ function parseRange(raw: string | null): { range: RangeKey; hours: number } {
 }
 
 async function loadPortalViewsSummary() {
-  const [jobAgg, admitAgg, resultAgg, blogAgg, topJobs, topResults, topBlogs] =
+  const [jobAgg, admitAgg, resultAgg, blogAgg, topJobs, topAdmitCards, topResults, topBlogs] =
     await Promise.all([
       prisma.jobPost.aggregate({ _sum: { views: true }, _count: { id: true } }),
       prisma.admitCard.aggregate({ _sum: { views: true }, _count: { id: true } }),
       prisma.result.aggregate({ _sum: { views: true }, _count: { id: true } }),
       prisma.blogPost.aggregate({ _sum: { views: true }, _count: { id: true } }),
       prisma.jobPost.findMany({
+        select: { id: true, title: true, slug: true, views: true, createdAt: true },
+        orderBy: { views: "desc" },
+        take: 4,
+      }),
+      prisma.admitCard.findMany({
         select: { id: true, title: true, slug: true, views: true, createdAt: true },
         orderBy: { views: "desc" },
         take: 4,
@@ -113,6 +118,7 @@ async function loadPortalViewsSummary() {
 
   const topContent = [
     ...topJobs.map((item) => ({ ...item, id: String(item.id), type: "Job" })),
+    ...topAdmitCards.map((item) => ({ ...item, id: String(item.id), type: "Admit Card" })),
     ...topResults.map((item) => ({ ...item, id: String(item.id), type: "Result" })),
     ...topBlogs.map((item) => ({ ...item, id: String(item.id), type: "Blog" })),
   ]
