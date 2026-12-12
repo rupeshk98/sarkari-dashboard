@@ -32,26 +32,28 @@ interface ResolvedDbConfig {
 }
 
 const resolveConnectionConfig = (): ResolvedDbConfig => {
-  try {
-    const { env } = getCloudflareContext();
-    const cfEnv = env as unknown as {
-      HYPERDRIVE?: { connectionString?: string };
-      DATABASE_URL?: string;
-    };
-    if (cfEnv?.HYPERDRIVE?.connectionString) {
-      return {
-        connectionString: cfEnv.HYPERDRIVE.connectionString,
-        isHyperdrive: true,
+  if (isCloudflareWorkers()) {
+    try {
+      const { env } = getCloudflareContext();
+      const cfEnv = env as unknown as {
+        HYPERDRIVE?: { connectionString?: string };
+        DATABASE_URL?: string;
       };
+      if (cfEnv?.HYPERDRIVE?.connectionString) {
+        return {
+          connectionString: cfEnv.HYPERDRIVE.connectionString,
+          isHyperdrive: true,
+        };
+      }
+      if (cfEnv?.DATABASE_URL) {
+        return {
+          connectionString: normalizeConnectionString(cfEnv.DATABASE_URL),
+          isHyperdrive: false,
+        };
+      }
+    } catch {
+      // Fallback to process.env below
     }
-    if (cfEnv?.DATABASE_URL) {
-      return {
-        connectionString: normalizeConnectionString(cfEnv.DATABASE_URL),
-        isHyperdrive: false,
-      };
-    }
-  } catch {
-    // Not inside a live Cloudflare request context (e.g. local Node.js or build)
   }
   return {
     connectionString: normalizeConnectionString(process.env.DATABASE_URL || ""),
@@ -83,8 +85,8 @@ const createPoolAndClient = ({
     ...(sslOption !== undefined ? { ssl: sslOption } : {}),
     // Hyperdrive already pools connections globally; keep Worker pool tiny to stay within isolate socket limits
     max: inWorkers ? (isHyperdriveProxy ? 2 : 3) : isProduction ? 15 : 10,
-    idleTimeoutMillis: inWorkers ? 250 : 30000,
-    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: inWorkers ? 250 : 10000,
+    connectionTimeoutMillis: 5000,
     allowExitOnIdle: inWorkers,
     keepAlive: !inWorkers,
     ...(inWorkers ? {} : { keepAliveInitialDelayMillis: 10000 }),

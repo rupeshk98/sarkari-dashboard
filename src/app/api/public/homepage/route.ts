@@ -174,7 +174,6 @@ export async function GET(req: Request) {
             category: true,
             state: true,
             status: true,
-            description: true,
             views: true,
             createdAt: true,
           },
@@ -292,7 +291,7 @@ export async function GET(req: Request) {
         universityUpdates: mappedUniversityUpdates,
         scholarships: sortJobsByLastDateDesc(mappedScholarships),
         yojanas: mappedYojanas,
-        blogs,
+        blogs: blogs.map((b) => ({ ...b, description: "" })),
       };
       g.__sarkari_homepageCache = freshData;
       g.__sarkari_homepageCacheTime = Date.now();
@@ -319,7 +318,13 @@ export async function GET(req: Request) {
     });
   }
 
-  const freshData = await fetchHomepageFreshData();
+  if (!g.__sarkari_homepageInFlight) {
+    g.__sarkari_homepageInFlight = fetchHomepageFreshData().finally(() => {
+      g.__sarkari_homepageInFlight = null;
+    });
+  }
+
+  const freshData = await g.__sarkari_homepageInFlight;
   const responseData = freshData || g.__sarkari_homepageCache || {
     jobs: [], admitCards: [], results: [], answerKeys: [], syllabus: [],
     admissions: [], universityUpdates: [], scholarships: [], yojanas: [], blogs: []

@@ -64,55 +64,72 @@ export const defaultSettings = {
   }>,
 };
 
-let settingsInMemoryCache: any = null;
-let settingsInMemoryCacheTime = 0;
+const g = globalThis as unknown as {
+  __sarkari_settingsCache?: typeof defaultSettings | null;
+  __sarkari_settingsCacheTime?: number;
+  __sarkari_settingsInFlight?: Promise<typeof defaultSettings> | null;
+};
 const SETTINGS_CACHE_TTL = 86400000; // 24 hours
 
 export const clearSettingsCache = () => {
-  settingsInMemoryCache = null;
-  settingsInMemoryCacheTime = 0;
+  g.__sarkari_settingsCache = null;
+  g.__sarkari_settingsCacheTime = 0;
+  g.__sarkari_settingsInFlight = null;
 };
 
 export const getSettings = async (): Promise<typeof defaultSettings> => {
   const now = Date.now();
-  if (settingsInMemoryCache && now - settingsInMemoryCacheTime < SETTINGS_CACHE_TTL) {
-    return settingsInMemoryCache;
+  if (g.__sarkari_settingsCache && now - (g.__sarkari_settingsCacheTime || 0) < SETTINGS_CACHE_TTL) {
+    return g.__sarkari_settingsCache;
   }
 
-  // 1. Try reading from PostgreSQL database
-  try {
-    const record = await prisma.setting.findUnique({
-      where: { id: "global" },
-    });
-    if (record && record.data) {
-      const parsed = JSON.parse(record.data);
-      const res = { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
-      settingsInMemoryCache = res;
-      settingsInMemoryCacheTime = now;
-      return res;
+  if (g.__sarkari_settingsInFlight) {
+    return g.__sarkari_settingsInFlight;
+  }
+
+  g.__sarkari_settingsInFlight = (async () => {
+    // 1. Try reading from PostgreSQL database
+    try {
+      const record = await prisma.setting.findUnique({
+        where: { id: "global" },
+      });
+      if (record && record.data) {
+        const parsed = JSON.parse(record.data);
+        const res = { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+        g.__sarkari_settingsCache = res;
+        g.__sarkari_settingsCacheTime = Date.now();
+        return res;
+      }
+    } catch (err) {
+      console.warn("Prisma setting read error, checking file fallback:", err);
     }
-  } catch (err) {
-    console.warn("Prisma setting read error, checking file fallback:", err);
-  }
 
-  // 2. Fallback to local settings.json if it exists
-  try {
-    const fileData = await fs.readFile(SETTINGS_FILE, "utf-8");
-    const parsed = JSON.parse(fileData);
-    return { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
-  } catch (err) {
-    // Return defaults if no file or DB record found
-  }
+    // 2. Fallback to local settings.json if it exists
+    try {
+      const fileData = await fs.readFile(SETTINGS_FILE, "utf-8");
+      const parsed = JSON.parse(fileData);
+      const res = { ...defaultSettings, ...parsed, pageSeo: parsed.pageSeo || {} };
+      g.__sarkari_settingsCache = res;
+      g.__sarkari_settingsCacheTime = Date.now();
+      return res;
+    } catch {
+      // Return defaults if no file or DB record found
+    }
 
-  return defaultSettings;
+    return g.__sarkari_settingsCache || defaultSettings;
+  })().finally(() => {
+    g.__sarkari_settingsInFlight = null;
+  });
+
+  return g.__sarkari_settingsInFlight;
 };
 
 export const saveSettings = async (settingsToSave: any): Promise<typeof defaultSettings> => {
   clearSettingsCache();
   const current = await getSettings();
   const merged = { ...defaultSettings, ...current, ...settingsToSave };
-  settingsInMemoryCache = merged;
-  settingsInMemoryCacheTime = Date.now();
+  g.__sarkari_settingsCache = merged;
+  g.__sarkari_settingsCacheTime = Date.now();
   const jsonString = JSON.stringify(merged);
 
   // 1. Save to PostgreSQL Database
