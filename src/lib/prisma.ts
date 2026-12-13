@@ -83,10 +83,10 @@ const createPoolAndClient = ({
   const pool = new pg.Pool({
     connectionString,
     ...(sslOption !== undefined ? { ssl: sslOption } : {}),
-    // Hyperdrive already pools connections globally; keep Worker pool tiny to stay within isolate socket limits
-    max: inWorkers ? (isHyperdriveProxy ? 2 : 3) : isProduction ? 15 : 10,
+    // Hyperdrive already pools connections globally; allow 5 concurrent sockets per Worker invocation for Promise.all queries
+    max: inWorkers ? (isHyperdriveProxy ? 5 : 4) : isProduction ? 15 : 10,
     idleTimeoutMillis: inWorkers ? 250 : 10000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: inWorkers ? 3000 : 5000,
     allowExitOnIdle: inWorkers,
     keepAlive: !inWorkers,
     ...(inWorkers ? {} : { keepAliveInitialDelayMillis: 10000 }),

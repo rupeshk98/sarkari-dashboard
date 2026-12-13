@@ -13,7 +13,11 @@ const g = globalThis as any;
 if (!g.__sarkari_stateListingsCache) {
   g.__sarkari_stateListingsCache = new Map<string, { data: any; timestamp: number }>();
 }
+if (!g.__sarkari_stateListingsInFlight) {
+  g.__sarkari_stateListingsInFlight = new Map<string, Promise<any>>();
+}
 const stateListingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_stateListingsCache;
+const stateListingsInFlight: Map<string, Promise<any>> = g.__sarkari_stateListingsInFlight;
 const CACHE_TTL = 86400000; // 24 hours
 
 export async function GET(req: Request) {
@@ -46,55 +50,58 @@ export async function GET(req: Request) {
       }
     }
 
-    const normalizedState = state.toLowerCase();
-    const isAllIndia =
-      normalizedState === "all-india" ||
-      normalizedState === "all" ||
-      normalizedState === "all india" ||
-      normalizedState === "india" ||
-      normalizedState === "central";
+    let pending = stateListingsInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const normalizedState = state.toLowerCase();
+        const isAllIndia =
+          normalizedState === "all-india" ||
+          normalizedState === "all" ||
+          normalizedState === "all india" ||
+          normalizedState === "india" ||
+          normalizedState === "central";
 
-    let stateFilterConditions: any[];
-    if (isAllIndia) {
-      stateFilterConditions = [
-        { state: { equals: "all-india", mode: "insensitive" as const } },
-        { state: { equals: "all india", mode: "insensitive" as const } },
-        { state: { equals: "all", mode: "insensitive" as const } },
-        { state: { equals: "india", mode: "insensitive" as const } },
-        { state: { equals: "central", mode: "insensitive" as const } },
-        { state: { equals: "", mode: "insensitive" as const } },
-        { state: { contains: "all-india", mode: "insensitive" as const } },
-        { state: { contains: "all india", mode: "insensitive" as const } },
-        { state: { contains: "central", mode: "insensitive" as const } },
-        { category: { contains: "all-india", mode: "insensitive" as const } },
-      ];
-    } else {
-      const stateSearch = state.replace(/-/g, " ");
-      const stateHyphen = state.replace(/\s+/g, "-");
-      stateFilterConditions = [
-        { state: { contains: state, mode: "insensitive" as const } },
-        { state: { contains: stateSearch, mode: "insensitive" as const } },
-        { state: { contains: stateHyphen, mode: "insensitive" as const } },
-      ];
-    }
+        let stateFilterConditions: any[];
+        if (isAllIndia) {
+          stateFilterConditions = [
+            { state: { equals: "all-india", mode: "insensitive" as const } },
+            { state: { equals: "all india", mode: "insensitive" as const } },
+            { state: { equals: "all", mode: "insensitive" as const } },
+            { state: { equals: "india", mode: "insensitive" as const } },
+            { state: { equals: "central", mode: "insensitive" as const } },
+            { state: { equals: "", mode: "insensitive" as const } },
+            { state: { contains: "all-india", mode: "insensitive" as const } },
+            { state: { contains: "all india", mode: "insensitive" as const } },
+            { state: { contains: "central", mode: "insensitive" as const } },
+            { category: { contains: "all-india", mode: "insensitive" as const } },
+          ];
+        } else {
+          const stateSearch = state.replace(/-/g, " ");
+          const stateHyphen = state.replace(/\s+/g, "-");
+          stateFilterConditions = [
+            { state: { contains: state, mode: "insensitive" as const } },
+            { state: { contains: stateSearch, mode: "insensitive" as const } },
+            { state: { contains: stateHyphen, mode: "insensitive" as const } },
+          ];
+        }
 
-    const publicWhere = {
-      isDraft: false,
-      visibility: "public",
-      OR: stateFilterConditions,
-    };
+        const publicWhere = {
+          isDraft: false,
+          visibility: "public",
+          OR: stateFilterConditions,
+        };
 
-    const [
-      jobs,
-      admitCards,
-      results,
-      answerKeys,
-      syllabus,
-      admissions,
-      universityUpdates,
-      scholarships,
-      yojanas,
-    ] = await Promise.all([
+        const [
+          jobs,
+          admitCards,
+          results,
+          answerKeys,
+          syllabus,
+          admissions,
+          universityUpdates,
+          scholarships,
+          yojanas,
+        ] = await Promise.all([
       prisma.jobPost.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -291,7 +298,15 @@ export async function GET(req: Request) {
       yojanas: normalizeItems(yojanas, "yojana"),
     };
 
-    stateListingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
+        stateListingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
+        return responsePayload;
+      })().finally(() => {
+        stateListingsInFlight.delete(cacheKey);
+      });
+      stateListingsInFlight.set(cacheKey, pending);
+    }
+
+    const responsePayload = await pending;
 
     return NextResponse.json(responsePayload, {
       headers: {

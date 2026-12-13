@@ -13,7 +13,11 @@ const g = globalThis as any;
 if (!g.__sarkari_listingsCache) {
   g.__sarkari_listingsCache = new Map<string, { data: any; timestamp: number }>();
 }
+if (!g.__sarkari_listingsInFlight) {
+  g.__sarkari_listingsInFlight = new Map<string, Promise<any>>();
+}
 const listingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_listingsCache;
+const listingsInFlight: Map<string, Promise<any>> = g.__sarkari_listingsInFlight;
 const LISTINGS_CACHE_TTL = 86400000; // 24 hours
 
 const getEducationConditions = (educationStr: string) => {
@@ -136,30 +140,33 @@ export async function GET(req: Request) {
       }
     }
 
-    const category = searchParams.get("category") ?? undefined;
-    const education = searchParams.get("education") ?? undefined;
-    const state = searchParams.get("state") ?? undefined;
-    const designation = searchParams.get("designation") ?? undefined;
-    const search = searchParams.get("search") ?? undefined;
-    const featured = searchParams.get("featured") === "true" ? true : undefined;
-    const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10);
-    const limit = isNaN(limitRaw) || limitRaw < 1 ? 50 : Math.min(limitRaw, 100);
-    const pageRaw = parseInt(searchParams.get("page") ?? "1", 10);
-    const page = isNaN(pageRaw) || pageRaw < 1 ? 1 : pageRaw;
+    let pending = listingsInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const category = searchParams.get("category") ?? undefined;
+        const education = searchParams.get("education") ?? undefined;
+        const state = searchParams.get("state") ?? undefined;
+        const designation = searchParams.get("designation") ?? undefined;
+        const search = searchParams.get("search") ?? undefined;
+        const featured = searchParams.get("featured") === "true" ? true : undefined;
+        const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10);
+        const limit = isNaN(limitRaw) || limitRaw < 1 ? 50 : Math.min(limitRaw, 100);
+        const pageRaw = parseInt(searchParams.get("page") ?? "1", 10);
+        const page = isNaN(pageRaw) || pageRaw < 1 ? 1 : pageRaw;
 
-    const modelCategory = category?.toLowerCase();
-    const isSeparateModel = modelCategory && [
-      "admit-card", "admit-cards",
-      "result", "results",
-      "syllabus",
-      "answer-key", "answer-keys",
-      "admission", "admissions",
-      "university-update", "university-updates",
-      "scholarship", "scholarships",
-      "yojana", "yojanas"
-    ].includes(modelCategory);
+        const modelCategory = category?.toLowerCase();
+        const isSeparateModel = modelCategory && [
+          "admit-card", "admit-cards",
+          "result", "results",
+          "syllabus",
+          "answer-key", "answer-keys",
+          "admission", "admissions",
+          "university-update", "university-updates",
+          "scholarship", "scholarships",
+          "yojana", "yojanas"
+        ].includes(modelCategory);
 
-    if (isSeparateModel) {
+        if (isSeparateModel) {
       let total = 0;
       let rawJobs: any[] = [];
       const currentDate = new Date();
@@ -283,19 +290,10 @@ export async function GET(req: Request) {
         createdAt: item.createdAt,
       }));
 
-      const responsePayload = { jobs, total, page, limit };
-      listingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
-
-      return NextResponse.json(
-        responsePayload,
-        {
-          headers: {
-            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
-            ...getCorsHeaders(req),
-          },
+          const responsePayload = { jobs, total, page, limit };
+          listingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
+          return responsePayload;
         }
-      );
-    }
 
     const currentDate = new Date();
     const andConditions: any[] = [
@@ -410,8 +408,16 @@ export async function GET(req: Request) {
     const jobs = sortJobsByLastDateDesc(mappedJobs);
     const total = jobs.length;
 
-    const responsePayload = { jobs, total, page, limit };
-    listingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
+        const responsePayload = { jobs, total, page, limit };
+        listingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
+        return responsePayload;
+      })().finally(() => {
+        listingsInFlight.delete(cacheKey);
+      });
+      listingsInFlight.set(cacheKey, pending);
+    }
+
+    const responsePayload = await pending;
 
     return NextResponse.json(
       responsePayload,
