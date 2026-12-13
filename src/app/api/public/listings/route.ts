@@ -198,7 +198,6 @@ export async function GET(req: Request) {
       }
       if (search) where.title = { contains: search, mode: "insensitive" };      const runQuery = async (whereFilter: any): Promise<[number, any[]]> => {
         let items: any[] = [];
-        try {
           if (modelCategory === "admit-card" || modelCategory === "admit-cards") {
             items = await prisma.admitCard.findMany({
               where: whereFilter,
@@ -264,18 +263,10 @@ export async function GET(req: Request) {
               select: { id: true, title: true, slug: true, status: true, createdAt: true, state: true, tags: true, authority: true },
             });
           }
-        } catch {
-          items = [];
-        }
         return [items.length, items];
       };
 
-      try {
-        [total, rawJobs] = await runQuery(where);
-      } catch {
-        total = 0;
-        rawJobs = [];
-      } 
+      [total, rawJobs] = await runQuery(where);
 
       const jobs = rawJobs.map((item) => ({
         id: item.id,
@@ -391,41 +382,33 @@ export async function GET(req: Request) {
 
     const where: Record<string, any> = andConditions.length > 0 ? { AND: andConditions } : {};
 
-    let total = 0;
-    let jobs: any[] = [];
-
-    try {
-      const rawJobs = await prisma.jobPost.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          category: true,
-          education: true,
-          state: true,
-          designation: true,
-          status: true,
-          lastDate: true,
-          totalPosts: true,
-          featured: true,
-          tags: true,
-          createdAt: true,
-        },
-      });
-      const mappedJobs = rawJobs.map((j) => ({
-        ...j,
-        status: computeAutoJobStatus(j),
-      }));
-      jobs = sortJobsByLastDateDesc(mappedJobs);
-      total = jobs.length;
-    } catch {
-      jobs = [];
-      total = 0;
-    }
+    const rawJobs = await prisma.jobPost.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        education: true,
+        state: true,
+        designation: true,
+        status: true,
+        lastDate: true,
+        totalPosts: true,
+        featured: true,
+        tags: true,
+        createdAt: true,
+      },
+    });
+    const mappedJobs = rawJobs.map((j) => ({
+      ...j,
+      status: computeAutoJobStatus(j),
+    }));
+    const jobs = sortJobsByLastDateDesc(mappedJobs);
+    const total = jobs.length;
 
     const responsePayload = { jobs, total, page, limit };
     listingsCache.set(cacheKey, { data: responsePayload, timestamp: now });
@@ -442,7 +425,13 @@ export async function GET(req: Request) {
   } catch (err: any) {
     return NextResponse.json(
       { error: "Failed to fetch listings", details: err?.message || String(err) },
-      { status: 500 }
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+          ...getCorsHeaders(req),
+        },
+      }
     );
   }
 };

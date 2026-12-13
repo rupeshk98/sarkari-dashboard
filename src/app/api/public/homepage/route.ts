@@ -325,14 +325,27 @@ export async function GET(req: Request) {
   }
 
   const freshData = await g.__sarkari_homepageInFlight;
-  const responseData = freshData || g.__sarkari_homepageCache || {
-    jobs: [], admitCards: [], results: [], answerKeys: [], syllabus: [],
-    admissions: [], universityUpdates: [], scholarships: [], yojanas: [], blogs: []
-  };
+  if (!freshData && !g.__sarkari_homepageCache) {
+    return NextResponse.json(
+      { error: "Homepage data temporarily unavailable" },
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+          ...getCorsHeaders(req),
+        },
+      }
+    );
+  }
+
+  const responseData = freshData || g.__sarkari_homepageCache;
+  const cacheHeader = freshData
+    ? "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400"
+    : "public, max-age=60, s-maxage=60";
 
   return NextResponse.json(responseData, {
     headers: {
-      "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+      "Cache-Control": cacheHeader,
       ...getCorsHeaders(req),
     },
   });

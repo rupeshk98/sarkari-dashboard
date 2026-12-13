@@ -114,7 +114,7 @@ export async function GET(req: Request) {
           tags: true,
           createdAt: true,
         },
-      }).catch(() => []),
+      }),
       prisma.admitCard.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -130,7 +130,7 @@ export async function GET(req: Request) {
           state: true,
           tags: true,
         },
-      }).catch(() => []),
+      }),
       prisma.result.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -145,7 +145,7 @@ export async function GET(req: Request) {
           state: true,
           tags: true,
         },
-      }).catch(() => []),
+      }),
       prisma.answerKey.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -160,7 +160,7 @@ export async function GET(req: Request) {
           state: true,
           tags: true,
         },
-      }).catch(() => []),
+      }),
       prisma.syllabus.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -175,7 +175,7 @@ export async function GET(req: Request) {
           state: true,
           tags: true,
         },
-      }).catch(() => []),
+      }),
       prisma.admission.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -190,7 +190,7 @@ export async function GET(req: Request) {
           state: true,
           tags: true,
         },
-      }).catch(() => []),
+      }),
       prisma.universityUpdate.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -205,7 +205,7 @@ export async function GET(req: Request) {
           tags: true,
           university: true,
         },
-      }).catch(() => []),
+      }),
       prisma.scholarship.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -220,7 +220,7 @@ export async function GET(req: Request) {
           tags: true,
           provider: true,
         },
-      }).catch(() => []),
+      }),
       prisma.sarkariYojana.findMany({
         where: publicWhere,
         orderBy: { createdAt: "desc" },
@@ -235,7 +235,7 @@ export async function GET(req: Request) {
           tags: true,
           authority: true,
         },
-      }).catch(() => []),
+      }),
     ]);
 
     const normalizeItems = (items: any[], type: string) =>
@@ -303,7 +303,13 @@ export async function GET(req: Request) {
     console.error("GET /api/public/state-listings error:", err);
     return NextResponse.json(
       { error: "Failed to fetch state listings", details: err?.message || String(err) },
-      { status: 500, headers: getCorsHeaders(req) }
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+          ...getCorsHeaders(req),
+        },
+      }
     );
   }
 };

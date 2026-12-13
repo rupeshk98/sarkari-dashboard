@@ -181,7 +181,15 @@ export type ResourceType =
 export const revalidateFrontendResource = async (type: ResourceType, slug?: string): Promise<boolean> => {
   const secret = process.env.REVALIDATE_SECRET || "sarkari_cache_secret_2026";
 
-  const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const defaultFrontendUrl =
+    process.env.NODE_ENV === "production"
+      ? "https://sarkari-frontend.jk429275.workers.dev"
+      : "http://localhost:3000";
+  const frontendUrl =
+    process.env.FRONTEND_URL ||
+    process.env.NEXT_PUBLIC_FRONTEND_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    defaultFrontendUrl;
   const slugParam = slug ? `&slug=${encodeURIComponent(slug)}` : "";
   const targets = [
     `${frontendUrl.replace(/\/$/, "")}/api/revalidate?secret=${secret}&type=${type}${slugParam}`,

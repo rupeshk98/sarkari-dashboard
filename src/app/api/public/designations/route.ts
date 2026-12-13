@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
     const now = Date.now();
-    const fetchFreshData = async () => {
+    const fetchFreshData = async (): Promise<boolean> => {
       try {
         const designations = await prisma.designation.findMany({
           where: { isActive: true },
@@ -35,8 +35,10 @@ export async function GET(req: Request) {
           jobCount: desg.jobCount || 0,
         }));
         g.__sarkari_designationsCacheTime = Date.now();
-      } catch {
-        if (!g.__sarkari_designationsCache) g.__sarkari_designationsCache = [];
+        return true;
+      } catch (err) {
+        console.error("GET /api/public/designations DB error:", err);
+        return false;
       }
     };
 
@@ -49,16 +51,32 @@ export async function GET(req: Request) {
       });
     }
 
+    let freshOk = true;
     if (forceRefresh || !g.__sarkari_designationsCache) {
-      await fetchFreshData();
+      freshOk = await fetchFreshData();
     } else {
       fetchFreshData(); // Refresh in background
+    }
+
+    if (!freshOk && !g.__sarkari_designationsCache) {
+      return NextResponse.json(
+        { error: "Designations temporarily unavailable" },
+        {
+          status: 503,
+          headers: {
+            ...getCorsHeaders(req),
+            "Cache-Control": "no-store, max-age=0",
+          },
+        }
+      );
     }
 
     return NextResponse.json(g.__sarkari_designationsCache || [], {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": freshOk
+          ? "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400"
+          : "public, max-age=60, s-maxage=60",
       },
     });
   } catch (error: any) {
