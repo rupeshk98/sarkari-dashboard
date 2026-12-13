@@ -45,9 +45,10 @@ export async function proxy(request: NextRequest) {
   ).toUpperCase();
 
   const isDevMode = process.env.NODE_ENV === "development";
+  const isPublicApi = pathname.startsWith("/api/public");
 
-  // If country is present, not India, and not local development
-  if (country && country !== "IN" && !isDevMode) {
+  // If country is present, not India, not public read API, and not local development
+  if (country && country !== "IN" && !isDevMode && !isPublicApi) {
     if (pathname.startsWith("/api")) {
       return new NextResponse(
         JSON.stringify({ error: "Access Restricted: This portal is only accessible within India." }),

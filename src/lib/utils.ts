@@ -35,5 +35,7 @@ export const getFrontendUrl = (): string => {
     return `${protocol}//${hostname}`;
   }
 
-  return "http://localhost:3000";
+  return process.env.NODE_ENV === "production"
+    ? "https://sarkari-frontend.jk429275.workers.dev"
+    : "http://localhost:3000";
 };
