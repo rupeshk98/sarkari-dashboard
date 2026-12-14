@@ -38,6 +38,7 @@ export const defaultSettings = {
   seoTitle: "Fast Sarkari Alert - Latest Government Jobs 2026",
   seoDescription: "Get latest updates on Sarkari Naukri, Government Jobs, Admit Cards, Results, and Answer Keys.",
   emailSubscriptionLink: "",
+  adsEnabled: true,
   adHeaderCode: "",
   adSidebarCode: "",
   adContentTopCode: "",

@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const settings = await getSettings();
+    const adsEnabled = settings.adsEnabled !== false;
     const publicSettings = {
       siteName: settings.siteName,
       siteLogo: settings.siteLogo,
@@ -22,13 +23,14 @@ export async function GET(req: Request) {
       seoTitle: settings.seoTitle,
       seoDescription: settings.seoDescription,
       emailSubscriptionLink: settings.emailSubscriptionLink,
-      adHeaderCode: settings.adHeaderCode,
-      adSidebarCode: settings.adSidebarCode,
-      adContentTopCode: settings.adContentTopCode,
-      adContentBottomCode: settings.adContentBottomCode,
-      adContentMiddleCode: settings.adContentMiddleCode,
-      adContentMiddle2Code: settings.adContentMiddle2Code,
-      adInserterBlocks: settings.adInserterBlocks,
+      adsEnabled,
+      adHeaderCode: adsEnabled ? settings.adHeaderCode : "",
+      adSidebarCode: adsEnabled ? settings.adSidebarCode : "",
+      adContentTopCode: adsEnabled ? settings.adContentTopCode : "",
+      adContentBottomCode: adsEnabled ? settings.adContentBottomCode : "",
+      adContentMiddleCode: adsEnabled ? settings.adContentMiddleCode : "",
+      adContentMiddle2Code: adsEnabled ? settings.adContentMiddle2Code : "",
+      adInserterBlocks: adsEnabled ? settings.adInserterBlocks : [],
       pageSeo: settings.pageSeo,
     };
     return NextResponse.json(publicSettings, {

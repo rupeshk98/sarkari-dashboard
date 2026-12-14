@@ -181,6 +181,8 @@ const SettingsPage = () => {
   const [newJobAlerts, setNewJobAlerts] = useState(true);
 
   // Ad Codes & Ad Inserter Blocks State
+  const [adsEnabled, setAdsEnabled] = useState(true);
+  const [adsToggleSaving, setAdsToggleSaving] = useState(false);
   const [adHeaderCode, setAdHeaderCode] = useState('');
   const [adSidebarCode, setAdSidebarCode] = useState('');
   const [adContentTopCode, setAdContentTopCode] = useState('');
@@ -249,6 +251,7 @@ const SettingsPage = () => {
           if (data.emailSubscriptionLink !== undefined) setEmailSubscriptionLink(data.emailSubscriptionLink || "");
           if (data.pageSeo) setPageSeo(data.pageSeo);
 
+          if (data.adsEnabled !== undefined) setAdsEnabled(data.adsEnabled !== false);
           if (data.adHeaderCode !== undefined) setAdHeaderCode(data.adHeaderCode || "");
           if (data.adSidebarCode !== undefined) setAdSidebarCode(data.adSidebarCode || "");
           if (data.adContentTopCode !== undefined) setAdContentTopCode(data.adContentTopCode || "");
@@ -392,50 +395,75 @@ const SettingsPage = () => {
     showInTags: false,
   };
 
+  const persistSettings = async (overrides: Record<string, unknown> = {}) => {
+    const settingsData = {
+      siteName,
+      siteLogo,
+      siteFavicon,
+      logoWidth: Number(logoWidth),
+      logoHeight: Number(logoHeight),
+      allowUserRegistration,
+      contactEmail,
+      siteDescription,
+      telegramLink,
+      whatsappLink,
+      seoTitle,
+      seoDescription,
+      emailSubscriptionLink,
+      adsEnabled,
+      adHeaderCode,
+      adSidebarCode,
+      adContentTopCode,
+      adContentBottomCode,
+      adContentMiddleCode,
+      adContentMiddle2Code,
+      adInserterBlocks,
+      pageSeo,
+      ...overrides,
+    };
+
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settingsData),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.error || "Failed to save settings");
+    }
+
+    if (typeof window !== "undefined") {
+      localStorage.setItem("telegramLink", telegramLink || "");
+      localStorage.setItem("whatsappLink", whatsappLink || "");
+    }
+  };
+
   const handleSave = async () => {
     try {
-      const settingsData = {
-        siteName,
-        siteLogo,
-        siteFavicon,
-        logoWidth: Number(logoWidth),
-        logoHeight: Number(logoHeight),
-        allowUserRegistration,
-        contactEmail,
-        siteDescription,
-        telegramLink,
-        whatsappLink,
-        seoTitle,
-        seoDescription,
-        emailSubscriptionLink,
-        adHeaderCode,
-        adSidebarCode,
-        adContentTopCode,
-        adContentBottomCode,
-        adContentMiddleCode,
-        adContentMiddle2Code,
-        adInserterBlocks,
-        pageSeo,
-      };
+      await persistSettings();
+      toast.success("Settings saved successfully!");
+    } catch (err: any) {
+      toast.error(err?.message || "An error occurred while saving settings");
+    }
+  };
 
-      const res = await fetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settingsData),
-      });
-
-      if (res.ok) {
-        if (typeof window !== "undefined") {
-          localStorage.setItem("telegramLink", telegramLink || "");
-          localStorage.setItem("whatsappLink", whatsappLink || "");
-        }
-        toast.success("Settings saved successfully!");
-      } else {
-        const errorData = await res.json();
-        toast.error(errorData.error || "Failed to save settings");
-      }
-    } catch (err) {
-      toast.error("An error occurred while saving settings");
+  const handleToggleAds = async (nextEnabled: boolean) => {
+    const previous = adsEnabled;
+    setAdsEnabled(nextEnabled);
+    setAdsToggleSaving(true);
+    try {
+      await persistSettings({ adsEnabled: nextEnabled });
+      toast.success(
+        nextEnabled
+          ? "Frontend ads enabled and cache refreshed!"
+          : "All frontend ads hidden and cache refreshed!"
+      );
+    } catch (err: any) {
+      setAdsEnabled(previous);
+      toast.error(err?.message || "Failed to update ads status");
+    } finally {
+      setAdsToggleSaving(false);
     }
   };
 
@@ -619,11 +647,31 @@ const SettingsPage = () => {
           {/* Quick Placement Ad Codes */}
           <Card className="rounded-2xl border border-border/60 bg-card shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] overflow-hidden">
             <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-amber-500" />
-                <CardTitle className="text-base font-semibold">Global Ad Placement Banner Codes</CardTitle>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="h-4 w-4 text-amber-500" />
+                    <CardTitle className="text-base font-semibold">Global Ad Placement Banner Codes</CardTitle>
+                  </div>
+                  <CardDescription className="mt-1">Paste Google AdSense or HTML ad scripts for major site locations</CardDescription>
+                </div>
+
+                <div className="flex items-center gap-2.5 self-start sm:self-auto px-3 py-1.5 rounded-xl border border-border/60 bg-background/80">
+                  <span
+                    className={`text-xs font-semibold ${
+                      adsEnabled ? "text-emerald-500" : "text-muted-foreground"
+                    }`}
+                  >
+                    {adsToggleSaving ? "Updating..." : adsEnabled ? "Ads Live" : "Ads Hidden"}
+                  </span>
+                  <Switch
+                    checked={adsEnabled}
+                    disabled={adsToggleSaving}
+                    onCheckedChange={handleToggleAds}
+                    aria-label="Toggle all frontend advertisements"
+                  />
+                </div>
               </div>
-              <CardDescription>Paste Google AdSense or HTML ad scripts for major site locations</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>

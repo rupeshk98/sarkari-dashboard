@@ -68,6 +68,9 @@ export const POST = async (req: Request) => {
       seoTitle: typeof body.seoTitle === "string" ? body.seoTitle : defaultSettings.seoTitle,
       seoDescription: typeof body.seoDescription === "string" ? body.seoDescription : defaultSettings.seoDescription,
       emailSubscriptionLink: typeof body.emailSubscriptionLink === "string" ? body.emailSubscriptionLink : defaultSettings.emailSubscriptionLink,
+      adsEnabled: typeof body.adsEnabled === "boolean"
+        ? body.adsEnabled
+        : (typeof existingSettings.adsEnabled === "boolean" ? existingSettings.adsEnabled : defaultSettings.adsEnabled),
       adHeaderCode: typeof body.adHeaderCode === "string" ? body.adHeaderCode : defaultSettings.adHeaderCode,
       adSidebarCode: typeof body.adSidebarCode === "string" ? body.adSidebarCode : defaultSettings.adSidebarCode,
       adContentTopCode: typeof body.adContentTopCode === "string" ? body.adContentTopCode : defaultSettings.adContentTopCode,
