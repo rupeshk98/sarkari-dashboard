@@ -212,7 +212,9 @@ export const revalidateFrontendResource = async (type: ResourceType, slug?: stri
         method: "GET",
         cache: "no-store",
         headers: {
+          "Accept": "application/json",
           "Cache-Control": "no-cache, no-store",
+          "User-Agent": "SarkariDashboard-Revalidator/1.0",
         },
         signal: AbortSignal.timeout(8000),
       });
