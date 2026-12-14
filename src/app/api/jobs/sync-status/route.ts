@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { syncJobStatusesInDb } from "@/lib/sync";
-import { flushJobBackendCaches } from "@/lib/cache-manager";
+import { flushJobBackendCaches, revalidateFrontendAll } from "@/lib/cache-manager";
 import { getCorsHeaders, handleOptionsResponse } from "@/lib/cors";
 import { authorizeContentAction } from "@/lib/auth-guard";
 
@@ -17,6 +17,7 @@ export const GET = async (req: Request) => {
 
     const result = await syncJobStatusesInDb();
     flushJobBackendCaches();
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(
       { message: "Job statuses synchronized successfully", ...result },
       { headers: getCorsHeaders(req) }

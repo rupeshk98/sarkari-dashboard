@@ -69,7 +69,7 @@ const g = globalThis as unknown as {
   __sarkari_settingsCacheTime?: number;
   __sarkari_settingsInFlight?: Promise<typeof defaultSettings> | null;
 };
-const SETTINGS_CACHE_TTL = 86400000; // 24 hours
+const SETTINGS_CACHE_TTL = 0; // Fresh DB read across isolates; frontend KV handles 24h caching
 
 export const clearSettingsCache = () => {
   g.__sarkari_settingsCache = null;
@@ -79,7 +79,7 @@ export const clearSettingsCache = () => {
 
 export const getSettings = async (): Promise<typeof defaultSettings> => {
   const now = Date.now();
-  if (g.__sarkari_settingsCache && now - (g.__sarkari_settingsCacheTime || 0) < SETTINGS_CACHE_TTL) {
+  if (SETTINGS_CACHE_TTL > 0 && g.__sarkari_settingsCache && now - (g.__sarkari_settingsCacheTime || 0) < SETTINGS_CACHE_TTL) {
     return g.__sarkari_settingsCache;
   }
 

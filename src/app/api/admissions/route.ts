@@ -215,7 +215,7 @@ export const POST = async (req: Request) => {
     });
 
     flushAdmissionBackendCaches(admission.slug);
-    revalidateFrontendResource("admission", admission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admission", admission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(admission, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/admissions error:", error);
@@ -310,9 +310,9 @@ export const PATCH = async (req: Request) => {
     flushAdmissionBackendCaches(updatedAdmission.slug);
     if (existingAdmission.slug !== updatedAdmission.slug) {
       flushAdmissionBackendCaches(existingAdmission.slug);
-      revalidateFrontendResource("admission", existingAdmission.slug).catch(() => {});
+      await revalidateFrontendResource("admission", existingAdmission.slug).catch(() => {});
     }
-    revalidateFrontendResource("admission", updatedAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admission", updatedAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedAdmission);
   } catch (error: any) {
     console.error("API PATCH /api/admissions error:", error);
@@ -347,7 +347,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushAdmissionBackendCaches(existingAdmission.slug);
-    revalidateFrontendResource("admission", existingAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admission", existingAdmission.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Admission post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/admissions error:", error);

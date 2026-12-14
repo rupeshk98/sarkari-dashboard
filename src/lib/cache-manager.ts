@@ -180,40 +180,51 @@ export type ResourceType =
 
 export const revalidateFrontendResource = async (type: ResourceType, slug?: string): Promise<boolean> => {
   const secret = process.env.REVALIDATE_SECRET || "sarkari_cache_secret_2026";
+  const isProd = process.env.NODE_ENV === "production";
+  const prodDefaultUrl = "https://sarkari-frontend.jk429275.workers.dev";
+  const devDefaultUrl = "http://localhost:3000";
 
-  const defaultFrontendUrl =
-    process.env.NODE_ENV === "production"
-      ? "https://sarkari-frontend.jk429275.workers.dev"
-      : "http://localhost:3000";
-  const frontendUrl =
-    process.env.FRONTEND_URL ||
-    process.env.NEXT_PUBLIC_FRONTEND_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    defaultFrontendUrl;
-  const slugParam = slug ? `&slug=${encodeURIComponent(slug)}` : "";
-  const targets = [
-    `${frontendUrl.replace(/\/$/, "")}/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-  ];
-  if (process.env.NODE_ENV !== "production") {
-    targets.push(
-      `http://localhost:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`,
-      `http://127.0.0.1:3000/api/revalidate?secret=${secret}&type=${type}${slugParam}`
-    );
+  const candidateBases = [
+    process.env.FRONTEND_URL,
+    process.env.NEXT_PUBLIC_FRONTEND_URL,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    isProd ? prodDefaultUrl : devDefaultUrl,
+  ]
+    .map((u) => (typeof u === "string" ? u.trim().replace(/\/$/, "") : ""))
+    .filter((u) => {
+      if (!u) return false;
+      if (isProd && (u.includes("localhost") || u.includes("127.0.0.1"))) return false;
+      return true;
+    });
+
+  if (!isProd) {
+    candidateBases.push("http://localhost:3000", "http://127.0.0.1:3000");
   }
 
-  const uniqueUrls = Array.from(new Set(targets));
+  const slugParam = slug ? `&slug=${encodeURIComponent(slug)}` : "";
+  const uniqueUrls = Array.from(new Set(candidateBases)).map(
+    (base) => `${base}/api/revalidate?secret=${encodeURIComponent(secret)}&type=${encodeURIComponent(type)}${slugParam}`
+  );
 
   const promises = uniqueUrls.map(async (url) => {
     try {
       const res = await fetch(url, {
         method: "GET",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store",
+        },
         signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        if (data.success) return true;
+        if (data?.success) return true;
+      } else {
+        console.error(`[revalidateFrontendResource] HTTP ${res.status} for ${url}`);
       }
-    } catch {}
+    } catch (err) {
+      console.error(`[revalidateFrontendResource] Request failed for ${url}:`, err);
+    }
     return false;
   });
 

@@ -4,7 +4,7 @@ import { getSettings } from "@/lib/settings-db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET(_req: Request) {
   try {
     const userCount = await prisma.user.count();
     // If no users exist in system, registration must be open for initial admin creation
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
       { enabled: allowUserRegistration, isInitialSetup: false },
       {
         headers: {
-          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         },
       }
     );

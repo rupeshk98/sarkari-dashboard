@@ -225,7 +225,7 @@ export const POST = async (req: Request) => {
 
     clearJobsApiCache();
     flushJobBackendCaches(job.slug);
-    revalidateFrontendResource("job", job.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("job", job.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(job, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create job post" }, { status: 500 });
@@ -326,9 +326,9 @@ export const PATCH = async (req: Request) => {
     flushJobBackendCaches(updatedJob.slug);
     if (existingJob.slug !== updatedJob.slug) {
       flushJobBackendCaches(existingJob.slug);
-      revalidateFrontendResource("job", existingJob.slug).catch(() => {});
+      await revalidateFrontendResource("job", existingJob.slug).catch(() => {});
     }
-    revalidateFrontendResource("job", updatedJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("job", updatedJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedJob);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update job post" }, { status: 500 });
@@ -365,7 +365,7 @@ export const DELETE = async (req: Request) => {
 
     clearJobsApiCache();
     flushJobBackendCaches(existingJob.slug);
-    revalidateFrontendResource("job", existingJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("job", existingJob.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Job post deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete job post" }, { status: 500 });

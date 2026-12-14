@@ -90,7 +90,7 @@ export const POST = async (req: Request) => {
 
     clearCategoriesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     revalidatePath("/categories");
 
     return NextResponse.json(category, { status: 201 });
@@ -158,7 +158,7 @@ export const PATCH = async (req: Request) => {
 
     clearCategoriesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     revalidatePath("/categories");
 
     return NextResponse.json({
@@ -190,7 +190,7 @@ export const DELETE = async (req: Request) => {
 
     clearCategoriesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     revalidatePath("/categories");
 
     return NextResponse.json({ success: true, message: "Category deleted successfully" });

@@ -82,7 +82,7 @@ export const POST = async (req: Request) => {
 
     const saved = await saveSettings(settingsToSave);
     const { revalidateFrontendAll } = await import("@/lib/cache-manager");
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, settings: saved });
   } catch (error: any) {
     return NextResponse.json(

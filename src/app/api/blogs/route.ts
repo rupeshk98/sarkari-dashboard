@@ -183,7 +183,7 @@ export const POST = async (req: Request) => {
     });
 
     flushBlogBackendCaches(blog.slug);
-    revalidateFrontendResource("blog", blog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("blog", blog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(blog, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/blogs error:", error);
@@ -261,9 +261,9 @@ export const PATCH = async (req: Request) => {
     flushBlogBackendCaches(updatedBlog.slug);
     if (existingBlog.slug !== updatedBlog.slug) {
       flushBlogBackendCaches(existingBlog.slug);
-      revalidateFrontendResource("blog", existingBlog.slug).catch(() => {});
+      await revalidateFrontendResource("blog", existingBlog.slug).catch(() => {});
     }
-    revalidateFrontendResource("blog", updatedBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("blog", updatedBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedBlog);
   } catch (error: any) {
     console.error("API PATCH /api/blogs error:", error);
@@ -304,7 +304,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushBlogBackendCaches(existingBlog.slug);
-    revalidateFrontendResource("blog", existingBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("blog", existingBlog.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ message: "Blog post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/blogs error:", error);

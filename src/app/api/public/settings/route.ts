@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     return NextResponse.json(publicSettings, {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
       },
     });
   } catch (error: any) {

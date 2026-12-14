@@ -84,7 +84,7 @@ export const POST = async (req: Request) => {
 
     clearStatesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(state, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create state" }, { status: 500 });
@@ -157,7 +157,7 @@ export const PATCH = async (req: Request) => {
 
     clearStatesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({
       ...updatedState,
       jobCount: calculatedJobCount,
@@ -187,7 +187,7 @@ export const DELETE = async (req: Request) => {
 
     clearStatesAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, message: "State deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete state" }, { status: 500 });

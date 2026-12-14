@@ -200,7 +200,7 @@ export const POST = async (req: Request) => {
     });
 
     flushYojanaBackendCaches(yojana.slug);
-    revalidateFrontendResource("yojana", yojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("yojana", yojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(yojana, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/yojanas error:", error);
@@ -290,9 +290,9 @@ export const PATCH = async (req: Request) => {
     flushYojanaBackendCaches(updatedYojana.slug);
     if (existingYojana.slug !== updatedYojana.slug) {
       flushYojanaBackendCaches(existingYojana.slug);
-      revalidateFrontendResource("yojana", existingYojana.slug).catch(() => {});
+      await revalidateFrontendResource("yojana", existingYojana.slug).catch(() => {});
     }
-    revalidateFrontendResource("yojana", updatedYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("yojana", updatedYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedYojana);
   } catch (error: any) {
     console.error("API PATCH /api/yojanas error:", error);
@@ -327,7 +327,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushYojanaBackendCaches(existingYojana.slug);
-    revalidateFrontendResource("yojana", existingYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("yojana", existingYojana.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Sarkari Yojana deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/yojanas error:", error);

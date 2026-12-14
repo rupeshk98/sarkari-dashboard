@@ -214,7 +214,7 @@ export const POST = async (req: Request) => {
 
     clearSyllabusApiCache();
     flushSyllabusBackendCaches(syllabus.slug);
-    revalidateFrontendResource("syllabus", syllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("syllabus", syllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(syllabus, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create syllabus" }, { status: 500 });
@@ -305,9 +305,9 @@ export const PATCH = async (req: Request) => {
     flushSyllabusBackendCaches(updatedSyllabus.slug);
     if (existingSyllabus.slug !== updatedSyllabus.slug) {
       flushSyllabusBackendCaches(existingSyllabus.slug);
-      revalidateFrontendResource("syllabus", existingSyllabus.slug).catch(() => {});
+      await revalidateFrontendResource("syllabus", existingSyllabus.slug).catch(() => {});
     }
-    revalidateFrontendResource("syllabus", updatedSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("syllabus", updatedSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedSyllabus);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update syllabus" }, { status: 500 });
@@ -342,7 +342,7 @@ export const DELETE = async (req: Request) => {
 
     clearSyllabusApiCache();
     flushSyllabusBackendCaches(existingSyllabus.slug);
-    revalidateFrontendResource("syllabus", existingSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("syllabus", existingSyllabus.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Syllabus deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete syllabus" }, { status: 500 });

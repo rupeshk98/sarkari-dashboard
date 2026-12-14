@@ -10,10 +10,9 @@ export async function OPTIONS(req: Request) {
 export const dynamic = "force-dynamic";
 
 const g = globalThis as any;
-const CACHE_DURATION = 86400000; // 24 hours in-memory cache
+const NO_CACHE_HEADER = "no-store, no-cache, must-revalidate, max-age=0";
 
 export async function GET(req: Request) {
-  const now = Date.now();
   const fetchHomepageFreshData = async () => {
     try {
       const publicWhere: any = {
@@ -302,22 +301,6 @@ export async function GET(req: Request) {
     }
   };
 
-  const { searchParams } = new URL(req.url);
-  const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
-  if (forceRefresh) {
-    g.__sarkari_homepageCache = null;
-    g.__sarkari_homepageCacheTime = 0;
-  }
-
-  if (!forceRefresh && g.__sarkari_homepageCache && now - (g.__sarkari_homepageCacheTime || 0) < CACHE_DURATION) {
-    return NextResponse.json(g.__sarkari_homepageCache, {
-      headers: {
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
-        ...getCorsHeaders(req),
-      },
-    });
-  }
-
   if (!g.__sarkari_homepageInFlight) {
     g.__sarkari_homepageInFlight = fetchHomepageFreshData().finally(() => {
       g.__sarkari_homepageInFlight = null;
@@ -325,27 +308,22 @@ export async function GET(req: Request) {
   }
 
   const freshData = await g.__sarkari_homepageInFlight;
-  if (!freshData && !g.__sarkari_homepageCache) {
+  if (!freshData) {
     return NextResponse.json(
       { error: "Homepage data temporarily unavailable" },
       {
         status: 503,
         headers: {
-          "Cache-Control": "no-store, max-age=0",
+          "Cache-Control": NO_CACHE_HEADER,
           ...getCorsHeaders(req),
         },
       }
     );
   }
 
-  const responseData = freshData || g.__sarkari_homepageCache;
-  const cacheHeader = freshData
-    ? "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400"
-    : "public, max-age=60, s-maxage=60";
-
-  return NextResponse.json(responseData, {
+  return NextResponse.json(freshData, {
     headers: {
-      "Cache-Control": cacheHeader,
+      "Cache-Control": NO_CACHE_HEADER,
       ...getCorsHeaders(req),
     },
   });

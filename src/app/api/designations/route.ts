@@ -77,7 +77,7 @@ export const POST = async (req: Request) => {
 
     clearDesignationsAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(designation, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create designation" }, { status: 500 });
@@ -131,7 +131,7 @@ export const PATCH = async (req: Request) => {
 
     clearDesignationsAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json(updatedDesignation);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update designation" }, { status: 500 });
@@ -158,7 +158,7 @@ export const DELETE = async (req: Request) => {
 
     clearDesignationsAdminCache();
     flushAllBackendCaches();
-    revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
+    await revalidateFrontendAll().catch((err) => console.error("Auto revalidateFrontendAll error:", err));
     return NextResponse.json({ success: true, message: "Designation deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete designation" }, { status: 500 });

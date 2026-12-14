@@ -198,7 +198,7 @@ export const POST = async (req: Request) => {
     });
 
     flushScholarshipBackendCaches(scholarship.slug);
-    revalidateFrontendResource("scholarship", scholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("scholarship", scholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(scholarship, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/scholarships error:", error);
@@ -282,9 +282,9 @@ export const PATCH = async (req: Request) => {
     flushScholarshipBackendCaches(updatedScholarship.slug);
     if (existingScholarship.slug !== updatedScholarship.slug) {
       flushScholarshipBackendCaches(existingScholarship.slug);
-      revalidateFrontendResource("scholarship", existingScholarship.slug).catch(() => {});
+      await revalidateFrontendResource("scholarship", existingScholarship.slug).catch(() => {});
     }
-    revalidateFrontendResource("scholarship", updatedScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("scholarship", updatedScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedScholarship);
   } catch (error: any) {
     console.error("API PATCH /api/scholarships error:", error);
@@ -319,7 +319,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushScholarshipBackendCaches(existingScholarship.slug);
-    revalidateFrontendResource("scholarship", existingScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("scholarship", existingScholarship.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Scholarship post deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/scholarships error:", error);

@@ -224,7 +224,7 @@ export const POST = async (req: Request) => {
     });
 
     flushResultBackendCaches(result.slug);
-    revalidateFrontendResource("result", result.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("result", result.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(result, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create result" }, { status: 500 });
@@ -322,9 +322,9 @@ export const PATCH = async (req: Request) => {
     flushResultBackendCaches(updatedResult.slug);
     if (existingResult.slug !== updatedResult.slug) {
       flushResultBackendCaches(existingResult.slug);
-      revalidateFrontendResource("result", existingResult.slug).catch(() => {});
+      await revalidateFrontendResource("result", existingResult.slug).catch(() => {});
     }
-    revalidateFrontendResource("result", updatedResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("result", updatedResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedResult);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update result" }, { status: 500 });
@@ -359,7 +359,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushResultBackendCaches(existingResult.slug);
-    revalidateFrontendResource("result", existingResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("result", existingResult.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Result deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete result" }, { status: 500 });

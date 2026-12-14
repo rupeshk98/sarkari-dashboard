@@ -225,7 +225,7 @@ export const POST = async (req: Request) => {
     });
 
     flushAnswerKeyBackendCaches(key.slug);
-    revalidateFrontendResource("answer-key", key.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("answer-key", key.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(key, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create answer key" }, { status: 500 });
@@ -324,9 +324,9 @@ export const PATCH = async (req: Request) => {
     flushAnswerKeyBackendCaches(updatedAnswerKey.slug);
     if (existingAnswerKey.slug !== updatedAnswerKey.slug) {
       flushAnswerKeyBackendCaches(existingAnswerKey.slug);
-      revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch(() => {});
+      await revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch(() => {});
     }
-    revalidateFrontendResource("answer-key", updatedAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("answer-key", updatedAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedAnswerKey);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update answer key" }, { status: 500 });
@@ -360,7 +360,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushAnswerKeyBackendCaches(existingAnswerKey.slug);
-    revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("answer-key", existingAnswerKey.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Answer Key deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete answer key" }, { status: 500 });

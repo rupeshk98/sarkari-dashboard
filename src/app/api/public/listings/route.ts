@@ -10,15 +10,10 @@ export async function OPTIONS(req: Request) {
 export const dynamic = "force-dynamic";
 
 const g = globalThis as any;
-if (!g.__sarkari_listingsCache) {
-  g.__sarkari_listingsCache = new Map<string, { data: any; timestamp: number }>();
-}
 if (!g.__sarkari_listingsInFlight) {
   g.__sarkari_listingsInFlight = new Map<string, Promise<any>>();
 }
-const listingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_listingsCache;
 const listingsInFlight: Map<string, Promise<any>> = g.__sarkari_listingsInFlight;
-const LISTINGS_CACHE_TTL = 86400000; // 24 hours
 
 const getEducationConditions = (educationStr: string) => {
   const input = educationStr.trim().toLowerCase();
@@ -124,22 +119,7 @@ const getEducationConditions = (educationStr: string) => {
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1" || req.headers.get("cache-control")?.includes("no-cache");
     const cacheKey = req.url;
-    const now = Date.now();
-
-    if (!forceRefresh && listingsCache.has(cacheKey)) {
-      const cached = listingsCache.get(cacheKey)!;
-      if (now - cached.timestamp < LISTINGS_CACHE_TTL) {
-        return NextResponse.json(cached.data, {
-          headers: {
-            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
-            ...getCorsHeaders(req),
-          },
-        });
-      }
-    }
-
     let pending = listingsInFlight.get(cacheKey);
     if (!pending) {
       pending = (async () => {
@@ -291,7 +271,6 @@ export async function GET(req: Request) {
       }));
 
           const responsePayload = { jobs, total, page, limit };
-          listingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
           return responsePayload;
         }
 
@@ -409,7 +388,6 @@ export async function GET(req: Request) {
     const total = jobs.length;
 
         const responsePayload = { jobs, total, page, limit };
-        listingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
         return responsePayload;
       })().finally(() => {
         listingsInFlight.delete(cacheKey);
@@ -423,7 +401,7 @@ export async function GET(req: Request) {
       responsePayload,
       {
         headers: {
-          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
           ...getCorsHeaders(req),
         },
       }

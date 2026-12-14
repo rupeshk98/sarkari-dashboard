@@ -221,7 +221,7 @@ export const POST = async (req: Request) => {
     });
 
     flushAdmitCardBackendCaches(card.slug);
-    revalidateFrontendResource("admit-card", card.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admit-card", card.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(card, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to create admit card" }, { status: 500 });
@@ -316,9 +316,9 @@ export const PATCH = async (req: Request) => {
     flushAdmitCardBackendCaches(updatedCard.slug);
     if (existingCard.slug !== updatedCard.slug) {
       flushAdmitCardBackendCaches(existingCard.slug);
-      revalidateFrontendResource("admit-card", existingCard.slug).catch(() => {});
+      await revalidateFrontendResource("admit-card", existingCard.slug).catch(() => {});
     }
-    revalidateFrontendResource("admit-card", updatedCard.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admit-card", updatedCard.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedCard);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to update admit card" }, { status: 500 });
@@ -353,7 +353,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushAdmitCardBackendCaches(existingCard.slug);
-    revalidateFrontendResource("admit-card", existingCard.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("admit-card", existingCard.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "Admit card deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete admit card" }, { status: 500 });

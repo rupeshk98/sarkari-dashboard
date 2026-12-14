@@ -209,7 +209,7 @@ export const POST = async (req: Request) => {
     });
 
     flushUniversityUpdateBackendCaches(update.slug);
-    revalidateFrontendResource("university-update", update.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("university-update", update.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(update, { status: 201 });
   } catch (error: any) {
     console.error("API POST /api/university-updates error:", error);
@@ -302,9 +302,9 @@ export const PATCH = async (req: Request) => {
     flushUniversityUpdateBackendCaches(updatedUpdate.slug);
     if (existingUpdate.slug !== updatedUpdate.slug) {
       flushUniversityUpdateBackendCaches(existingUpdate.slug);
-      revalidateFrontendResource("university-update", existingUpdate.slug).catch(() => {});
+      await revalidateFrontendResource("university-update", existingUpdate.slug).catch(() => {});
     }
-    revalidateFrontendResource("university-update", updatedUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("university-update", updatedUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json(updatedUpdate);
   } catch (error: any) {
     console.error("API PATCH /api/university-updates error:", error);
@@ -339,7 +339,7 @@ export const DELETE = async (req: Request) => {
     });
 
     flushUniversityUpdateBackendCaches(existingUpdate.slug);
-    revalidateFrontendResource("university-update", existingUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
+    await revalidateFrontendResource("university-update", existingUpdate.slug).catch((err) => console.error("Auto revalidateFrontendResource error:", err));
     return NextResponse.json({ success: true, message: "University update deleted successfully" });
   } catch (error: any) {
     console.error("API DELETE /api/university-updates error:", error);

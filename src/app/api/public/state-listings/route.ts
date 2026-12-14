@@ -10,15 +10,10 @@ export async function OPTIONS(req: Request) {
 export const dynamic = "force-dynamic";
 
 const g = globalThis as any;
-if (!g.__sarkari_stateListingsCache) {
-  g.__sarkari_stateListingsCache = new Map<string, { data: any; timestamp: number }>();
-}
 if (!g.__sarkari_stateListingsInFlight) {
   g.__sarkari_stateListingsInFlight = new Map<string, Promise<any>>();
 }
-const stateListingsCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_stateListingsCache;
 const stateListingsInFlight: Map<string, Promise<any>> = g.__sarkari_stateListingsInFlight;
-const CACHE_TTL = 86400000; // 24 hours
 
 export async function GET(req: Request) {
   try {
@@ -35,20 +30,6 @@ export async function GET(req: Request) {
     }
 
     const cacheKey = `${state.toLowerCase()}_limit${limit}`;
-    const now = Date.now();
-    const forceRefresh = searchParams.get("refresh") === "1" || searchParams.get("purge") === "1";
-
-    if (!forceRefresh && stateListingsCache.has(cacheKey)) {
-      const cached = stateListingsCache.get(cacheKey)!;
-      if (now - cached.timestamp < CACHE_TTL) {
-        return NextResponse.json(cached.data, {
-          headers: {
-            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
-            ...getCorsHeaders(req),
-          },
-        });
-      }
-    }
 
     let pending = stateListingsInFlight.get(cacheKey);
     if (!pending) {
@@ -298,7 +279,6 @@ export async function GET(req: Request) {
       yojanas: normalizeItems(yojanas, "yojana"),
     };
 
-        stateListingsCache.set(cacheKey, { data: responsePayload, timestamp: Date.now() });
         return responsePayload;
       })().finally(() => {
         stateListingsInFlight.delete(cacheKey);
@@ -310,7 +290,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json(responsePayload, {
       headers: {
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         ...getCorsHeaders(req),
       },
     });

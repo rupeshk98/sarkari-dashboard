@@ -11,7 +11,7 @@ export async function OPTIONS(req: Request) {
 }
 
 const blogsCache = getRouteCache<{ data: any; ts: number }>("blogs");
-const CACHE_TTL = 86400000; // 24 hours
+const CACHE_TTL = 0; // Fresh DB read across isolates; frontend KV handles 24h caching
 
 const BLOG_PUBLIC_SELECT = {
   id: true,
@@ -96,19 +96,19 @@ export const GET = async (req: Request) => {
       return NextResponse.json(blog, {
         headers: {
           ...getCorsHeaders(req),
-          "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         },
       });
     }
 
     const listCacheKey = "public_list";
-    if (blogsCache.has(listCacheKey)) {
+    if (CACHE_TTL > 0 && blogsCache.has(listCacheKey)) {
       const cached = blogsCache.get(listCacheKey)!;
       if (now - cached.ts < CACHE_TTL) {
         return NextResponse.json(cached.data, {
           headers: {
             ...getCorsHeaders(req),
-            "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
           },
         });
       }
@@ -129,7 +129,7 @@ export const GET = async (req: Request) => {
     return NextResponse.json(blogs, {
       headers: {
         ...getCorsHeaders(req),
-        "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
       },
     });
   } catch (error: any) {

@@ -15,8 +15,8 @@ if (!g.__sarkari_postCache) g.__sarkari_postCache = new Map<string, { data: any;
 if (!g.__sarkari_notFoundCache) g.__sarkari_notFoundCache = new Map<string, number>();
 const postCache: Map<string, { data: any; timestamp: number }> = g.__sarkari_postCache;
 const notFoundCache: Map<string, number> = g.__sarkari_notFoundCache;
-const CACHE_TTL = 86400000; // 24 hours
-const NOT_FOUND_TTL = 60000; // 60 seconds negative cache
+const CACHE_TTL = 0; // Fresh DB read across isolates; frontend KV handles 24h caching
+const NOT_FOUND_TTL = 0;
 
 export async function GET(
   req: Request,
@@ -204,9 +204,7 @@ export async function GET(
       postCache.set(slug, { data: normalized, timestamp: now });
     }
 
-    const cacheControlHeader = isPreviewParam || isDraftOrPrivate
-      ? "no-store, no-cache, must-revalidate, max-age=0"
-      : "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400";
+    const cacheControlHeader = "no-store, no-cache, must-revalidate, max-age=0";
 
     return NextResponse.json(normalized, {
       headers: {

@@ -30,24 +30,41 @@ export const POST = async (req: Request) => {
       frontendFlushed = await revalidateFrontendAll();
     }
 
+    const responseHeaders = {
+      "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    };
+
     if (target === "backend") {
-      return NextResponse.json({ success: true, message: "Backend API cache cleared successfully!" });
+      return NextResponse.json(
+        { success: true, message: "Backend API cache cleared successfully!" },
+        { headers: responseHeaders }
+      );
     }
 
     if (target === "frontend") {
       if (frontendFlushed) {
-        return NextResponse.json({ success: true, message: "Frontend cache purged successfully! Fresh data is live." });
-      } else {
-        return NextResponse.json({ success: true, message: "Frontend revalidation signal dispatched." });
+        return NextResponse.json(
+          { success: true, message: "Frontend cache purged successfully! Fresh data is live." },
+          { headers: responseHeaders }
+        );
       }
+      return NextResponse.json(
+        { success: false, message: "Failed to reach Frontend revalidation endpoint." },
+        { status: 502, headers: responseHeaders }
+      );
     }
 
     // Default target === "all"
     if (backendFlushed && frontendFlushed) {
-      return NextResponse.json({ success: true, message: "Both Backend & Frontend cache purged successfully!" });
-    } else {
-      return NextResponse.json({ success: true, message: "Backend cache cleared & Frontend revalidation signal sent!" });
+      return NextResponse.json(
+        { success: true, message: "Both Backend & Frontend cache purged successfully!" },
+        { headers: responseHeaders }
+      );
     }
+    return NextResponse.json(
+      { success: false, message: "Backend cache cleared, but Frontend cache purge failed to respond." },
+      { status: 502, headers: responseHeaders }
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error?.message || "Failed to purge cache" },
